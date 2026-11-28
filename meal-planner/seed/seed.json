@@ -1,0 +1,1277 @@
+[
+ [
+  "cats",
+  "beef",
+  {
+   "name": "Beef",
+   "kind": "meat",
+   "color": "#c9382e",
+   "order": 1
+  }
+ ],
+ [
+  "cats",
+  "fish",
+  {
+   "name": "Fish",
+   "kind": "meat",
+   "color": "#2f86c9",
+   "order": 2
+  }
+ ],
+ [
+  "cats",
+  "chicken",
+  {
+   "name": "Chicken",
+   "kind": "meat",
+   "color": "#e07d1a",
+   "order": 3
+  }
+ ],
+ [
+  "cats",
+  "lamb",
+  {
+   "name": "Lamb",
+   "kind": "meat",
+   "color": "#7b4fb5",
+   "order": 4
+  }
+ ],
+ [
+  "cats",
+  "veggie",
+  {
+   "name": "Veggie",
+   "kind": "veg",
+   "color": "#3a9e4f",
+   "order": 5
+  }
+ ],
+ [
+  "cats",
+  "pork",
+  {
+   "name": "Pork",
+   "kind": "meat",
+   "color": "#d8678f",
+   "order": 6
+  }
+ ],
+ [
+  "settings",
+  "main",
+  {
+   "meatDays": 4,
+   "wildcards": 1,
+   "noLunch": [
+    0,
+    6
+   ],
+   "halfLife": 10,
+   "penalty": 1,
+   "avoidAdjacent": true
+  }
+ ],
+ [
+  "meals",
+  "lasagna",
+  {
+   "name": "Lasagna",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "chilli-con-carne",
+  {
+   "name": "Chilli con carne",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "sticky-beef-rice",
+  {
+   "name": "Sticky beef rice",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "bolognese",
+  {
+   "name": "Bolognese",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "pasta-meatballs",
+  {
+   "name": "Pasta & meatballs",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "stir-fry-beef",
+  {
+   "name": "Stir fry beef",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "nasi-goreng",
+  {
+   "name": "Nasi goreng",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "jollof-rice",
+  {
+   "name": "Jollof rice",
+   "cat": "beef",
+   "weekend": false,
+   "fav": false,
+   "link": "https://zenaskitchen.com/my-mums-jollof-rice/",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "salmon",
+  {
+   "name": "Salmon",
+   "cat": "fish",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [
+    "Jerk",
+    "Miso & maple",
+    "Teriyaki",
+    "Honey mustard & dill",
+    "Chilli lime"
+   ],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "cod",
+  {
+   "name": "Cod",
+   "cat": "fish",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "hake",
+  {
+   "name": "Hake",
+   "cat": "fish",
+   "weekend": true,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "prawn-chorizo-paella",
+  {
+   "name": "Prawn & chorizo paella",
+   "cat": "fish",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "fish-pie",
+  {
+   "name": "Fish pie",
+   "cat": "fish",
+   "weekend": true,
+   "fav": false,
+   "link": "https://www.recipetineats.com/fish-pie/",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "butter-parsley-prawns",
+  {
+   "name": "Butter & parsley prawns",
+   "cat": "fish",
+   "weekend": true,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "poke",
+  {
+   "name": "Poke",
+   "cat": "fish",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": {
+    "meat": "Salmon",
+    "veg": "Tofu"
+   },
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "fesenjan",
+  {
+   "name": "Fesenjan",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "fajitas",
+  {
+   "name": "Fajitas",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "gochujang-coconut-chicken",
+  {
+   "name": "Gochujang coconut chicken",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "chicken-thighs",
+  {
+   "name": "Chicken thighs",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [
+    "Jerk",
+    "Honey, garlic & soy",
+    "Harissa & lemon",
+    "Peri-peri",
+    "Miso & maple"
+   ],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "larb",
+  {
+   "name": "Larb",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "pomegranate-chicken",
+  {
+   "name": "Pomegranate chicken",
+   "cat": "chicken",
+   "weekend": false,
+   "fav": false,
+   "link": "https://www.bbcgoodfood.com/recipes/pomegranate-chicken-almond-couscous",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "ghormeh-sabzi",
+  {
+   "name": "Ghormeh sabzi",
+   "cat": "lamb",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "lamb-pittas",
+  {
+   "name": "Lamb pittas",
+   "cat": "lamb",
+   "weekend": false,
+   "fav": false,
+   "link": "https://realfood.tesco.com/recipes/mini-moroccan-lamb-pittas.html",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "jamaican-curry",
+  {
+   "name": "Jamaican curry",
+   "cat": "lamb",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "shepherd-s-pie",
+  {
+   "name": "Shepherd's pie",
+   "cat": "lamb",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "sweet-potato-kale-salad",
+  {
+   "name": "Sweet potato kale salad",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "vietnamese-noodle-salad",
+  {
+   "name": "Vietnamese noodle salad",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": {
+    "meat": "Prawn",
+    "veg": "Tofu"
+   },
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "lentil-daal",
+  {
+   "name": "Lentil daal",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "spring-vegetable-gnocchi",
+  {
+   "name": "Spring vegetable gnocchi",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "summer-gnocchi",
+  {
+   "name": "Summer gnocchi",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "sweet-potato-katsu",
+  {
+   "name": "Sweet potato katsu",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "beetroot-goats-cheese-risotto",
+  {
+   "name": "Beetroot & goats cheese risotto",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "tomato-basil-mozzarella-risotto",
+  {
+   "name": "Tomato, basil & mozzarella risotto",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "aloo-gobi",
+  {
+   "name": "Aloo gobi",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "aash-reshteh",
+  {
+   "name": "Aash reshteh",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "ravioli",
+  {
+   "name": "Ravioli",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "veggie-moussaka",
+  {
+   "name": "Veggie moussaka",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "meals",
+  "autumn-vegetable-pasta",
+  {
+   "name": "Autumn vegetable pasta",
+   "cat": "veggie",
+   "weekend": false,
+   "fav": false,
+   "link": "",
+   "notes": "",
+   "styles": [],
+   "flex": null,
+   "createdAt": 1795895456875
+  }
+ ],
+ [
+  "wild",
+  "coq-au-vin",
+  {
+   "name": "Coq au vin",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/coq-au-vin-the-ultimate-one-pot-dinner/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-marsala",
+  {
+   "name": "Chicken marsala",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/best-chicken-marsala/"
+  }
+ ],
+ [
+  "wild",
+  "french-chicken-casserole",
+  {
+   "name": "French chicken casserole",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/french-chicken-casserole/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-with-mushroom-sauce",
+  {
+   "name": "Chicken with mushroom sauce",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/chicken-with-mushroom-sauce/"
+  }
+ ],
+ [
+  "wild",
+  "filipino-chicken-adobo",
+  {
+   "name": "Filipino chicken adobo",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/filipino-chicken-adobo/"
+  }
+ ],
+ [
+  "wild",
+  "moroccan-chicken-tagine",
+  {
+   "name": "Moroccan chicken tagine",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/moroccan-chicken-tagine/"
+  }
+ ],
+ [
+  "wild",
+  "mediterranean-chicken",
+  {
+   "name": "Mediterranean chicken",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/mediterranean-chicken/"
+  }
+ ],
+ [
+  "wild",
+  "coriander-lime-chicken",
+  {
+   "name": "Coriander lime chicken",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/cilantro-lime-chicken/"
+  }
+ ],
+ [
+  "wild",
+  "peanut-chilli-noodles-with-chicken",
+  {
+   "name": "Peanut chilli noodles with chicken",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/peanut-chilli-noodles-chicken/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-panang-curry",
+  {
+   "name": "Chicken panang curry",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/chicken-panang-curry/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-marbella",
+  {
+   "name": "Chicken marbella",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/chicken-marbella/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-yaki-udon",
+  {
+   "name": "Chicken yaki udon",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/chicken-yaki-udon/"
+  }
+ ],
+ [
+  "wild",
+  "chicken-feta-meatballs-tzatziki",
+  {
+   "name": "Chicken feta meatballs & tzatziki",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/chicken-feta-meatballs-with-tzatziki-dip/"
+  }
+ ],
+ [
+  "wild",
+  "lemon-pepper-chicken",
+  {
+   "name": "Lemon pepper chicken",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/lemon-pepper-chicken/"
+  }
+ ],
+ [
+  "wild",
+  "yellow-chicken-curry-with-potatoes",
+  {
+   "name": "Yellow chicken curry with potatoes",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/yellow-chicken-curry-with-potatoes/"
+  }
+ ],
+ [
+  "wild",
+  "jamaican-chicken-rice-peas",
+  {
+   "name": "Jamaican chicken, rice & peas",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/one-pot-jamaican-chicken-rice-and-peas/"
+  }
+ ],
+ [
+  "wild",
+  "spanish-chicken-in-bravas-sauce",
+  {
+   "name": "Spanish chicken in bravas sauce",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/spanish-chicken-in-bravas-sauce/"
+  }
+ ],
+ [
+  "wild",
+  "greek-chicken-orzo",
+  {
+   "name": "Greek chicken & orzo",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/greek-chicken-and-orzo/"
+  }
+ ],
+ [
+  "wild",
+  "creamy-mustard-chicken-pasta",
+  {
+   "name": "Creamy mustard chicken pasta",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/creamy-mustard-chicken-pasta/"
+  }
+ ],
+ [
+  "wild",
+  "somerset-cider-chicken",
+  {
+   "name": "Somerset cider chicken",
+   "cat": "chicken",
+   "url": "https://vikalinka.com/somerset-chicken-apple-cider/"
+  }
+ ],
+ [
+  "wild",
+  "beef-stroganoff",
+  {
+   "name": "Beef stroganoff",
+   "cat": "beef",
+   "url": "https://vikalinka.com/best-beef-stroganoff/"
+  }
+ ],
+ [
+  "wild",
+  "cabbage-rolls-golubtsi",
+  {
+   "name": "Cabbage rolls (golubtsi)",
+   "cat": "beef",
+   "url": "https://vikalinka.com/cabbage-rolls-golubtsi/"
+  }
+ ],
+ [
+  "wild",
+  "rustic-italian-beef-ragu",
+  {
+   "name": "Rustic Italian beef ragu",
+   "cat": "beef",
+   "url": "https://vikalinka.com/crock-pot-rustic-italian-beef-ragu/"
+  }
+ ],
+ [
+  "wild",
+  "short-rib-beef-bourguignon",
+  {
+   "name": "Short rib beef bourguignon",
+   "cat": "beef",
+   "url": "https://vikalinka.com/short-rib-beef-bourguignon/"
+  }
+ ],
+ [
+  "wild",
+  "pot-roast-in-guinness-gravy",
+  {
+   "name": "Pot roast in Guinness gravy",
+   "cat": "beef",
+   "url": "https://vikalinka.com/beef-pot-roast-in-guinness-gravy/"
+  }
+ ],
+ [
+  "wild",
+  "smoky-sloppy-joes",
+  {
+   "name": "Smoky sloppy joes",
+   "cat": "beef",
+   "url": "https://vikalinka.com/smoky-sloppy-joe/"
+  }
+ ],
+ [
+  "wild",
+  "steak-diane",
+  {
+   "name": "Steak Diane",
+   "cat": "beef",
+   "url": "https://vikalinka.com/steak-diane/"
+  }
+ ],
+ [
+  "wild",
+  "harissa-beef-stuffed-aubergine",
+  {
+   "name": "Harissa beef stuffed aubergine",
+   "cat": "beef",
+   "url": "https://vikalinka.com/harissa-beef-stuffed-eggplant/"
+  }
+ ],
+ [
+  "wild",
+  "braised-beef-short-ribs",
+  {
+   "name": "Braised beef short ribs",
+   "cat": "beef",
+   "url": "https://vikalinka.com/braised-beef-short-ribs/"
+  }
+ ],
+ [
+  "wild",
+  "teriyaki-meatballs",
+  {
+   "name": "Teriyaki meatballs",
+   "cat": "beef",
+   "url": "https://vikalinka.com/teriyaki-meatballs/"
+  }
+ ],
+ [
+  "wild",
+  "beef-stew-with-dumplings",
+  {
+   "name": "Beef stew with dumplings",
+   "cat": "beef",
+   "url": "https://vikalinka.com/beef-stew-with-dumplings/"
+  }
+ ],
+ [
+  "wild",
+  "beef-goulash",
+  {
+   "name": "Beef goulash",
+   "cat": "beef",
+   "url": "https://vikalinka.com/beef-goulash/"
+  }
+ ],
+ [
+  "wild",
+  "pork-steaks-shallot-mushroom-sauce",
+  {
+   "name": "Pork steaks, shallot & mushroom sauce",
+   "cat": "pork",
+   "url": "https://vikalinka.com/pork-loin-steaks-in-creamy-shallot-and-mushrooms-sauce/"
+  }
+ ],
+ [
+  "wild",
+  "indian-spiced-meatball-curry",
+  {
+   "name": "Indian-spiced meatball curry",
+   "cat": "pork",
+   "url": "https://vikalinka.com/indian-spiced-meatballs-curry-sauce/"
+  }
+ ],
+ [
+  "wild",
+  "asian-pulled-pork-buns",
+  {
+   "name": "Asian pulled pork buns",
+   "cat": "pork",
+   "url": "https://vikalinka.com/asian-pulled-pork-buns-with-carrot-zucchini-and-radish-slaw/"
+  }
+ ],
+ [
+  "wild",
+  "pork-tenderloin-green-romesco",
+  {
+   "name": "Pork tenderloin, green romesco",
+   "cat": "pork",
+   "url": "https://vikalinka.com/grilled-pork-tenderloin-green-romesco-sauce/"
+  }
+ ],
+ [
+  "wild",
+  "sausage-lentil-stuffed-peppers",
+  {
+   "name": "Sausage & lentil stuffed peppers",
+   "cat": "pork",
+   "url": "https://vikalinka.com/italian-sausage-and-lentils-stuffed-peppers/"
+  }
+ ],
+ [
+  "wild",
+  "teriyaki-pork-chops",
+  {
+   "name": "Teriyaki pork chops",
+   "cat": "pork",
+   "url": "https://vikalinka.com/grilled-teriyaki-pork-chops/"
+  }
+ ],
+ [
+  "wild",
+  "sweet-and-sour-pork",
+  {
+   "name": "Sweet and sour pork",
+   "cat": "pork",
+   "url": "https://vikalinka.com/sweet-and-sour-pork/"
+  }
+ ],
+ [
+  "wild",
+  "italian-sausage-kale-orzo",
+  {
+   "name": "Italian sausage & kale orzo",
+   "cat": "pork",
+   "url": "https://vikalinka.com/italian-sausage-kale-orzo/"
+  }
+ ],
+ [
+  "wild",
+  "spanish-meatballs-albondigas",
+  {
+   "name": "Spanish meatballs (albondigas)",
+   "cat": "pork",
+   "url": "https://vikalinka.com/spanish-meatballs-albondigas/"
+  }
+ ],
+ [
+  "wild",
+  "crispy-honey-soy-pork-belly",
+  {
+   "name": "Crispy honey soy pork belly",
+   "cat": "pork",
+   "url": "https://vikalinka.com/crispy-honey-soy-pork-belly/"
+  }
+ ],
+ [
+  "wild",
+  "slow-cooker-cuban-pork",
+  {
+   "name": "Slow cooker Cuban pork",
+   "cat": "pork",
+   "url": "https://vikalinka.com/slow-cooker-cuban-pork/"
+  }
+ ],
+ [
+  "wild",
+  "fish-tostadas",
+  {
+   "name": "Fish tostadas",
+   "cat": "fish",
+   "url": "https://vikalinka.com/fish-tostadas/"
+  }
+ ],
+ [
+  "wild",
+  "gambas-pil-pil",
+  {
+   "name": "Gambas pil pil",
+   "cat": "fish",
+   "url": "https://vikalinka.com/gambas-pil-pil/"
+  }
+ ],
+ [
+  "wild",
+  "prawn-pad-thai",
+  {
+   "name": "Prawn pad thai",
+   "cat": "fish",
+   "url": "https://vikalinka.com/shrimp-pad-thai/"
+  }
+ ],
+ [
+  "wild",
+  "butter-salmon-curry",
+  {
+   "name": "Butter salmon curry",
+   "cat": "fish",
+   "url": "https://vikalinka.com/butter-salmon-curry/"
+  }
+ ],
+ [
+  "wild",
+  "honey-garlic-prawns",
+  {
+   "name": "Honey garlic prawns",
+   "cat": "fish",
+   "url": "https://vikalinka.com/honey-garlic-shrimp/"
+  }
+ ],
+ [
+  "wild",
+  "chilli-garlic-salmon-sweet-potato",
+  {
+   "name": "Chilli garlic salmon & sweet potato",
+   "cat": "fish",
+   "url": "https://vikalinka.com/chilli-garlic-salmon-with-sweet-potatoes-and-tenderstem-broccoli/"
+  }
+ ],
+ [
+  "wild",
+  "teriyaki-salmon-donburi",
+  {
+   "name": "Teriyaki salmon donburi",
+   "cat": "fish",
+   "url": "https://vikalinka.com/teriyaki-salmon-donburi-bowl/"
+  }
+ ],
+ [
+  "wild",
+  "blackened-fish-tacos",
+  {
+   "name": "Blackened fish tacos",
+   "cat": "fish",
+   "url": "https://vikalinka.com/blackened-fish-tacos/"
+  }
+ ],
+ [
+  "wild",
+  "salt-and-pepper-prawns",
+  {
+   "name": "Salt and pepper prawns",
+   "cat": "fish",
+   "url": "https://vikalinka.com/salt-and-pepper-shrimp/"
+  }
+ ],
+ [
+  "wild",
+  "salmon-teriyaki-with-bok-choy",
+  {
+   "name": "Salmon teriyaki with bok choy",
+   "cat": "fish",
+   "url": "https://vikalinka.com/salmon-teriyaki-with-bok-choy-one-pan-dinner/"
+  }
+ ],
+ [
+  "wild",
+  "sweet-chilli-prawn-stir-fry",
+  {
+   "name": "Sweet chilli prawn stir fry",
+   "cat": "fish",
+   "url": "https://vikalinka.com/sweet-chili-shrimp-stir-fry/"
+  }
+ ],
+ [
+  "wild",
+  "easy-crab-pasta",
+  {
+   "name": "Easy crab pasta",
+   "cat": "fish",
+   "url": "https://vikalinka.com/easy-crab-pasta/"
+  }
+ ],
+ [
+  "wild",
+  "salmon-orzo-with-kale-pesto",
+  {
+   "name": "Salmon orzo with kale pesto",
+   "cat": "fish",
+   "url": "https://vikalinka.com/salmon-orzo-tuscan-kale-pesto/"
+  }
+ ],
+ [
+  "wild",
+  "chickpea-butternut-squash-curry",
+  {
+   "name": "Chickpea & butternut squash curry",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/chickpea-and-butternut-squash-curry/"
+  }
+ ],
+ [
+  "wild",
+  "roasted-butternut-squash-orzo",
+  {
+   "name": "Roasted butternut squash orzo",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/orzo-pasta-roasted-butternut-squash/"
+  }
+ ],
+ [
+  "wild",
+  "spaghetti-alla-siciliana",
+  {
+   "name": "Spaghetti alla Siciliana",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/spaghetti-alla-siciliana/"
+  }
+ ],
+ [
+  "wild",
+  "lentil-bolognese",
+  {
+   "name": "Lentil bolognese",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/lentil-bolognese/"
+  }
+ ],
+ [
+  "wild",
+  "butter-beans-puttanesca",
+  {
+   "name": "Butter beans puttanesca",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/butter-beans-puttanesca/"
+  }
+ ],
+ [
+  "wild",
+  "spanish-spinach-chickpeas",
+  {
+   "name": "Spanish spinach & chickpeas",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/spanish-spinach-and-chickpeas/"
+  }
+ ],
+ [
+  "wild",
+  "greek-butter-bean-stew",
+  {
+   "name": "Greek butter bean stew",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/greek-butter-bean-stew/"
+  }
+ ],
+ [
+  "wild",
+  "basil-pesto-pasta",
+  {
+   "name": "Basil pesto pasta",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/basil-pesto-pasta/"
+  }
+ ],
+ [
+  "wild",
+  "spinach-ricotta-cannelloni",
+  {
+   "name": "Spinach & ricotta cannelloni",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/spinach-ricotta-cannelloni/"
+  }
+ ],
+ [
+  "wild",
+  "butternut-squash-mac-cheese",
+  {
+   "name": "Butternut squash mac & cheese",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/butternut-squash-mac-cheese/"
+  }
+ ],
+ [
+  "wild",
+  "baked-broccoli-mac-cheese",
+  {
+   "name": "Baked broccoli mac & cheese",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/baked-broccoli-mac-and-cheese/"
+  }
+ ],
+ [
+  "wild",
+  "tomato-basil-spaghetti",
+  {
+   "name": "Tomato basil spaghetti",
+   "cat": "veggie",
+   "url": "https://vikalinka.com/homemade-tomato-basil-spaghetti-sauce/"
+  }
+ ]
+]
