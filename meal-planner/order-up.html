@@ -627,37 +627,40 @@ let samplePromise = null;
 function getSample() { if (!samplePromise) samplePromise = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null); return samplePromise; }
 async function askClaude(i, btn) {
   const sample = await getSample();
-  if (!sample) { toast("Claude ideas aren't available here. Open the page in Claude to use them."); return; }
-  const p0 = planOf(S.week), e = p0 && p0.days[i];
+  if (!sample) { toast("Claude picks aren't available here. Open the page in Claude to use them."); return; }
+  const wk = S.week, p0 = planOf(wk), e = p0 && p0.days[i];
   const kind = e && e.kind !== 'off' ? e.kind : 'meat';
   const lunch = !noLunch(i);
-  const cats = Object.values(S.cats).filter(c => (c.kind === 'veg' ? 'veg' : 'meat') === kind).map(c => c.name);
+  const days = (p0 ? p0.days : [null, null, null, null, null, null, null]).slice(); days[i] = null;
+  const slot = slotOf(wk, i, kind);
+  const exclude = new Set([...(e && e.ref ? [e.ref] : []), ...S.aiSeen]);
+  let pool = candidates(slot, days, wk, 'wild', [...exclude]);
+  if (!pool.length) pool = candidates(slot, days, wk, 'wild');
+  if (!pool.length) { toast(`No wildcard recipes for ${kind === 'veg' ? 'veggie' : 'meat'} nights yet. Add some in Meals, Wildcards.`); return; }
+  pool = pool.map(([it, w]) => [it, w * (0.75 + Math.random() * 0.5)]).sort((a, b) => b[1] - a[1]).slice(0, 40);
+  const byId = new Map(pool.map(([it]) => [it.id, it]));
   const prompt = [
-    "You suggest one dinner for a household's weekly meal plan.",
-    `Night: ${DAYS_LONG[i]}.`,
-    `Type: ${kind === 'meat' ? 'meat or fish' : 'vegetarian (no meat or fish)'}.`,
-    lunch ? 'Leftovers go to work for lunch the next day, so it must reheat well in a microwave. Avoid fish and anything that goes soggy.' : 'There is no packed lunch the next day, so it can be something best eaten fresh.',
-    'Style: comforting, reliable home cooking like the recipes on vikalinka.com (European, Asian and Middle Eastern home cooking).',
-    `Their regular meals, so do not suggest these or close variants: ${Object.values(S.meals).map(m => m.name).join(', ')}.`,
-    `Already planned this week: ${(p0 ? p0.days : []).filter(Boolean).map(x => x.name).join(', ') || 'nothing yet'}.`,
-    S.aiSeen.length ? `Already suggested, avoid: ${S.aiSeen.join(', ')}.` : '',
-    `Reply with only JSON: {"name": "dish name, at most 40 characters", "cat": one of ${JSON.stringify(cats)}, "blurb": "why it fits, at most 18 words", "minutes": total cooking time as a number, "search": "2 to 4 word search term for this dish"}`
-  ].filter(Boolean).join('\n');
-  const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Thinking…';
+    "Pick one dinner for a household's weekly meal plan from the recipe list below.",
+    `Night: ${DAYS_LONG[i]}. Type: ${kind === 'meat' ? 'meat or fish' : 'vegetarian'}.`,
+    lunch ? 'Leftovers go to work for lunch the next day, so prefer something that reheats well in a microwave. Avoid fish if a good alternative exists.' : 'There is no packed lunch the next day, so it can be something best eaten fresh.',
+    `Already planned this week: ${days.filter(Boolean).map(x => x.name).join(', ') || 'nothing yet'}. Choose something that adds variety.`,
+    `Their regular meals, which show what they like: ${Object.values(S.meals).map(m => m.name).join(', ')}.`,
+    'Recipes (id | name | category):',
+    ...pool.map(([it]) => `${it.id} | ${it.d.name} | ${catOf(it.d.cat).name}`),
+    'Reply with only JSON: {"id": "the id of your pick, copied exactly", "why": "why it suits this night, at most 16 words"}'
+  ].join('\n');
+  const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Picking…';
   try {
     const r = await sample.json(prompt, {modelTier: 'quick', cache: false});
-    if (!r || typeof r.name !== 'string' || !r.name.trim()) throw {code: 'invalid_json'};
-    const name = r.name.trim().slice(0, 60);
-    S.aiSeen.push(name);
-    const catId = Object.keys(S.cats).find(id => S.cats[id].name.toLowerCase() === String(r.cat || '').toLowerCase()) || (kind === 'veg' ? 'veggie' : 'chicken');
-    const mins = Number(r.minutes);
-    setDay(i, {ref: 'a:' + slug(name), src: 'ai', name, cat: catId, kind, held: false,
-      blurb: String(r.blurb || '').slice(0, 160), minutes: Number.isFinite(mins) && mins > 0 ? Math.round(mins) : null,
-      link: 'https://vikalinka.com/?s=' + encodeURIComponent(String(r.search || name).slice(0, 60))});
-    sfx('roll'); openDay(i);
+    let it = r && byId.get(String(r.id || '').trim());
+    const why = it && r.why ? String(r.why).slice(0, 160) : '';
+    if (!it) it = pickWeighted(pool);
+    S.aiSeen.push(it.ref);
+    const entry = entryFor(it, kind); entry.pickedBy = 'claude'; if (why) entry.blurb = why;
+    setDay(i, entry); sfx('roll'); openDay(i);
   } catch (err) {
     const c = err && err.code;
-    toast(c === 'not_granted' || c === 'sampling_disabled' ? 'Claude ideas are switched off for this page.' : c === 'rate_limited' ? 'Claude is busy right now. Try again in a minute.' : c === 'cancelled' ? 'Stopped.' : "Couldn't get an idea that time. Try again.");
+    toast(c === 'not_granted' || c === 'sampling_disabled' ? 'Claude picks are switched off for this page.' : c === 'rate_limited' ? 'Claude is busy right now. Try again in a minute.' : c === 'cancelled' ? 'Stopped.' : "Couldn't get a pick that time. Try again.");
     btn.disabled = false; btn.innerHTML = label;
   }
 }
@@ -784,7 +787,7 @@ function renderPlan() {
       q = false; name = e.name;
       const bits = [];
       if (date === t) bits.push('<span class="chip today">Tonight</span>');
-      if (e.src === 'wild') bits.push('<span class="chip wild">Wild</span>');
+      if (e.src === 'wild') bits.push(`<span class="chip wild">${e.pickedBy ? 'Claude' : 'Wild'}</span>`);
       if (e.src === 'ai') bits.push('<span class="chip wild">Claude</span>');
       if (isWeekendOnly(e)) bits.push('<span class="chip wk">Weekend</span>');
       const txt = [];
@@ -885,7 +888,7 @@ function openDay(i) {
   const chips = e ? [
     e.src !== 'off' ? `<span class="chip">${esc(catOf(e.cat).name)}</span>` : '',
     e.kind === 'meat' ? '<span class="chip">Meat or fish</span>' : e.kind === 'veg' ? '<span class="chip">Veggie</span>' : '',
-    e.src === 'wild' ? '<span class="chip wild">Wildcard</span>' : '', e.src === 'ai' ? '<span class="chip wild">Claude idea</span>' : '',
+    e.src === 'wild' ? `<span class="chip wild">${e.pickedBy ? 'Claude pick' : 'Wildcard'}</span>` : '', e.src === 'ai' ? '<span class="chip wild">Claude idea</span>' : '',
     isWeekendOnly(e) ? '<span class="chip wk">Weekend only</span>' : ''
   ].join('') : '';
   const sub = e ? [e.variant, e.style].filter(Boolean).join(', ') : '';
@@ -894,7 +897,7 @@ function openDay(i) {
       ${e ? `<button class="btn alt" data-a="roll">${ICON.dice} Reroll</button><button class="btn" data-a="hold">${ICON.pin} ${e.held ? 'Unpin' : 'Pin'}</button>
       <button class="btn" data-a="swap">${ICON.swap} Swap night</button>` : ''}
       <button class="btn" data-a="choose">${ICON.list} Choose meal</button>
-      <button class="btn" data-a="ai">${ICON.spark} Claude idea</button>
+      <button class="btn" data-a="ai">${ICON.spark} Claude pick</button>
       ${!e || e.src !== 'off' ? `<button class="btn" data-a="off">${ICON.moon} Night off</button>` : ''}
       ${e && isWild(e) ? `<button class="btn go" data-a="promote">${ICON.plus} Add to my meals</button>` : ''}</div>`;
   openSheet(`
@@ -945,7 +948,7 @@ function openChooser(i, q = '') {
     const mine = items('meal').filter(m).sort((a, b) => a.d.name.localeCompare(b.d.name));
     const wild = items('wild').filter(m).sort((a, b) => a.d.name.localeCompare(b.d.name));
     return (mine.length ? `<div class="grp">Your meals</div>${mine.map(rowFor).join('')}` : '') +
-      (wild.length ? `<div class="grp">Wildcards from Vikalinka</div>${wild.map(rowFor).join('')}` : '') +
+      (wild.length ? `<div class="grp">Wildcard recipes</div>${wild.map(rowFor).join('')}` : '') +
       (!mine.length && !wild.length ? '<p class="help">No meals match that search.</p>' : '');
   };
   openSheet(`<div class="row"><button class="btn sm" data-back>${ICON.left} Back</button><h3>Choose for ${DAYS_LONG[i]}</h3></div>
@@ -997,13 +1000,14 @@ function renderMeals() {
   if (!S.ready.meals) { box.innerHTML = '<p class="help">Loading meals…</p>'; return; }
   const total = items('meal').length, veg = items('meal').filter(it => kindsOf(it.d).includes('veg')).length;
   const head = f === 'wild'
-    ? `<p class="count">${list.length} wildcard recipes from Vikalinka. They come up on wildcard nights. Add the ones you love to your meals.</p>`
+    ? `<p class="count">${list.length} wildcard recipes. They come up on wildcard nights and when you ask Claude to pick. Add the ones you love to your meals.</p>`
     : `<p class="count">${total} meals · ${veg} can be veggie · tap a meal to edit it</p>`;
   if (!list.length) { box.innerHTML = head + `<div class="card"><h3>Nothing here yet</h3><p class="help">Tap Add to put a meal ${f === 'wild' ? 'in the wildcard pool' : 'on the menu'}.</p></div>`; return; }
   box.innerHTML = head + '<div class="list">' + list.map(it => {
     const d = it.d, fat = curFat(d), pen = 1 - Math.exp(-fat);
     const info = eatenInfo(it.ref);
     const subs = [catOf(d.cat).name];
+    if (it.src === 'wild' && safeUrl(d.url)) { try { subs.push(new URL(d.url).hostname.replace(/^www\./, '')); } catch (e) {} }
     if (d.weekend) subs.push('Weekend only');
     if (d.flex && (d.flex.meat || d.flex.veg)) subs.push([d.flex.meat, d.flex.veg].filter(Boolean).join(' or '));
     if (Array.isArray(d.styles) && d.styles.length) subs.push(`${d.styles.length} options`);
