@@ -79,7 +79,7 @@ svg{display:block}
 /* Tickets */
 .pass{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 .tickets{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-block:10px 6px}
-.ticket{flex:1 1 0;min-height:52px;max-height:78px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;background:var(--paper);border:3px solid var(--line);border-radius:12px;box-shadow:0 4px 0 var(--line);position:relative;transform:rotate(var(--tilt,0deg));transition:transform .15s}
+.ticket{flex:1 1 0;min-height:52px;max-height:78px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;background:var(--paper);border:3px solid var(--line);border-radius:12px;box-shadow:0 4px 0 var(--line);position:relative;transform:rotate(var(--tilt,0deg));transition:transform .15s}
 .ticket.held{--tilt:0deg !important;background:var(--paper-2)}
 .ticket.held::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--tomato);border:3px solid var(--line);z-index:2}
 .ticket.today{outline:3px solid var(--mustard);outline-offset:2px}
@@ -99,7 +99,11 @@ svg{display:block}
 .chip.wk{background:var(--mustard);color:#2b1d30}
 .chip.today{background:var(--tomato);color:#fff}
 .tacts{display:flex;gap:5px;align-items:center;padding-right:6px}
-.rb{width:36px;height:36px;border-radius:12px;border:3px solid var(--line);background:var(--mustard);color:#2b1d30;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;padding:0}
+.mv{display:flex;flex-direction:column;gap:3px}
+.mv button{width:28px;height:20px;border:2px solid var(--line);border-radius:7px;background:var(--paper-2);color:var(--text);box-shadow:0 2px 0 var(--line);display:grid;place-items:center;padding:0}
+.mv button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line)}
+.mv button:disabled{opacity:.25;box-shadow:none}
+.rb{width:34px;height:34px;border-radius:11px;border:3px solid var(--line);background:var(--mustard);color:#2b1d30;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;padding:0}
 .rb.hold{background:var(--paper-2);color:var(--text)}
 .rb.hold[aria-pressed="true"]{background:var(--tomato);color:#fff}
 .rb:active,.big:active,.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
@@ -226,7 +230,7 @@ input[type=range]{width:100%;accent-color:var(--tomato)}
 @keyframes deal{0%{transform:translateY(-34px) rotate(-9deg) scale(.9);opacity:0}100%{transform:rotate(var(--tilt,0deg));opacity:1}}
 @keyframes roll{0%{transform:rotate(var(--tilt,0deg))}25%{transform:rotate(-4deg) scale(.96)}55%{transform:rotate(3deg) scale(1.03)}80%{transform:rotate(-1deg)}100%{transform:rotate(var(--tilt,0deg))}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
-@media (max-width:370px){.brand{font-size:19px}.wk{min-width:96px}.tname{font-size:16px}.rb{width:33px;height:33px}.big{font-size:17px}}
+@media (max-width:370px){.brand{font-size:19px}.wk{min-width:96px}.tname{font-size:16px}.rb{width:31px;height:31px}.mv button{width:25px}.big{font-size:17px}}
 </style>
 
 <div id="app">
@@ -311,6 +315,8 @@ const ls = { get(k, f) { try { const v = localStorage.getItem(k); return v == nu
 const ICON = {
   left: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   right: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>',
   dice: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="8.3" cy="8.3" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.8" fill="currentColor"/></svg>',
   pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z"/><path d="M12 15v6"/></svg>',
   bell: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M12 8V6"/><path d="M10 5.5h4"/></svg>',
@@ -790,6 +796,7 @@ function renderPlan() {
       meta = bits.join('') + txt.join(' · ');
     }
     const acts = (!locked && e && S.swapFrom == null) ? `<div class="tacts">
+        <div class="mv"><button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(e.name)} to ${DAYS_LONG[i - 1] || ''}">${ICON.up}</button><button data-mv="${i}" data-d="1" ${i === 6 ? 'disabled' : ''} aria-label="Move ${esc(e.name)} to ${DAYS_LONG[i + 1] || ''}">${ICON.down}</button></div>
         <button class="rb hold" data-hold="${i}" aria-pressed="${!!e.held}" aria-label="${e.held ? 'Unpin' : 'Pin'} ${DAYS_LONG[i]}">${ICON.pin}</button>
         <button class="rb" data-roll="${i}" aria-label="Reroll ${DAYS_LONG[i]}">${ICON.dice}</button></div>` : '<div></div>';
     html += `<div class="${cls.join(' ')}" style="--tilt:${locked ? 0 : TILT[i]}deg;--cat:${esc(color)};--dl:${order * 70}ms" data-i="${i}">
@@ -840,6 +847,8 @@ $('#tickets').addEventListener('click', e => {
   const r = e.target.closest('[data-roll]'), h = e.target.closest('[data-hold]'), o = e.target.closest('[data-open]');
   const tk = e.target.closest('.ticket');
   if (S.swapFrom != null && tk) { doSwap(S.swapFrom, +tk.dataset.i); return; }
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { const a = +mv.dataset.mv, b = a + +mv.dataset.d; if (b >= 0 && b < 7) doSwap(a, b); return; }
   if (r) rerollDay(+r.dataset.roll);
   else if (h) toggleHold(+h.dataset.hold);
   else if (o) openDay(+o.dataset.open);
