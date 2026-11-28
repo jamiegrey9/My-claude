@@ -949,15 +949,16 @@ function openChooser(i, q = '') {
     const wild = items('wild').filter(m).sort((a, b) => a.d.name.localeCompare(b.d.name));
     return (mine.length ? `<div class="grp">Your meals</div>${mine.map(rowFor).join('')}` : '') +
       (wild.length ? `<div class="grp">Wildcard recipes</div>${wild.map(rowFor).join('')}` : '') +
-      (!mine.length && !wild.length ? '<p class="help">No meals match that search.</p>' : '');
+      (!mine.length && !wild.length ? '<p class="help">No meals match that search. Tap New to add it.</p>' : '');
   };
   openSheet(`<div class="row"><button class="btn sm" data-back>${ICON.left} Back</button><h3>Choose for ${DAYS_LONG[i]}</h3></div>
-    <div style="margin-top:10px"><input type="search" id="chooseQ" placeholder="Search" aria-label="Search meals" value="${esc(q)}"></div>
+    <div class="row" style="margin-top:10px"><input type="search" id="chooseQ" placeholder="Search" aria-label="Search meals" value="${esc(q)}"><button class="btn go" data-new style="flex:none">${ICON.plus} New</button></div>
     <div class="picklist" id="pickList">${build(q)}</div>`, s => {
     const inp = $('#chooseQ', s);
     inp.oninput = () => { $('#pickList', s).innerHTML = build(inp.value); };
     s.onclick = ev => {
       if (ev.target.closest('[data-back]')) { openDay(i); return; }
+      if (ev.target.closest('[data-new]')) { newForDay(i, inp.value.trim()); return; }
       const b = ev.target.closest('[data-pick]'); if (!b || b.disabled) return;
       const r = docForRef(b.dataset.pick); if (!r) return;
       const old = planOf(S.week) && planOf(S.week).days[i];
@@ -965,6 +966,20 @@ function openChooser(i, q = '') {
       setDay(i, entryFor({ref: b.dataset.pick, src: r.src, id: r.id, d: r.d}, kind)); sfx('pop'); openDay(i);
     };
   });
+}
+
+function newForDay(i, name) {
+  const old = planOf(S.week) && planOf(S.week).days[i];
+  const vegCat = sortedCats().find(([, c]) => c.kind === 'veg');
+  const cat = old && old.kind === 'veg' && vegCat ? vegCat[0] : (old && S.cats[old.cat] && S.cats[old.cat].kind !== 'veg' ? old.cat : undefined);
+  openMealForm(null, false, {name, cat, title: `New meal for ${DAYS_LONG[i]}`, submitLabel: `Add and use on ${DAYS[i]}`,
+    onCancel: () => openChooser(i, name),
+    onSaved: (id, doc) => {
+      if (doc.weekend && !noLunch(i)) { toast(`${doc.name} saved. It's weekend-only, so it can't go on ${DAYS_LONG[i]}.`); openChooser(i); return; }
+      const kinds = kindsOf(doc), kind = old && old.kind !== 'off' && kinds.includes(old.kind) ? old.kind : kinds[0];
+      setDay(i, entryFor({ref: 'm:' + id, src: 'meal', id, d: doc}, kind)); sfx('pop');
+      toast(`${doc.name} added to your meals`); openDay(i);
+    }});
 }
 
 /* ---------- lock animation ---------- */
@@ -1019,12 +1034,12 @@ function renderMeals() {
   }).join('') + '</div>';
 }
 $('#mealsList').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; const r = docForRef(b.dataset.edit); if (r) openMealForm(r, r.src === 'wild'); });
-function openMealForm(r, wild) {
-  const d = r ? r.d : {name: '', cat: (S.filter !== 'all' && S.filter !== 'wild') ? S.filter : (sortedCats()[0] || ['veggie'])[0], weekend: false, fav: false, link: '', notes: '', styles: [], flex: null};
+function openMealForm(r, wild, opts = {}) {
+  const d = r ? r.d : {name: opts.name || '', cat: opts.cat || ((S.filter !== 'all' && S.filter !== 'wild') ? S.filter : (sortedCats()[0] || ['veggie'])[0]), weekend: false, fav: false, link: '', notes: '', styles: [], flex: null};
   S.sheet = {type: 'form'};
   const catOpts = sortedCats().map(([id, c]) => `<option value="${esc(id)}" ${id === d.cat ? 'selected' : ''}>${esc(c.name)} (${c.kind === 'veg' ? 'veggie' : 'meat or fish'})</option>`).join('');
   const fat = curFat(d);
-  openSheet(`<div class="row"><h2 style="margin:0">${r ? 'Edit' : 'Add'} ${wild ? 'wildcard' : 'meal'}</h2><button class="ib sx" data-x aria-label="Close" style="background:var(--paper-2);color:var(--text)">${ICON.x}</button></div>
+  openSheet(`<div class="row"><h2 style="margin:0">${esc(opts.title || `${r ? 'Edit' : 'Add'} ${wild ? 'wildcard' : 'meal'}`)}</h2><button class="ib sx" data-x aria-label="Close" style="background:var(--paper-2);color:var(--text)">${ICON.x}</button></div>
     <form class="form" id="mealForm" autocomplete="off">
       <label class="f">Name<input type="text" id="f-name" required maxlength="60" value="${esc(d.name)}"></label>
       <label class="f">Category<select id="f-cat">${catOpts}</select></label>
@@ -1040,14 +1055,14 @@ function openMealForm(r, wild) {
       <p class="help" style="margin-top:-6px">Fill in a version if one recipe works both ways. It can then land on meat or veggie nights.</p>
       <label class="f">Notes<input type="text" id="f-notes" maxlength="140" value="${esc(d.notes || '')}"></label>`}
       <div class="row" style="flex-wrap:wrap">
-        <button class="btn go" type="submit">${r ? 'Save changes' : 'Add to menu'}</button>
+        <button class="btn go" type="submit">${r ? 'Save changes' : esc(opts.submitLabel || 'Add to menu')}</button>
         ${r && fat > 0.03 ? '<button class="btn" type="button" data-cool>Clear cooldown</button>' : ''}
         ${r && wild ? '<button class="btn alt" type="button" data-promote>Add to my meals</button>' : ''}
         ${r ? '<button class="btn" type="button" data-del style="margin-left:auto">Delete</button>' : ''}
       </div>
     </form>`, s => {
     const form = $('#mealForm', s);
-    if (!r) setTimeout(() => $('#f-name', s).focus(), 50);
+    if (!r) setTimeout(() => { const f = $('#f-name', s); if (f) f.focus(); }, 50);
     form.onsubmit = ev => {
       ev.preventDefault();
       const name = $('#f-name', s).value.trim(); if (!name) { $('#f-name', s).focus(); return; }
@@ -1063,11 +1078,13 @@ function openMealForm(r, wild) {
           notes: $('#f-notes', s).value.trim(), styles, flex: (fm || fv) ? {meat: fm, veg: fv} : null};
       }
       const id = r ? r.id : uniqueId(name, coll);
-      coll[id] = doc; Store.set(base + id, doc); closeSheet(); scheduleRender();
+      coll[id] = doc; Store.set(base + id, doc);
+      if (opts.onSaved) { opts.onSaved(id, doc); scheduleRender(); return; }
+      closeSheet(); scheduleRender();
       toast(r ? 'Saved' : `${name} added`);
     };
     s.onclick = ev => {
-      if (ev.target.closest('[data-x]')) closeSheet();
+      if (ev.target.closest('[data-x]')) { if (opts.onCancel) opts.onCancel(); else closeSheet(); }
       if (ev.target.closest('[data-cool]')) { const patch = {fatigue: 0, fatigueAt: Date.now()}; r.coll[r.id] = {...r.d, ...patch}; Store.update(r.path, patch); closeSheet(); scheduleRender(); toast('Cooldown cleared'); }
       if (ev.target.closest('[data-promote]')) {
         const id = uniqueId(r.d.name, S.meals), doc = {name: r.d.name, cat: r.d.cat, link: safeUrl(r.d.url) || '', weekend: false, fav: false, notes: '', createdAt: Date.now()};
