@@ -83,6 +83,8 @@ svg{display:block}
 .ticket.held{--tilt:0deg !important;background:var(--paper-2)}
 .ticket.held::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--tomato);border:3px solid var(--line);z-index:2}
 .ticket.today{outline:3px solid var(--mustard);outline-offset:2px}
+.ticket.tbd{border-style:dashed;background:var(--paper-2)}
+.ticket.tbd .stub{background:repeating-linear-gradient(135deg,#8a7f8e 0 6px,#a1979f 6px 12px)}
 .ticket.swapsrc{outline:3px dashed var(--tomato);outline-offset:2px}
 .ticket.swaptarget{cursor:pointer}
 .stub{background:var(--cat,#8a7f8e);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:3px dashed var(--line);border-radius:9px 0 0 9px;font-family:var(--display);text-shadow:1px 1px 0 rgba(0,0,0,.35);line-height:1}
@@ -324,6 +326,7 @@ const ICON = {
   swap: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v15M3 15l4 4 4-4M17 20V5M13 9l4-4 4 4"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>',
+  clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
   link: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -399,6 +402,8 @@ function docForRef(ref) {
   return null;
 }
 const isWild = e => e && (e.src === 'wild' || e.src === 'ai');
+const isBlank = e => !!e && (e.src === 'off' || e.src === 'tbd');
+const realKind = e => e && (e.kind === 'meat' || e.kind === 'veg') ? e.kind : null;
 const isWeekendOnly = e => { const r = e && docForRef(e.ref); return !!(r && r.d.weekend); };
 const planOf = wk => S.plans[wk] || null;
 const blankPlan = wk => ({start: wk, days: [null, null, null, null, null, null, null], locked: false});
@@ -408,7 +413,7 @@ function buildHistory() {
   H = [];
   for (const [wk, p] of Object.entries(S.plans)) {
     if (!p || !p.locked || !Array.isArray(p.days)) continue;
-    p.days.forEach((e, i) => { if (e && e.ref && e.src !== 'off') H.push({ref: e.ref, name: e.name, cat: e.cat, kind: e.kind, date: dateOfSlot(wk, i), week: wk}); });
+    p.days.forEach((e, i) => { if (e && e.ref && !isBlank(e)) H.push({ref: e.ref, name: e.name, cat: e.cat, kind: e.kind, date: dateOfSlot(wk, i), week: wk}); });
   }
   H.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
@@ -540,14 +545,14 @@ function rerollDay(i) {
   const wk = S.week, old = planOf(wk); if (!old || old.locked) return;
   const p = clone(old), e = p.days[i];
   const undo = {week: wk, plan: clone(old), docs: []};
-  const kind = e && e.kind !== 'off' ? e.kind : (countKind(p, 'meat') < (S.settings.meatDays ?? 4) ? 'meat' : 'veg');
+  const kind = realKind(e) || (countKind(p, 'meat') < (S.settings.meatDays ?? 4) ? 'meat' : 'veg');
   const src = isWild(e) ? 'wild' : 'meal';
   if (e && (e.src === 'meal' || e.src === 'wild')) penalise(e.ref, S.settings.penalty ?? 1, true, undo.docs);
   const days = p.days.slice(); days[i] = null;
   const it = draw(slotOf(wk, i, kind), days, wk, {src, exclude: e && e.ref ? [e.ref] : []});
   days[i] = it ? entryFor(it, kind) : null; p.days = days;
   animate([i], 'roll'); savePlan(p); sfx('roll');
-  setUndo(e && e.src !== 'off' ? `${e.name} binned` : 'Rerolled', undo);
+  setUndo(e && !isBlank(e) ? `${e.name} binned` : 'Rerolled', undo);
 }
 function toggleHold(i) {
   const p0 = planOf(S.week); if (!p0 || p0.locked || !p0.days[i]) return;
@@ -583,20 +588,20 @@ function setWild(n) {
   const p = planOf(S.week);
   if (p && !p.locked && p.days.some(Boolean)) {
     const cur = p.days.filter(isWild).length;
-    if (up && cur < n) convertOne(e => !isWild(e) && e.src !== 'off', null, 'wild');
+    if (up && cur < n) convertOne(e => !isWild(e) && !isBlank(e), null, 'wild');
     else if (!up && cur > n) convertOne(isWild, null, 'meal');
   }
 }
 function starsFor(p) {
   let s = 1, adjacentOk = true, fresh = true;
   for (let i = 1; i < 7; i++) { const a = p.days[i - 1], b = p.days[i]; if (a && b && a.kind === 'meat' && b.kind === 'meat' && a.cat === b.cat) adjacentOk = false; }
-  p.days.forEach((e, i) => { if (!e || e.src === 'off') return; const d = dateOfSlot(p.start, i); const last = lastBefore(e.ref, d, p.start); if (last && dayDiff(d, last) <= 14) fresh = false; });
+  p.days.forEach((e, i) => { if (!e || isBlank(e)) return; const d = dateOfSlot(p.start, i); const last = lastBefore(e.ref, d, p.start); if (last && dayDiff(d, last) <= 14) fresh = false; });
   if (adjacentOk) s++; if (fresh) s++;
   return s;
 }
 function lockWeek() {
   const p0 = planOf(S.week); if (!p0) return;
-  if (p0.days.some(e => !e)) { toast('Fill every night first, or mark one as a night off.'); return; }
+  if (p0.days.some(e => !e)) { toast('Fill every night first, or mark it as a night off or decide later.'); return; }
   const p = clone(p0); p.locked = true; p.lockedAt = Date.now(); p.days.forEach(e => { if (e) e.held = false; });
   p.stars = starsFor(p); savePlan(p); playLock(p.stars);
 }
@@ -612,7 +617,17 @@ function doSwap(a, b) {
   animate([a, b], 'roll'); savePlan(p); sfx('pop');
 }
 function setDay(i, entry) { const p = clone(planOf(S.week) || blankPlan(S.week)); p.days[i] = entry; animate([i], 'roll'); savePlan(p); }
-function nightOff(i) { setDay(i, {ref: 'off', src: 'off', name: 'Night off', cat: 'off', kind: 'off', held: false}); closeSheet(); }
+function nightOff(i) { setDay(i, {ref: 'off', src: 'off', name: 'Night off', cat: 'off', kind: 'off', held: true}); closeSheet(); }
+function decideLater(i) { setDay(i, {ref: 'tbd', src: 'tbd', name: 'Decide later', cat: 'off', kind: 'tbd', held: true}); closeSheet(); }
+function fillDay(i) {
+  const p0 = planOf(S.week); if (!p0) return;
+  const p = clone(p0), days = p.days.slice(); days[i] = null;
+  const kind = countKind(p, 'meat') < (S.settings.meatDays ?? 4) ? 'meat' : 'veg';
+  const it = draw(slotOf(S.week, i, kind), days, S.week, {src: 'meal'});
+  if (!it) { toast('No meals fit this night. Add some in the Meals tab.'); return; }
+  days[i] = entryFor(it, kind); p.days = days;
+  animate([i], 'roll'); savePlan(p); sfx('roll');
+}
 function uniqueId(base, coll) { let id = slug(base), n = 2; while (coll[id]) id = slug(base) + '-' + n++; return id; }
 function promote(i) {
   const p0 = planOf(S.week), e = p0 && p0.days[i]; if (!e || !isWild(e)) return;
@@ -629,7 +644,7 @@ async function askClaude(i, btn) {
   const sample = await getSample();
   if (!sample) { toast("Claude picks aren't available here. Open the page in Claude to use them."); return; }
   const wk = S.week, p0 = planOf(wk), e = p0 && p0.days[i];
-  const kind = e && e.kind !== 'off' ? e.kind : 'meat';
+  const kind = realKind(e) || (countKind(p0 || blankPlan(wk), 'meat') < (S.settings.meatDays ?? 4) ? 'meat' : 'veg');
   const lunch = !noLunch(i);
   const days = (p0 ? p0.days : [null, null, null, null, null, null, null]).slice(); days[i] = null;
   const slot = slotOf(wk, i, kind);
@@ -777,6 +792,7 @@ function renderPlan() {
     const e = p && p.days[i], date = dateOfSlot(wk, i), dn = parseKey(date).getDate();
     const cls = ['ticket'];
     if (e && e.held && !locked) cls.push('held');
+    if (e && e.src === 'tbd') cls.push('tbd');
     if (date === t) cls.push('today');
     if (S.swapFrom === i) cls.push('swapsrc'); else if (S.swapFrom != null) cls.push('swaptarget');
     if (anim && anim.idxs.has(i)) cls.push(anim.type === 'deal' ? 'a-deal' : 'a-roll');
@@ -784,16 +800,17 @@ function renderPlan() {
     const color = e ? catColor(e.cat) : '#8a7f8e';
     let name = 'Not planned', meta = noLunch(i) ? 'No lunchbox tomorrow' : 'Lunchbox night', q = true;
     if (e) {
-      q = false; name = e.name;
+      q = e.src === 'tbd'; name = e.name;
       const bits = [];
       if (date === t) bits.push('<span class="chip today">Tonight</span>');
       if (e.src === 'wild') bits.push(`<span class="chip wild">${e.pickedBy ? 'Claude' : 'Wild'}</span>`);
       if (e.src === 'ai') bits.push('<span class="chip wild">Claude</span>');
       if (isWeekendOnly(e)) bits.push('<span class="chip wk">Weekend</span>');
       const txt = [];
-      if (e.src !== 'off') txt.push(esc(catOf(e.cat).name));
+      if (!isBlank(e)) txt.push(esc(catOf(e.cat).name));
       if (e.variant || e.style) txt.push(`<em>${esc([e.variant, e.style].filter(Boolean).join(', '))}</em>`);
       if (e.src === 'off') txt.push('Takeaway, eating out or leftovers');
+      else if (e.src === 'tbd') txt.push(locked ? 'Not decided yet · tap the dice to pick' : 'Not decided yet · stays open on reroll');
       else if (e.src === 'ai') txt.push(e.minutes ? `About ${e.minutes} min` : 'New idea');
       else txt.push(esc(lastText(e.ref, wk)));
       meta = bits.join('') + txt.join(' · ');
@@ -801,7 +818,8 @@ function renderPlan() {
     const acts = (!locked && e && S.swapFrom == null) ? `<div class="tacts">
         <div class="mv"><button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(e.name)} to ${DAYS_LONG[i - 1] || ''}">${ICON.up}</button><button data-mv="${i}" data-d="1" ${i === 6 ? 'disabled' : ''} aria-label="Move ${esc(e.name)} to ${DAYS_LONG[i + 1] || ''}">${ICON.down}</button></div>
         <button class="rb hold" data-hold="${i}" aria-pressed="${!!e.held}" aria-label="${e.held ? 'Unpin' : 'Pin'} ${DAYS_LONG[i]}">${ICON.pin}</button>
-        <button class="rb" data-roll="${i}" aria-label="Reroll ${DAYS_LONG[i]}">${ICON.dice}</button></div>` : '<div></div>';
+        <button class="rb" data-roll="${i}" aria-label="Reroll ${DAYS_LONG[i]}">${ICON.dice}</button></div>`
+      : (locked && e && e.src === 'tbd' && S.swapFrom == null) ? `<div class="tacts"><button class="rb" data-fill="${i}" aria-label="Pick a meal for ${DAYS_LONG[i]}">${ICON.dice}</button></div>` : '<div></div>';
     html += `<div class="${cls.join(' ')}" style="--tilt:${locked ? 0 : TILT[i]}deg;--cat:${esc(color)};--dl:${order * 70}ms" data-i="${i}">
       <div class="stub" aria-hidden="true"><span class="d">${DAYS[i].toUpperCase()}</span><span class="n">${dn}</span></div>
       <button class="tmain" data-open="${i}" aria-label="${DAYS_LONG[i]} ${dn}: ${esc(name)}"><span class="tname ${q ? 'q' : ''}" data-name="${i}">${esc(name)}</span><span class="tmeta">${meta}</span></button>
@@ -848,6 +866,8 @@ $('#ctrls').addEventListener('click', e => {
 });
 $('#tickets').addEventListener('click', e => {
   const r = e.target.closest('[data-roll]'), h = e.target.closest('[data-hold]'), o = e.target.closest('[data-open]');
+  const fl = e.target.closest('[data-fill]');
+  if (fl) { fillDay(+fl.dataset.fill); return; }
   const tk = e.target.closest('.ticket');
   if (S.swapFrom != null && tk) { doSwap(S.swapFrom, +tk.dataset.i); return; }
   const mv = e.target.closest('[data-mv]');
@@ -883,22 +903,24 @@ function openDay(i) {
   const date = dateOfSlot(S.week, i), color = e ? catColor(e.cat) : '#8a7f8e';
   const r = e && docForRef(e.ref), d = r && r.d;
   const info = e && e.ref ? eatenInfo(e.ref) : {count: 0, last: null};
-  const lastLbl = e && e.ref && e.src !== 'off' ? (() => { const l = lastBefore(e.ref, S.week, S.week); return l ? (dayDiff(todayKey(), l) >= 0 ? `${dayDiff(todayKey(), l)} days ago` : fmtDM(l)) : 'Never'; })() : '–';
+  const lastLbl = e && e.ref && !isBlank(e) ? (() => { const l = lastBefore(e.ref, S.week, S.week); return l ? (dayDiff(todayKey(), l) >= 0 ? `${dayDiff(todayKey(), l)} days ago` : fmtDM(l)) : 'Never'; })() : '–';
   const link = e && safeUrl(e.link || (d && (d.link || d.url)));
   const chips = e ? [
-    e.src !== 'off' ? `<span class="chip">${esc(catOf(e.cat).name)}</span>` : '',
+    !isBlank(e) ? `<span class="chip">${esc(catOf(e.cat).name)}</span>` : '',
     e.kind === 'meat' ? '<span class="chip">Meat or fish</span>' : e.kind === 'veg' ? '<span class="chip">Veggie</span>' : '',
     e.src === 'wild' ? `<span class="chip wild">${e.pickedBy ? 'Claude pick' : 'Wildcard'}</span>` : '', e.src === 'ai' ? '<span class="chip wild">Claude idea</span>' : '',
     isWeekendOnly(e) ? '<span class="chip wk">Weekend only</span>' : ''
   ].join('') : '';
   const sub = e ? [e.variant, e.style].filter(Boolean).join(', ') : '';
   const styles = d && Array.isArray(d.styles) && d.styles.length && !locked ? `<div class="styles"><span class="k">${d.styles.length > 1 ? 'Pick one' : 'Style'}</span>${d.styles.map(s => `<button class="btn sm ${s === e.style ? 'alt' : ''}" data-style="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : '';
-  const acts = locked ? `<p class="help">This week is locked in. Tap Edit week to change it.</p>` : `<div class="agrid">
-      ${e ? `<button class="btn alt" data-a="roll">${ICON.dice} Reroll</button><button class="btn" data-a="hold">${ICON.pin} ${e.held ? 'Unpin' : 'Pin'}</button>
+  const lockedTbd = locked && e && e.src === 'tbd';
+  const acts = locked && !lockedTbd ? `<p class="help">This week is locked in. Tap Edit week to change it.</p>` : `<div class="agrid">
+      ${lockedTbd ? `<button class="btn alt" data-a="fill">${ICON.dice} Roll a meal</button>` : e ? `<button class="btn alt" data-a="roll">${ICON.dice} ${isBlank(e) ? 'Roll a meal' : 'Reroll'}</button><button class="btn" data-a="hold">${ICON.pin} ${e.held ? 'Unpin' : 'Pin'}</button>
       <button class="btn" data-a="swap">${ICON.swap} Swap night</button>` : ''}
       <button class="btn" data-a="choose">${ICON.list} Choose meal</button>
       <button class="btn" data-a="ai">${ICON.spark} Claude pick</button>
       ${!e || e.src !== 'off' ? `<button class="btn" data-a="off">${ICON.moon} Night off</button>` : ''}
+      ${!e || e.src !== 'tbd' ? `<button class="btn" data-a="tbd">${ICON.clock} Decide later</button>` : ''}
       ${e && isWild(e) ? `<button class="btn go" data-a="promote">${ICON.plus} Add to my meals</button>` : ''}</div>`;
   openSheet(`
     <div class="shead" style="--cat:${esc(color)}">
@@ -912,7 +934,7 @@ function openDay(i) {
     ${d && d.notes ? `<p class="help" style="font-size:14px">${esc(d.notes)}</p>` : ''}
     ${link ? `<p style="margin:10px 0 0"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">${ICON.link} ${e.src === 'ai' ? 'Find it on Vikalinka' : 'Open recipe'}</a></p>` : ''}
     ${styles}
-    ${e && e.src !== 'off' && e.src !== 'ai' ? `<div class="sgrid">
+    ${e && !isBlank(e) && e.src !== 'ai' ? `<div class="sgrid">
       <div class="mini"><div class="k">Last had</div><div class="v">${esc(lastLbl)}</div></div>
       <div class="mini"><div class="k">Cooked</div><div class="v">${info.count}×</div></div>
       <div class="mini"><div class="k">Rerolled</div><div class="v">${d ? (+d.rerolls || 0) : 0}×</div></div></div>` : ''}
@@ -930,6 +952,8 @@ function openDay(i) {
       if (k === 'choose') openChooser(i);
       if (k === 'ai') askClaude(i, a);
       if (k === 'off') nightOff(i);
+      if (k === 'tbd') decideLater(i);
+      if (k === 'fill') { fillDay(i); }
       if (k === 'promote') promote(i);
     };
   });
@@ -1122,7 +1146,7 @@ function renderStats() {
   const maxB = binned.length ? +binned[0].d.rerolls : 1;
   const usedCats = new Set();
   const strips = lockedPlans.slice(0, 8).map(p => {
-    const cells = p.days.map((e, i) => { if (e && e.src !== 'off') usedCats.add(e.cat); return `<span class="c ${!e || e.src === 'off' ? 'off' : ''}" style="--cat:${esc(e ? catColor(e.cat) : '#888')}" title="${esc(DAYS[i] + ': ' + (e ? e.name : '–'))}"></span>`; }).join('');
+    const cells = p.days.map((e, i) => { if (e && !isBlank(e)) usedCats.add(e.cat); return `<span class="c ${!e || isBlank(e) ? 'off' : ''}" style="--cat:${esc(e ? catColor(e.cat) : '#888')}" title="${esc(DAYS[i] + ': ' + (e ? e.name : '–'))}"></span>`; }).join('');
     return `<div class="weekstrip"><span>${fmtDM(p.start)}</span>${cells}<span style="display:flex">${[0, 1, 2].map(k => ICON.star(k < (p.stars || 0), 13)).join('')}</span></div>`;
   }).join('');
   box.innerHTML = `
