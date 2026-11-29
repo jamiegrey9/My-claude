@@ -103,6 +103,18 @@ class Geo:
             for p, q in zip(nd, nd[1:]):
                 c = self.dist(p, q) * m
                 self.G.setdefault(p, []).append((q, c)); self.G.setdefault(q, []).append((p, c))
+        # keep only the largest connected walking network, so waypoints never snap to an isolated scrap of path
+        seen, best = set(), set()
+        for s in self.G:
+            if s in seen: continue
+            comp, stack = {s}, [s]
+            while stack:
+                u = stack.pop()
+                for v, _ in self.G[u]:
+                    if v not in comp: comp.add(v); stack.append(v)
+            seen |= comp
+            if len(comp) > len(best): best = comp
+        self.G = {n: [(v, c) for v, c in e if v in best] for n, e in self.G.items() if n in best}
     def dist(self, a, b):
         ax, ay = self.xy(*self.nodes[a]); bx, by = self.xy(*self.nodes[b]); return math.hypot(ax - bx, ay - by)
     def named(self, name): return [w for w in self.ways.values() if w['tags'].get('name', '').lower() == name.lower() and 'highway' in w['tags']]

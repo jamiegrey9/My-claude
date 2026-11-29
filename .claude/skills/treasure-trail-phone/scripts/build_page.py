@@ -88,7 +88,10 @@ def validate_elim(t):
         for it in g['items']:
             if it.get('img') and it['img'] not in (t.get('images') or {}): e.append(f'item {it["id"]} image "{it["img"]}" not in "images"')
         n = sum(1 for c in t['clues'] if c.get('elim') == gid)
-        if n != len(g['items']) - 1: e.append(f'{n} clues cross off from {gid} but it has {len(g["items"])} items: expected {len(g["items"]) - 1} (one survives). Check each clue\'s "elim".')
+        if n > len(g['items']) - 1: e.append(f'{n} clues cross off from {gid} but it has only {len(g["items"])} items: at most {len(g["items"]) - 1} can go (one survives). Check each clue\'s "elim".')
+        if g.get('img') and g['img'] not in (t.get('images') or {}): e.append(f'gallery {gid} image "{g["img"]}" not in "images"')
+    need = sum(len(g['items']) - 1 for g in gals.values())
+    if len(t['clues']) != need: e.append(f'{len(t["clues"])} clues but the galleries need {need} crossings-off to leave one of each. Check the item lists.')
     for c in t['clues']:
         if c.get('elim') and c['elim'] not in gals: e.append(f'clue {c["n"]}: unknown gallery "{c["elim"]}"')
     key = t.get('key') or {}

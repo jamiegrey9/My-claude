@@ -115,3 +115,12 @@ Each clue screen shows that clue's gallery as tap-to-cross-off cards and a free 
 The answers page shows both galleries, a clue-by-clue list, and the culprit and evidence once only one
 of each is left. The builder checks that the clues cross off exactly (items - 1) from each gallery, and
 that a full key leaves the coded survivors.
+
+**Treasure-map booklets** ("cross places off the map until one is left") are elimination booklets with
+a single gallery of text-only items (no `img` on the items). Give the gallery `img` (a crop of the
+booklet's map), `imgLabel` and `cap`, and the page shows a "Show the treasure map" toggle above the
+cards. `code` is then `{"places": "<id of the place>"}`.
+
+When a clue doesn't say which gallery it crosses off from, work it out from the counts: each gallery
+loses (items - 1), so once the other clues are assigned, the leftover tells you. The builder checks
+that the total number of clues matches.
