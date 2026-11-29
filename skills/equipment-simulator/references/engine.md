@@ -16,7 +16,8 @@ assets/kit/                Anatomy kit (iso-kit, lathe, tube) + LICENSE
 2. pageHtml
 3. SimEngine(cfg)
 4. Patterns: channels, captions, event chains, zoom, moving parts, result views
-5. Pitfalls found in the builds
+5. Restyling (design styles)
+6. Pitfalls found in the builds
 
 ## 1. File layout of a build
 
@@ -71,6 +72,7 @@ kit's `--anatomy-*`. Every channel `c` is also written to `.stage` as `--c`, so 
 | `busy(api)` | keep the loop running even when channels are settled (a live meter) |
 | `offset(id)` | world offset `[dx, dy, dz]` of a part that the device moves (keeps cards and 3D aligned) |
 | `onTheme(dark)` | theme change hook |
+| `palette3d(dark)` | colours for the 3D inspector (see Restyling) |
 
 `api`: `step`, `playing`, `frozen`, `chosen`, `selected`, `cur` (channel values), `stage`, `svg`,
 `setStep(i, user)`, `play()`, `pause()`, `kick()`, `select(id)`, `refresh()` (re-render caption and
@@ -111,7 +113,30 @@ a few variants and show one.
 discriminator line, a filling dose map. Tabs are fine for a second view (the X-ray page has Image /
 Spectrum). Label only what the learner needs.
 
-## 5. Pitfalls found in the builds
+## 5. Restyling (design styles)
+
+The engine is style-neutral, so one device can be drawn in several looks with the same parts,
+captions, physics and interactions. `examples/xray-flat/` is the X-ray tube as a bold flat-vector
+explainer (deep navy, rounded shapes, glowing particles, wavy photons) next to the line-art
+`examples/xray-tube/`. What changes for a new style:
+
+- **Drawing.** Any SVG works as long as parts are `.part[data-part]` groups, effects sit in `.fx`
+  layers and the body is wrapped in `<g class="cam">`. A flat side view uses an orthographic
+  projection `x → OX + x·K`, `z → OY − z·K`; pass `X.O = [OX, OY]`, `X.ex = [K, 0]`,
+  `X.ey = [0, 0]`, `X.ez = [0, −K]`, `K`, and `VIEW = [0, 1, 0]`. Draw from the same world
+  dimensions and the device's existing `models()` line up with it in the 3D inspector.
+- **Page.** Pass `fonts` (a Google Fonts URL) to `pageHtml` and override tokens and components in
+  `css`. To beat the theme blocks in `BASE_CSS`, define tokens under `html:root:root`. A committed
+  single look (always dark) is fine; set `color-scheme` and the body background explicitly.
+- **3D colours.** `palette3d: (dark) => ({ hi, mid, lo, lead, copper, alu, glass, heat, ink, edge,
+  edgeA, glassA, grad })` in `SimEngine(cfg)`; `grad` is the four-step toon ramp (use flatter values
+  such as `[150, 150, 230, 230]` for a flat look).
+- **Ghost slot and selection.** Restyle `.ghost *` (dashed outline) and `.part[data-sel]` for the
+  new drawing, since the line-art rules target kit classes.
+- Take a look's mood, palette and shape language; never copy a studio's characters, logos or
+  artwork.
+
+## 6. Pitfalls found in the builds
 
 - The SVG must clip (`overflow: hidden`, set by page.mjs): a zoomed drawing that spills over the
   part dock swallows its clicks.

@@ -9,3 +9,6 @@ the Artifact body (`<name>.html`) and a standalone file.
 - `scint-monitor/`: NaI(Tl) thin-crystal contamination probe (44A type) with a ratemeter over a
   spill tray; 18 parts, 7-step detection with zoom, probe height control, I-125/Tc-99m, live
   count rate on the LCD, clicks, pulse trace with discriminator. `facts.md` is its fact sheet.
+- `xray-flat/`: the same X-ray tube redrawn as a bold flat-vector explainer (side view, navy space,
+  rounded shapes, glowing electrons, wavy photons). Reuses `xray-tube/geometry.mjs` (dimensions and
+  3D models) and `content.mjs`; shows how to restyle with `fonts`, `css` and `palette3d`.

@@ -151,6 +151,10 @@ small real details), with colour only where colour carries meaning: heat (orange
 pairing (the reference uses IBM Plex Sans / Condensed / Mono). Keep the figure nearly free of
 words: names appear on hover and in cards, not as labels in the drawing.
 
+Other looks are welcome when asked for (a flat-vector explainer, a blueprint, a watercolour):
+keep the same parts, words, physics and interactions and change only the drawing and the page
+styling (`references/engine.md`, "Restyling"; `examples/xray-flat/`).
+
 ## Publishing
 
 Publish the page as an Artifact (HTML, no doctype; the template is already in that form) and keep

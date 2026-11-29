@@ -133,7 +133,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 }
 `;
 
-export function pageHtml({ title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "" }) {
+export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap", title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "" }) {
   const groups = [];
   for (const [id, p] of Object.entries(parts)) {
     let g = groups.find((x) => x.name === p.group);
@@ -144,7 +144,7 @@ export function pageHtml({ title, eyebrow = "", lede, figLabel = "", svg, parts,
   const body = `<title>${esc(title)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="${fonts}">
 <style>${kitCss}${BASE_CSS}${css}</style>
 <div class="app iso">
   <header class="top">

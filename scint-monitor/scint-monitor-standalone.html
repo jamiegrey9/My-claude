@@ -572,6 +572,7 @@ grip.type = "button"; grip.className = "grip"; grip.hidden = true; grip.textCont
 stage.appendChild(grip);
 
 function palette(){
+  if (cfg.palette3d) return cfg.palette3d(iso.getAttribute("data-theme") === "dark");
   const dark = iso.getAttribute("data-theme") === "dark";
   return dark
     ? { hi: 0x5a5a5e, mid: 0x434347, lo: 0x2e2e32, lead: 0x34373f, copper: 0x7a5a42, alu: 0x66696f, glass: 0x7d97c2, heat: 0xff8f4a, ink: 0xe6e6e6, edge: 0xd4d4d4, edgeA: .55, glassA: .2 }
@@ -580,7 +581,7 @@ function palette(){
 
 function buildModel(T, id){
   const pal = palette();
-  const grad = new T.DataTexture(new Uint8Array([110, 160, 215, 255]), 4, 1, T.LuminanceFormat);
+  const grad = new T.DataTexture(new Uint8Array(pal.grad || [110, 160, 215, 255]), 4, 1, T.LuminanceFormat);
   grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
   const mats = {};
   const mat = (t) => mats[t] ||= (t === "glass"
