@@ -1172,9 +1172,11 @@ function renderSettings() {
     <div class="card"><h2>This device</h2>
       <label class="toggle"><input type="checkbox" id="sndT" ${sound ? 'checked' : ''}> Sound effects</label>
       <p class="help">${S.mode === 'db' ? 'Plans, meals and stats are saved to the shared household kitchen. Everyone you share this page with sees the same plan.' : 'Not connected to the shared kitchen, so changes are saved on this device only.'}</p></div>
-    <div class="card"><h2>Housekeeping</h2>
-      <button class="btn" id="resetCool">Clear every cooldown</button>
-      <p class="help">Puts every binned meal straight back into the shuffle at full strength.</p></div>
+    <div class="card"><h2>Reset</h2>
+      <button class="btn" id="resetProb">Reset all probabilities</button>
+      <p class="help">Clears every reroll cooldown and reroll count, so every meal is back to full strength and Most binned starts fresh. Your plans and cooking history stay.</p>
+      <button class="btn" id="resetHist" style="margin-top:12px">Clear plans and history</button>
+      <p class="help">Deletes every planned and locked week, so last-had dates, stars and stats start again. Your meals and settings stay. This can't be undone.</p></div>
     <div class="card"><h2>How the shuffle works</h2>
       <p class="help" style="font-size:13.5px">Each meal gets a weight and the shuffle draws by weight, never repeating a meal in the same week.<br>
       <b>Time since last had</b> rises from ×0.1 the day after you ate it to ×2 after a couple of months. Never had is ×1.6.<br>
@@ -1207,12 +1209,22 @@ function renderSettings() {
     const id = uniqueId(v, S.cats), order = Math.max(0, ...Object.values(S.cats).map(c => c.order || 0)) + 1;
     S.cats[id] = {name: v, kind: 'meat', color: SWATCHES[order % SWATCHES.length], order}; Store.set('cats/' + id, S.cats[id]); scheduleRender(); toast(`${v} added`);
   };
-  $('#resetCool').onclick = ev => {
-    const b = ev.currentTarget;
-    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to clear them all'; b.classList.add('go'); return; }
-    let n = 0;
-    for (const it of [...items('meal'), ...items('wild')]) if ((+it.d.fatigue || 0) > 0) { const r = docForRef(it.ref); r.coll[r.id] = {...r.d, fatigue: 0}; Store.update(r.path, {fatigue: 0}); n++; }
-    toast(n ? `Cleared ${n} cooldown${n === 1 ? '' : 's'}` : 'Nothing was cooling down'); scheduleRender();
+  const armed = (b, label) => { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = label; b.classList.add('go'); return false; };
+  $('#resetProb').onclick = async ev => {
+    const b = ev.currentTarget; if (!armed(b, 'Tap again to reset everything')) return;
+    const list = [...items('meal'), ...items('wild')].filter(it => (+it.d.fatigue || 0) > 0 || (+it.d.rerolls || 0) > 0);
+    b.disabled = true; b.textContent = 'Resetting…';
+    for (const it of list) { const r = docForRef(it.ref); if (!r) continue; const patch = {fatigue: 0, fatigueAt: Date.now(), rerolls: 0}; r.coll[r.id] = {...r.d, ...patch}; await Store.update(r.path, patch); }
+    S.undo = null; S.aiSeen = [];
+    toast(list.length ? `Reset ${list.length} meal${list.length === 1 ? '' : 's'} to full strength` : 'Everything was already at full strength'); scheduleRender();
+  };
+  $('#resetHist').onclick = async ev => {
+    const b = ev.currentTarget; if (!armed(b, 'Tap again to delete every week')) return;
+    const weeks = Object.keys(S.plans);
+    b.disabled = true; b.textContent = 'Clearing…';
+    for (const wk of weeks) { delete S.plans[wk]; await Store.del('plans/' + wk); }
+    buildHistory(); S.undo = null;
+    toast(weeks.length ? `Cleared ${weeks.length} week${weeks.length === 1 ? '' : 's'}` : 'There were no weeks to clear'); scheduleRender();
   };
 }
 
