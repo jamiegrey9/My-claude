@@ -1,0 +1,637 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one fixed-height field app. Header, a horizontal swipe track of full-width screens, thumb-height nav bar. */
+:root{
+  --bg:#edf1ea; --surface:#ffffff; --ink:#15242a; --muted:#56666a; --line:#c6d0c3;
+  --accent:#2e7b1e; --accent-ink:#ffffff; --hl:#c5e3a6; --hl-line:#6fa84b;
+  --intel:#1d3741; --intel-ink:#e8f1eb; --fact:#fff0a3; --fact-ink:#3a330f;
+  --warn:#b0441a; --cell:#ffffff; --cross:#9aa59c;
+  --m-bg:#eef0e9; --m-park:#cfe5bf; --m-bldg:#dde1d8; --m-foot:#b3bcae; --m-case:#c3cbbf; --m-road:#ffffff; --m-label:#4a585c; --m-route:#d9480f; --m-rcase:#ffffff;
+  --f-display:"Oswald","Arial Narrow",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1619; --surface:#152328; --ink:#e5ede7; --muted:#9caca7; --line:#2b3c41;
+  --accent:#8dcf69; --accent-ink:#0d1619; --hl:#2c5323; --hl-line:#6fae4c;
+  --intel:#1f4049; --intel-ink:#e5ede7; --fact:#373216; --fact-ink:#f2e6a0;
+  --warn:#ff9b6c; --cell:#0f1b1f; --cross:#4c5b57; --m-bg:#142126; --m-park:#1f3a26; --m-bldg:#1c2b30; --m-foot:#3d4d50; --m-case:#0d1619; --m-road:#2e3f44; --m-label:#b8c6c1; --m-route:#ff8a4c; --m-rcase:#0d1619; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1619; --surface:#152328; --ink:#e5ede7; --muted:#9caca7; --line:#2b3c41;
+  --accent:#8dcf69; --accent-ink:#0d1619; --hl:#2c5323; --hl-line:#6fae4c;
+  --intel:#1f4049; --intel-ink:#e5ede7; --fact:#373216; --fact-ink:#f2e6a0;
+  --warn:#ff9b6c; --cell:#0f1b1f; --cross:#4c5b57; --m-bg:#142126; --m-park:#1f3a26; --m-bldg:#1c2b30; --m-foot:#3d4d50; --m-case:#0d1619; --m-road:#2e3f44; --m-label:#b8c6c1; --m-route:#ff8a4c; --m-rcase:#0d1619; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--f-body);overflow:hidden}
+*{box-sizing:border-box}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* header */
+.top{display:flex;align-items:center;gap:10px;padding-block:10px 8px;border-bottom:1px solid var(--line)}
+.where{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;text-align:left;cursor:pointer}
+.where .burger{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:8px}
+.where .t{min-width:0}
+.where .k{display:block;font:600 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.where .h{display:block;font:600 20px/1.15 var(--f-display);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-ans{flex:none;border:0;border-radius:999px;padding:8px 14px;background:var(--accent);color:var(--accent-ink);font:600 14px/1 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.btn-ans .c{opacity:.8;font-weight:500}
+
+/* track */
+.track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;min-height:0}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;-webkit-overflow-scrolling:touch}
+.inner{max-width:620px;margin:0 auto;padding-block:18px 40px;display:flex;flex-direction:column;gap:18px}
+.inner > *{min-width:0}
+
+/* bottom nav */
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding-block:10px;border-top:1px solid var(--line)}
+.nav button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 10px;min-height:48px;font:600 15px/1.2 var(--f-body);cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav .next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prog{font:600 12px/1 var(--f-mono);color:var(--muted);letter-spacing:.05em;text-align:center;min-width:56px}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+
+/* type */
+h1,h2,h3{text-wrap:balance;margin:0}
+p{margin:0}
+.eyebrow{font:600 12px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:10px}
+
+/* route (dashed, like the booklet's direction boxes) */
+.route{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tag{font:600 12px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.tag::before{content:"";width:18px;height:2px;background:currentColor}
+
+/* clue card */
+.clue{background:var(--surface);border:2px solid var(--hl-line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.clue h2{font:600 34px/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em;display:flex;align-items:baseline;gap:10px}
+.clue h2 small{font:500 13px/1 var(--f-mono);letter-spacing:.08em;color:var(--muted)}
+.clue p{font-size:18px}
+.photo{margin:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.photo img{display:block;width:100%;height:auto}
+.photo.small{max-width:240px}
+.photo figcaption{font:500 12px/1.3 var(--f-mono);letter-spacing:.04em;color:var(--muted);padding:8px 10px}
+.helper{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.helper h4{margin:0;font:600 12px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rn{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-family:var(--f-mono)}
+.rn div{border:1px solid var(--line);border-radius:6px;padding:4px 0}
+.rn b{display:block;font-size:18px}
+.rn span{font-size:12px;color:var(--muted)}
+.cipher{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;font:500 12px/1.2 var(--f-mono);text-align:center}
+.cipher div{border:1px solid var(--line);border-radius:4px;padding:3px 0}
+.cipher b{display:block;font-size:14px}
+.cipher span{color:var(--muted);font-size:11px}
+
+/* answer area */
+.answer{display:flex;flex-direction:column;gap:8px}
+.answer .lbl{font:500 13px/1.3 var(--f-mono);color:var(--muted)}
+.answer .lbl b{color:var(--ink)}
+.cq{container-type:inline-size;min-width:0}
+.cellbox{position:relative;display:inline-block;--cs:min(2.6rem, calc((100cqw - 9*4px)/10))}
+.cells{display:grid;grid-template-columns:repeat(var(--n),var(--cs));gap:4px}
+.cell{width:var(--cs);height:var(--cs);border:2px solid var(--line);border-radius:7px;background:var(--cell);display:grid;place-items:center;font:600 calc(var(--cs)*.52)/1 var(--f-mono);text-transform:uppercase}
+.cell.hl{background:var(--hl);border-color:var(--hl-line)}
+.cellbox.focus .cell.act{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cellbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;cursor:text}
+.hint{font-size:13px;color:var(--muted)}
+.warn{font-size:14px;color:var(--warn);font-weight:500}
+.warn:empty{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.res{font-size:15px;font-weight:500;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.res:empty{display:none}
+.res.ok,.codeRes.ok{color:var(--accent)}
+.res.bad{color:var(--warn)}
+.res.reveal{background:var(--fact);color:var(--fact-ink);border-radius:10px;padding:8px 12px}
+.res.reveal b{font-family:var(--f-mono);letter-spacing:.08em}
+.res.reveal .mini{color:inherit;border-color:currentColor}
+.codeRes{font-size:16px;font-weight:600;margin:0}
+.codeRes:empty{display:none}
+.debrief .codeRes.ok{color:#b8e69a}
+.debrief .codeRes.bad{color:#ffb38f}
+.grow.ok .gnum{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--accent)}
+.grow.bad .gnum{background:var(--warn);color:#fff}
+.mini{border:1.5px solid var(--line);background:none;border-radius:8px;padding:4px 10px;font:500 13px/1.4 var(--f-mono);cursor:pointer;color:var(--muted)}
+
+/* asides */
+.fact{background:var(--fact);color:var(--fact-ink);border-radius:4px 14px 14px 14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.intel{background:var(--intel);color:var(--intel-ink);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.fact h3,.intel h3{font:600 20px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.02em}
+.fact p,.intel p{font-size:15px}
+.fact .photo{border-color:transparent}
+
+/* briefing */
+.hero h1{font:600 clamp(40px,12vw,58px)/.95 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .sub{font:500 14px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.story p{font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font:600 24px/1 var(--f-display)}
+.stat span{font:500 11px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font:600 12px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.field input,.field textarea{border:2px solid var(--line);border-radius:10px;background:var(--cell);padding:10px 12px;font-size:17px;width:100%}
+.field textarea{min-height:140px;resize:vertical;line-height:1.45}
+.how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:h}
+.how li{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:15px;counter-increment:h}
+.how li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:600 14px/1 var(--f-mono)}
+.big{display:block;text-align:center;border:0;border-radius:14px;padding:16px;background:var(--accent);color:var(--accent-ink);font:600 20px/1 var(--f-display);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;text-decoration:none}
+a{color:var(--accent)}
+
+/* answers page */
+.ans-h{font:600 34px/1 var(--f-display);text-transform:uppercase}
+.save{font:500 12px/1.3 var(--f-mono);color:var(--muted);margin-top:8px}
+.grid{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.grow{display:grid;grid-template-columns:2rem 1fr;gap:8px;align-items:center}
+.gnum{width:2rem;height:28px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;font:600 13px/1 var(--f-mono);border-radius:8px;background:var(--line);color:var(--ink)}
+.grow.done .gnum{background:var(--accent);color:var(--accent-ink)}
+.grow .warn{font-size:13px;margin-top:4px}
+.grid .cellbox{--cs:min(2.4rem, calc((100cqw - 9*4px)/10))}
+.legend{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.legend i{width:16px;height:16px;border-radius:4px;background:var(--hl);border:2px solid var(--hl-line);flex:none}
+
+.combo{background:#d9a72e;background:linear-gradient(#e2b23a,#c9951d);border-radius:18px;padding:14px;color:#3a2a05;display:flex;flex-direction:column;gap:12px}
+.combo h3{font:600 22px/1 var(--f-display);text-transform:uppercase;text-align:center;color:#4a3405}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:320px;width:100%;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:5px}
+.bc{position:relative;height:40px;border-radius:7px;background:#fbf4df;display:grid;place-items:center;font:600 20px/1 var(--f-display);color:#7a5a10}
+.bc.x{background:#e7d29a;color:#b59a5a}
+.bc.x::after{content:"";position:absolute;left:14%;right:14%;top:50%;height:2.5px;background:#8a2f12;transform:rotate(-24deg);border-radius:2px}
+.slot{height:48px;border-radius:9px;background:#fffaf0;border:2px dashed #a37b1a;display:grid;place-items:center;font:600 26px/1 var(--f-display);color:#2a1d02}
+.slot.on{border-style:solid;border-color:#2a1d02}
+.combo .msg{font:500 13px/1.4 var(--f-mono);text-align:center;color:#3a2a05}
+
+.debrief{background:var(--intel);color:var(--intel-ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.debrief h3{font:600 24px/1 var(--f-display);text-transform:uppercase}
+.code4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:280px}
+.code4 div{height:56px;border-radius:10px;background:var(--surface);color:var(--ink);display:grid;place-items:center;font:600 30px/1 var(--f-display)}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:14px}
+.kv b{font-family:var(--f-mono);font-size:16px;letter-spacing:.04em}
+.debrief .mini{color:var(--intel-ink);border-color:rgba(255,255,255,.3)}
+.debrief a{color:var(--intel-ink);font-weight:600}
+.danger{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.danger .mini.red{color:var(--warn);border-color:var(--warn)}
+
+/* jump sheet */
+.sheet[hidden]{display:none}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,12,14,.55);display:flex;align-items:flex-end}
+.sheet .panel{background:var(--bg);width:100%;max-height:85%;overflow-y:auto;border-radius:18px 18px 0 0;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.sheet .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.jl button{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 6px;font:600 14px/1.2 var(--f-mono);cursor:pointer;text-align:center}
+.jl button.done{border-color:var(--hl-line);background:var(--hl)}
+.jl button.cur{outline:3px solid var(--accent);outline-offset:1px}
+.jl button.wide{grid-column:1/-1}
+.toggle{display:flex;align-items:center;gap:10px;font-size:15px}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+
+.map{display:block;width:100%;height:auto;font-family:var(--f-body)}
+.m-bg{fill:var(--m-bg)} .m-park path{fill:var(--m-park)} .m-bldg path{fill:var(--m-bldg)}
+.m-foot path{fill:none;stroke:var(--m-foot);stroke-dasharray:3 3}
+.m-case path{fill:none;stroke:var(--m-case);stroke-linecap:round;stroke-linejoin:round}
+.m-road path{fill:none;stroke:var(--m-road);stroke-linecap:round;stroke-linejoin:round}
+.m-label text{fill:var(--m-label);stroke:var(--m-road);paint-order:stroke;text-anchor:middle;dominant-baseline:central;font-weight:500}
+.m-rcase{fill:none;stroke:var(--m-rcase);stroke-linecap:round;stroke-linejoin:round}
+.m-route{fill:none;stroke:var(--m-route);stroke-linecap:round;stroke-linejoin:round}
+.m-chev{fill:var(--m-rcase);stroke:none}
+.m-start{fill:var(--m-rcase);stroke:var(--m-route)}
+.m-stxt{fill:var(--ink);stroke:var(--m-bg);paint-order:stroke;text-anchor:middle;font-weight:600}
+.m-pin{fill:var(--m-route);stroke:var(--m-rcase)}
+.m-pintxt{fill:var(--m-rcase);text-anchor:middle;font-weight:700;font-family:var(--f-mono)}
+.m-ui path{fill:var(--ink)} .m-ui text{fill:var(--ink);text-anchor:middle;font-weight:600;font-family:var(--f-mono)}
+.m-ui .m-sb{fill:none;stroke:var(--ink)}
+.m-ui .m-sbt{text-anchor:start}
+.mapfig{margin:0;display:flex;flex-direction:column;gap:6px}
+.mapbtn{position:relative;display:block;width:100%;padding:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--m-bg);cursor:zoom-in}
+.caution{position:absolute;left:8px;top:8px;max-width:calc(100% - 52px);display:flex;align-items:center;gap:6px;padding:4px 9px 4px 7px;border-radius:999px;background:var(--fact);color:var(--fact-ink);font:600 11px/1.25 var(--f-mono);letter-spacing:.02em;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.caution::before{content:"!";flex:none;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:var(--fact-ink);color:var(--fact);font-size:10px;font-weight:700}
+.znote{background:var(--fact);color:var(--fact-ink);font-size:13px;font-weight:500;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.mapfig figcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:500 12px/1.35 var(--f-mono);color:var(--muted)}
+.mapfig figcaption b{color:var(--ink);font-weight:600}
+.zoom{position:fixed;inset:0;z-index:30;background:var(--m-bg);display:flex;flex-direction:column}
+.zoom[hidden]{display:none}
+.zoom .zbar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.zoom .zbar strong{font:600 18px/1.1 var(--f-display);text-transform:uppercase}
+.zoom .zbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom,0px)}
+.zoom .zbody .map{width:max(170vw,680px);max-width:none}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+<div class="app" id="app">
+  <header class="top">
+    <button class="where" id="openSheet" type="button" aria-label="Jump to a clue">
+      <span class="burger" aria-hidden="true"><svg width="18" height="14" viewBox="0 0 18 14"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+      <span class="t"><span class="k" id="hk"></span><span class="h" id="hh">Briefing</span></span>
+    </button>
+    <button class="btn-ans" id="toAnswers" type="button">Answers <span class="c" id="hc"></span></button>
+  </header>
+  <main class="track" id="track"></main>
+  <nav class="nav">
+    <button type="button" id="prev">← Back</button>
+    <div class="prog"><span id="pn"></span><div class="bar"><i id="pb"></i></div></div>
+    <button type="button" class="next" id="next">Next →</button>
+  </nav>
+</div>
+
+<div class="zoom" id="zoom" hidden role="dialog" aria-label="Enlarged map"><div class="zbar"><strong id="zt">Map</strong><button class="mini" type="button" id="zclose">Close</button></div><p class="znote">Rough guide only. The route is drawn from the booklet's directions and clue spots are estimates, so if they disagree, follow the written directions and street signs.</p><div class="zbody" id="zb"></div></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-label="Jump to screen">
+    <div class="row"><strong style="font:600 22px/1 var(--f-display);text-transform:uppercase">Jump to</strong><button class="mini" id="closeSheet" type="button">Close</button></div>
+    <div class="jl" id="jl"></div>
+    <label class="toggle"><input type="checkbox" id="wake"> Keep screen awake while this is open</label>
+    <p class="hint" id="wakeMsg"></p>
+  </div>
+</div>
+
+<script>
+/* All booklet content lives in TRAIL (see references/trail-schema.md). Maps are optional SVG strings. */
+const TRAIL = /*__TRAIL__*/null;
+const MAPS = /*__MAPS__*/{};
+const IMG = TRAIL.images || {};
+
+/* ---------- derived data ---------- */
+const LINES = {};               // line -> {len, hl[], numeric}
+for (const [k,v] of Object.entries(TRAIL.lines)) LINES[k] = {len:v.len, hl:v.hl||[], numeric:!!v.numeric};
+const LINE_IDS = Object.keys(LINES).sort((a,b)=>a-b);
+const NLINES = LINE_IDS.length;
+const NHL = LINE_IDS.reduce((s,l)=>s+LINES[l].hl.length,0);
+const KEY = TRAIL.key || null;  // per-line answers, only when known
+const CODE = TRAIL.code ? String(TRAIL.code).toUpperCase().replace(/[^A-Z0-9]/g,"") : null;
+const FINAL = TRAIL.final || {type:"manual"};
+const CLUES = TRAIL.clues.map(c=>Object.assign({lines:[c.n]}, c, {lines: c.lines || [c.n]}));
+const NCLUES = CLUES.length;
+const START_SHORT = (TRAIL.start && TRAIL.start.short) || "Start";
+const FIN = TRAIL.finish || {};
+const TERM = TRAIL.term || {grid:"Answer Grid", box:(FINAL.name||"Final code"), code:"code"};
+
+const SLIDES = [{type:"brief",title:"Briefing"}, ...CLUES.map(c=>({type:"clue",c,title:"Clue "+pad(c.n)})), {type:"done",title:FIN.screenTitle||"Trail complete"}, {type:"answers",title:"Answers"}];
+const ANS_I = SLIDES.length-1;
+const LINE_TO_SLIDE = {}; SLIDES.forEach((s,i)=>{ if(s.type==="clue") s.c.lines.forEach(l=>{ if(!(l in LINE_TO_SLIDE)) LINE_TO_SLIDE[l]=i; }); });
+
+/* ---------- helpers ---------- */
+function pad(n){return String(n).padStart(2,"0")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+function paras(a){return (a||[]).map(t=>`<p>${esc(t)}</p>`).join("")}
+function sanitize(v){return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function cellbox(line, ctx){
+  const L=LINES[line];
+  let s=""; for(let i=1;i<=L.len;i++) s+=`<span class="cell${L.hl.includes(i)?" hl":""}"></span>`;
+  return `<div class="cellbox" data-line="${line}"><div class="cells" style="--n:${L.len}">${s}</div><input id="ans-${ctx}-${line}" data-line="${line}" type="text" inputmode="${L.numeric?"numeric":"text"}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Answer for grid line ${line}, ${L.len} boxes"></div>`;
+}
+function mapTitle(k){
+  if(k==="all") return "Whole route";
+  if(k==="return") return FIN.returnTitle || "Back to the start";
+  const n=+k; return n===CLUES[0].n ? `${START_SHORT} to Clue ${pad(n)}` : `Clue ${pad(prevClue(n))} to Clue ${pad(n)}`;
+}
+function prevClue(n){const i=CLUES.findIndex(c=>c.n===n); return i>0?CLUES[i-1].n:n-1}
+function mapFig(k){
+  if(!MAPS[k]) return "";
+  const title=mapTitle(k);
+  return `<figure class="mapfig"><button type="button" class="mapbtn" data-map="${k}" data-title="${esc(title)}" aria-label="Enlarge map: ${esc(title)}. Rough guide only: follow the written directions.">${MAPS[k]}<span class="caution" aria-hidden="true">Rough guide only</span></button><figcaption><span><b>${esc(title)}</b> · tap to enlarge</span><span>© OpenStreetMap contributors</span></figcaption></figure>`;
+}
+function photo(k,cap,small){ if(!IMG[k]) return ""; return `<figure class="photo${small?" small":""}"><img src="${IMG[k]}" alt="${esc(cap||"")}" loading="eager">${cap?`<figcaption>${esc(cap)}</figcaption>`:""}</figure>`}
+function helper(kind){
+  if(kind==="roman"){
+    const r=[["I",1],["V",5],["X",10],["L",50],["C",100],["D",500],["M",1000]];
+    return `<div class="helper"><h4>Roman numerals aide</h4><div class="rn">${r.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}</div><p class="hint">Numerals repeat up to 3 times for multiples (XXX = 30). A lower numeral before a higher one subtracts (MCM = 1900).</p></div>`;
+  }
+  if(kind==="cipher"){
+    let s=""; for(let i=1;i<=26;i++) s+=`<div><b>${String.fromCharCode(64+i)}</b><span>${i}</span></div>`;
+    return `<div class="helper"><h4>Cipher: 1 = A, 2 = B…</h4><div class="cipher">${s}</div></div>`;
+  }
+  if(kind && typeof kind==="object") return `<div class="helper"><h4>${esc(kind.h||"Helper")}</h4>${paras(kind.p)}${kind.img?photo(kind.img,kind.cap,true):""}</div>`;
+  return "";
+}
+function asideHTML(a){ if(!a) return ""; return `<aside class="${a.k==="intel"?"intel":"fact"}"><h3>${esc(a.h||"")}</h3>${a.img?photo(a.img,a.cap):""}${paras(a.p)}</aside>`; }
+function hero(h){ return `<div class="hero">${h.eyebrow?`<p class="eyebrow">${esc(h.eyebrow)}</p>`:""}<h1>${esc(h.title||"")}${h.titleEm?` <em>${esc(h.titleEm)}</em>`:""}</h1>${h.sub?`<p class="sub">${esc(h.sub)}</p>`:""}</div>`; }
+const AUTO = FINAL.type==="columns" || FINAL.type==="pool" || FINAL.type==="highlighted";
+
+/* ---------- slides ---------- */
+function answerBlock(c){
+  return c.lines.map(l=>{ const L=LINES[l];
+    return `<section class="answer"><p class="lbl"><b>Grid line ${l}</b> · ${L.len} box${L.len>1?"es":""}${L.hl.length?` · ${L.hl.length} green`:""}</p>
+      <div class="cq">${cellbox(l,"c")}</div>
+      <p class="warn" data-warn="${l}"></p>
+      ${l===c.lines[0]?`<p class="hint">Tap the boxes to type.${NHL?` Green boxes feed the ${esc(TERM.box)}${AUTO?"; the Answers page works it out for you":""}.`:""}</p>`:""}
+      <div class="acts">${KEY&&KEY[l]?`<button class="mini" type="button" data-check="${l}">Check answer</button><button class="mini" type="button" data-reveal="${l}">Reveal answer</button>`:""}<button class="mini" type="button" data-clear="${l}">Clear</button></div>
+      <div class="res" data-res="${l}" aria-live="polite"></div>
+    </section>`; }).join("");
+}
+function slideHTML(s){
+  if(s.type==="clue"){
+    const c=s.c;
+    const showRoute = MAPS[c.n] || (c.route&&c.route.length);
+    return `<div class="inner">
+      ${showRoute?`<section class="route"><h3 class="tag">Getting there</h3>${mapFig(c.n)}${c.route&&c.route.length?paras(c.route):`<p class="hint">The directions for this one are in the clue below.</p>`}</section>`:""}
+      <article class="clue"><h2>Clue ${pad(c.n)} <small>of ${NCLUES}</small></h2>${paras(c.text)}${c.img?photo(c.img,c.cap,c.imgSmall):""}${c.helper?helper(c.helper):""}</article>
+      ${c.note?`<aside class="fact"><h3>${esc(c.note.h||"Field note")}</h3>${paras([].concat(c.note.p))}${c.note.fill?`<div><button class="mini" type="button" data-fill="${c.lines[0]}" data-val="${esc(sanitize(c.note.fill))}" style="color:inherit;border-color:currentColor">Fill in ${esc(c.note.fill)}</button></div>`:""}</aside>`:""}
+      ${answerBlock(c)}
+      ${[].concat(c.aside||[]).map(asideHTML).join("")}
+    </div>`;
+  }
+  if(s.type==="brief"){
+    const st=TRAIL.start||{};
+    return `<div class="inner">
+    ${hero(TRAIL.hero||{title:TRAIL.title})}
+    ${TRAIL.story&&TRAIL.story.length?`<div class="stack story">${paras(TRAIL.story)}</div>`:""}
+    ${TRAIL.stats&&TRAIL.stats.length?`<div class="stats">${TRAIL.stats.map(x=>`<div class="stat"><b>${esc(x.v)}</b><span>${esc(x.l)}</span></div>`).join("")}</div>`:""}
+    <section class="route"><h3 class="tag">Start point</h3><p><strong>${esc(st.name||"")}</strong>${st.detail?`, ${esc(st.detail)}`:""}</p>${mapFig("all")}${MAPS.all?`<p class="hint">The maps are a rough guide drawn from the directions. Clue pins are estimates, so if a map and the written directions disagree, trust the directions.</p>`:""}${st.img?photo(st.img,st.cap):""}</section>
+    <div class="field"><label for="team-b">Team name</label><input id="team-b" data-team type="text" autocomplete="off" placeholder="Your team name"></div>
+    <section class="stack"><h3 class="tag">How this works</h3><ol class="how">
+      <li>Swipe or tap Next for each clue. Each screen has the route to get there, the clue, and its answer boxes.</li>
+      <li>Type the answer straight into the boxes. Everything saves as you go.</li>
+      <li>${NHL?`Green boxes feed the ${esc(TERM.box)}. ${AUTO?`The Answers page works out the final ${esc(TERM.code)} for you.`:`Use them on the Answers page to work out the final ${esc(TERM.code)}.`}`:`The Answers page collects everything for the final ${esc(TERM.code)}.`}</li>
+    </ol></section>
+    ${(TRAIL.briefing||[]).map(asideHTML).join("")}
+    ${TRAIL.helpUrl?`<p class="hint">Stuck? Hints at <a href="${esc(TRAIL.helpUrl)}" target="_blank" rel="noopener">${esc(TRAIL.helpUrl.replace(/^https?:\/\/(www\.)?/,""))}</a></p>`:""}
+    <button class="big" type="button" data-go="1">Start at Clue ${pad(CLUES[0].n)} →</button>
+  </div>`;
+  }
+  if(s.type==="done") return `<div class="inner">
+    ${hero({eyebrow:FIN.eyebrow||`All ${NCLUES} clues gathered`, title:FIN.title||"Trail", titleEm:FIN.titleEm||"complete!"})}
+    ${paras(FIN.text)}
+    ${(FIN.route&&FIN.route.length)||MAPS.return?`<section class="route"><h3 class="tag">${esc(FIN.returnTitle||"Back to the start")}</h3>${paras(FIN.route)}${mapFig("return")}</section>`:""}
+    <button class="big" type="button" data-go="${ANS_I}">${esc(FIN.button||"Work out the answer")} →</button>
+  </div>`;
+  // answers
+  let rows=""; for(const l of LINE_IDS){ rows+=`<div class="grow" data-row="${l}"><button type="button" class="gnum" data-go="${LINE_TO_SLIDE[l]??ANS_I}" aria-label="Go to clue for line ${l}">${l}</button><div class="cq">${cellbox(l,"a")}<p class="warn" data-warn="${l}"></p></div></div>`; }
+  let finalUI="";
+  if(FINAL.type==="columns"){
+    const cols=FINAL.columns.map((c,ci)=>`<div class="col">${c.map(ch=>`<div class="bc" data-ch="${esc(ch)}">${esc(ch)}</div>`).join("")}<div class="slot" data-slot="${ci}"></div></div>`).join("");
+    finalUI=`<section class="combo"><h3>${esc(FINAL.name||"Combination Box")}</h3><div class="cols" style="grid-template-columns:repeat(${FINAL.columns.length},1fr);max-width:${Math.min(FINAL.columns.length*80,560)}px">${cols}</div><p class="msg" id="comboMsg"></p></section>`;
+  } else if(FINAL.type==="pool"){
+    finalUI=`<section class="combo"><h3>${esc(FINAL.name||"Letter pool")}</h3><div class="pool">${FINAL.pool.map(ch=>`<div class="bc" data-ch="${esc(ch)}">${esc(ch)}</div>`).join("")}</div><p class="msg" id="comboMsg"></p></section>`;
+  } else if(FINAL.type==="highlighted"){
+    finalUI=`<section class="combo"><h3>${esc(FINAL.name||"Shaded letters")}</h3><p class="msg" id="comboMsg"></p></section>`;
+  }
+  const len=finalLen();
+  const codeBoxes = len ? `<div class="code4" id="code4" style="grid-template-columns:repeat(${len},1fr);max-width:${Math.min(len*70,560)}px">${"<div></div>".repeat(len)}</div>` : "";
+  const manual = !AUTO ? `<div class="field"><label for="finalIn">${esc(FINAL.label||"Your final answer")}</label><input id="finalIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type it here"></div>` : "";
+  const db=TRAIL.debrief||{};
+  const checkUI = CODE ? `<button class="big" type="button" id="checkCode">Check the ${esc(TERM.code)}</button><p class="codeRes" id="codeRes" aria-live="polite"></p>`
+    : `<p class="codeRes" style="font-weight:500">This page doesn't know the right ${esc(TERM.code)} yet. Check it on the Treasure Trails site${db.urn?` with the trail number below`:""}. Once it's confirmed, ask Claude to add the answer key to this page.</p>`;
+  const site = db.submitUrl ? `<p style="font-size:13px">${CODE?"Want the story's ending too? It's on ":"Submit it at "}<a href="${esc(db.submitUrl)}" target="_blank" rel="noopener">${esc(db.submitUrl.replace(/^https?:\/\/(www\.)?/,""))}</a>${db.urn?`, which asks for the trail number <b id="urn" style="font-family:var(--f-mono)">${esc(db.urn)}</b>${db.version?` (version ${esc(db.version)})`:""}`:""}.</p>` : "";
+  return `<div class="inner">
+    <div><p class="eyebrow">${esc(TERM.grid)}</p><h2 class="ans-h">Your answers</h2><p class="save" id="saveState">Saving on this phone</p></div>
+    <div class="field"><label for="team-a">Team name</label><input id="team-a" data-team type="text" autocomplete="off" placeholder="Team name"></div>
+    <p class="legend">${NHL?`<i></i>Green boxes feed the ${esc(TERM.box)}. `:""}Tap a line number to open its clue.</p>
+    ${KEY?`<div class="acts"><button class="mini" type="button" id="checkAll">Check all answers</button><span class="hint" id="checkAllMsg" aria-live="polite"></span></div>`:""}
+    <div class="grid">${rows}</div>
+    ${finalUI}
+    <section class="debrief"><h3>${esc(db.title||"Final answer")}</h3>
+      ${db.instructions?`<p>${esc(db.instructions)}</p>`:""}
+      ${codeBoxes}${manual}
+      ${checkUI}
+      ${site}
+    </section>
+    <div class="field"><label for="notes">Your notes</label><textarea id="notes" placeholder="Years, sums, crossed-out ideas…"></textarea></div>
+    <div class="danger" id="danger"><button class="mini red" type="button" id="resetAsk">Clear all answers</button></div>
+  </div>`;
+}
+
+/* ---------- state ---------- */
+const LS="trail-"+TRAIL.id+"-v1";
+let state={answers:{},team:"",notes:"",final:"",idx:0,updatedAt:0};
+try{const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&typeof s==="object") state=Object.assign(state,s);}catch(e){}
+state.answers=state.answers||{};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+
+let cloud=null, writing=false, dirty=false, cloudTimer=null;
+function setSave(t){const el=document.getElementById("saveState"); if(el) el.textContent=t;}
+function touch(){state.updatedAt=Date.now(); saveLocal(); if(cloud){clearTimeout(cloudTimer); cloudTimer=setTimeout(flush,900); setSave("Saving…");}}
+async function flush(){
+  if(!cloud) return;
+  if(writing){dirty=true;return}
+  writing=true;
+  try{await cloud.set({answers:state.answers,team:state.team,notes:state.notes,final:state.final,updatedAt:state.updatedAt}); setSave("Saved to your Claude account and this phone");}
+  catch(e){setSave("Saved on this phone (account sync unavailable)"); if(e&&e.code==="invalid_argument"){cloud=null}}
+  writing=false;
+  if(dirty){dirty=false;flush()}
+}
+(async()=>{
+  try{
+    if(!window.claude||!window.claude.use) {setSave("Saved on this phone"); return;}
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user){setSave("Saved on this phone");return}
+    const id=await user.id(); if(!id){setSave("Saved on this phone");return}
+    const ref=db.doc("data/users/"+id+"/"+TRAIL.id);
+    const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),10000))]);
+    cloud=ref;
+    const d=snap.exists?snap.data():null;
+    if(d && (d.updatedAt||0)>(state.updatedAt||0)){
+      state.answers=Object.assign({},d.answers||{}); state.team=d.team||""; state.notes=d.notes||""; state.final=d.final||""; state.updatedAt=d.updatedAt;
+      saveLocal(); syncInputs(true); render(); setSave("Saved to your Claude account and this phone");
+    } else if(state.updatedAt){ flush(); }
+    else setSave("Saved to your Claude account and this phone");
+  }catch(e){ setSave("Saved on this phone"); }
+})();
+
+/* ---------- build ---------- */
+const track=document.getElementById("track");
+track.innerHTML=SLIDES.map((s,i)=>`<section class="slide" data-i="${i}" aria-label="${esc(s.title)}">${slideHTML(s)}</section>`).join("");
+const jl=document.getElementById("jl");
+jl.innerHTML=SLIDES.map((s,i)=>`<button type="button" data-go="${i}">${esc(s.type==="clue"?"Clue "+pad(s.c.n):s.title)}</button>`).join("");
+
+/* ---------- final-answer logic ---------- */
+function finalLen(){
+  if(FINAL.length) return FINAL.length;
+  if(FINAL.type==="columns") return FINAL.columns.length;
+  if(FINAL.type==="highlighted") return NHL;
+  if(CODE) return CODE.length;
+  return 0;
+}
+function greens(){ // [{line, ch}] in grid order
+  const out=[]; for(const l of LINE_IDS){ const v=state.answers[l]||""; for(const p of LINES[l].hl){ out.push({l, ch:v[p-1]||""}); } } return out;
+}
+function boxChars(){ return FINAL.type==="columns" ? FINAL.columns.flat() : FINAL.type==="pool" ? FINAL.pool : []; }
+function computeCode(){ // returns {code, parts[], complete}
+  const g=greens();
+  if(FINAL.type==="highlighted"){ const parts=g.map(x=>x.ch); return {parts, code:parts.join(""), complete:parts.every(Boolean)}; }
+  if(FINAL.type==="columns"||FINAL.type==="pool"){
+    const crossed=new Set(g.map(x=>x.ch).filter(Boolean));
+    if(FINAL.type==="columns"){ const parts=FINAL.columns.map(c=>{const left=c.filter(ch=>!crossed.has(ch)); return left.length===1?left[0]:""}); return {parts, code:parts.join(""), complete:parts.every(Boolean)}; }
+    const left=FINAL.pool.filter(ch=>!crossed.has(ch)); const L=finalLen();
+    const parts = left.length===L ? left : Array(L).fill(""); return {parts, code:parts.join(""), complete:left.length===L};
+  }
+  const v=sanitize(state.final); return {parts:v.split(""), code:v, complete:!!v};
+}
+function analyse(){
+  const used={}, lineWarn={}; let gcount=0, filled=0;
+  for(const l of LINE_IDS){ const L=LINES[l], v=state.answers[l]||""; if(v.length>=L.len) filled++;
+    for(const p of L.hl){ const ch=v[p-1]; if(!ch) continue; gcount++; (used[ch]=used[ch]||[]).push(l); } }
+  if(FINAL.type==="columns"||FINAL.type==="pool"){
+    const all=boxChars();
+    for(const ch in used){
+      if(!all.includes(ch)) used[ch].forEach(l=>{(lineWarn[l]=lineWarn[l]||[]).push(`"${ch}" isn't in the ${TERM.box}. Worth a double-check.`)});
+      else if(used[ch].length>1 && all.filter(x=>x===ch).length<used[ch].length) used[ch].forEach(l=>{const o=used[ch].filter(x=>x!==l); (lineWarn[l]=lineWarn[l]||[]).push(`"${ch}" is already crossed off by line ${o.join(", ")}. One of them may be wrong.`)});
+    }
+  }
+  return {used,lineWarn,gcount,filled};
+}
+
+/* ---------- render ---------- */
+function render(){
+  const a=analyse();
+  document.querySelectorAll(".cellbox").forEach(cb=>{
+    const l=cb.dataset.line, n=LINES[l].len, v=(state.answers[l]||"");
+    const act=Math.min(v.length,n-1);
+    cb.querySelectorAll(".cell").forEach((c,i)=>{c.textContent=v[i]||""; c.classList.toggle("act",i===act)});
+  });
+  document.querySelectorAll("[data-warn]").forEach(w=>{w.textContent=(a.lineWarn[w.dataset.warn]||[]).join(" ")});
+  document.querySelectorAll(".grow").forEach(r=>{const l=r.dataset.row; r.classList.toggle("done",(state.answers[l]||"").length>=LINES[l].len)});
+  const crossedCount={}; Object.entries(a.used).forEach(([ch,ls])=>crossedCount[ch]=ls.length);
+  const seen={};
+  document.querySelectorAll(".bc").forEach(b=>{const ch=b.dataset.ch; seen[ch]=(seen[ch]||0)+1; b.classList.toggle("x",(crossedCount[ch]||0)>=seen[ch])});
+  const r=computeCode();
+  document.querySelectorAll("[data-slot]").forEach(s=>{const c=r.parts[s.dataset.slot]||""; s.textContent=c; s.classList.toggle("on",!!c)});
+  document.querySelectorAll("#code4 div").forEach((d,i)=>d.textContent=r.parts[i]||"");
+  const msg=document.getElementById("comboMsg");
+  if(msg){
+    msg.textContent = (AUTO && r.complete && a.gcount===NHL) ? `All green letters in. Your final ${TERM.code} is ${r.code}.` :
+      `${a.gcount} of ${NHL} green letters in · ${a.filled} of ${NLINES} lines filled`;
+  }
+  document.getElementById("hc").textContent=a.filled+"/"+NLINES;
+  jl.querySelectorAll("button").forEach((b,i)=>{const s=SLIDES[i]; if(s.type==="clue"){b.classList.toggle("done",s.c.lines.every(l=>(state.answers[l]||"").length>=LINES[l].len))} b.classList.toggle("cur",i===cur)});
+}
+function syncInputs(force){
+  document.querySelectorAll(".cellbox input").forEach(inp=>{ if(force||document.activeElement!==inp){ inp.value=state.answers[inp.dataset.line]||""; } });
+  document.querySelectorAll("[data-team]").forEach(t=>{ if(force||document.activeElement!==t) t.value=state.team||""; });
+  const nt=document.getElementById("notes"); if(nt&&(force||document.activeElement!==nt)) nt.value=state.notes||"";
+  const fi=document.getElementById("finalIn"); if(fi&&(force||document.activeElement!==fi)) fi.value=state.final||"";
+}
+
+/* ---------- checking & revealing ---------- */
+function resEl(l){return document.querySelector(`[data-res="${l}"]`)}
+function clearRes(l){const r=resEl(l); if(r){r.className="res"; r.textContent=""}
+  const row=document.querySelector(`.grow[data-row="${l}"]`); if(row) row.classList.remove("ok","bad");
+  const cr=document.getElementById("codeRes"); if(cr&&CODE){cr.textContent=""; cr.className="codeRes"}}
+function verdict(l){const v=state.answers[l]||"", k=sanitize(KEY[l]);
+  if(!v) return {s:"",t:"Type an answer first."};
+  if(v===k) return {s:"ok",t:"Correct."};
+  let m=0; for(let i=0;i<k.length;i++) if(v[i]===k[i]) m++;
+  return {s:"bad",t:v.length<k.length?`Not quite. ${v.length} of ${k.length} boxes filled, ${m} right so far.`:`Not quite. ${m} of ${k.length} boxes are right.`};}
+function checkLine(l){const r=resEl(l), v=verdict(l); r.className="res "+v.s; r.textContent=v.t;}
+function revealLine(btn){
+  const l=btn.dataset.reveal, r=resEl(l);
+  if(!btn.dataset.armed){btn.dataset.armed=1; btn.textContent="Tap again to reveal"; setTimeout(()=>{delete btn.dataset.armed; btn.textContent="Reveal answer"},4000); return;}
+  delete btn.dataset.armed; btn.textContent="Reveal answer";
+  r.className="res reveal"; r.innerHTML=`<span>Answer: <b></b></span><button class="mini" type="button" data-fill="${l}" data-val="${esc(sanitize(KEY[l]))}">Fill it in</button>`;
+  r.querySelector("b").textContent=KEY[l];
+}
+function checkAll(){
+  let ok=0,bad=[],empty=0;
+  for(const l of LINE_IDS){ if(!KEY[l]) continue; const row=document.querySelector(`.grow[data-row="${l}"]`), v=verdict(l);
+    row.classList.remove("ok","bad"); if(v.s) row.classList.add(v.s);
+    if(v.s==="ok") ok++; else if(v.s==="bad") bad.push(l); else empty++;}
+  document.getElementById("checkAllMsg").textContent = `${ok} of ${Object.keys(KEY).length} correct` + (bad.length?` · check line ${bad.join(", ")}`:"") + (empty?` · ${empty} empty`:"");
+}
+function checkCode(){const el=document.getElementById("codeRes"), r=computeCode();
+  if(!r.complete){el.className="codeRes bad"; el.textContent=AUTO?"It isn't complete yet. Fill in all the green boxes first.":"Type your final answer first."; return;}
+  if(r.code===CODE){el.className="codeRes ok"; el.textContent="Correct! "+r.code+(TRAIL.successText?" "+TRAIL.successText:" is right. Trail complete.");}
+  else {el.className="codeRes bad"; el.textContent=r.code+" isn't right."+(KEY?" Use Check all answers above to find the line that's wrong.":" Double-check the green boxes, one of the answers may be off.");}
+}
+
+/* ---------- inputs ---------- */
+track.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.matches(".cellbox input")){
+    const l=t.dataset.line, n=LINES[l].len; state.answers[l]=sanitize(t.value).slice(0,n);
+    document.querySelectorAll(`.cellbox input[data-line="${l}"]`).forEach(o=>{if(o!==t)o.value=state.answers[l]});
+    if(!e.isComposing && sanitize(t.value).length>n) t.value=state.answers[l];
+    clearRes(l); touch(); render();
+  } else if(t.matches("[data-team]")){
+    state.team=t.value; document.querySelectorAll("[data-team]").forEach(o=>{if(o!==t)o.value=t.value}); touch();
+  } else if(t.id==="notes"){ state.notes=t.value; touch(); }
+  else if(t.id==="finalIn"){ state.final=t.value; const cr=document.getElementById("codeRes"); if(cr&&CODE){cr.textContent="";cr.className="codeRes"} touch(); render(); }
+});
+function tidy(t){ const l=t.dataset.line; const v=state.answers[l]||""; if(t.value!==v) t.value=v; }
+track.addEventListener("compositionend",e=>{ if(e.target.matches(".cellbox input")) setTimeout(()=>tidy(e.target),0)});
+track.addEventListener("focusin",e=>{const t=e.target; if(t.matches(".cellbox input")){t.parentElement.classList.add("focus"); const n=t.value.length; try{t.setSelectionRange(n,n)}catch(_){}}});
+track.addEventListener("focusout",e=>{const t=e.target; if(t.matches(".cellbox input")){t.parentElement.classList.remove("focus"); tidy(t)}});
+track.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.matches(".cellbox input")){const n=t.value.length; try{t.setSelectionRange(n,n)}catch(_){}}
+  const ck=t.closest("[data-check]"); if(ck) checkLine(ck.dataset.check);
+  const rv=t.closest("[data-reveal]"); if(rv) revealLine(rv);
+  if(t.id==="checkAll") checkAll();
+  if(t.id==="checkCode") checkCode();
+  const fl=t.closest("[data-fill]"); if(fl){ clearRes(fl.dataset.fill); state.answers[fl.dataset.fill]=fl.dataset.val; syncInputs(true); touch(); render();}
+  const clr=t.closest("[data-clear]"); if(clr){const l=clr.dataset.clear; clearRes(l); state.answers[l]=""; syncInputs(true); touch(); render();}
+  if(t.id==="resetAsk"){document.getElementById("danger").innerHTML=`<span class="hint">Clear every answer, the team name and notes?</span><button class="mini red" type="button" id="resetYes">Yes, clear everything</button><button class="mini" type="button" id="resetNo">Cancel</button>`}
+  if(t.id==="resetNo"){document.getElementById("danger").innerHTML=`<button class="mini red" type="button" id="resetAsk">Clear all answers</button>`}
+  if(t.id==="resetYes"){state.answers={};state.team="";state.notes="";state.final=""; syncInputs(true); touch(); render(); document.getElementById("danger").innerHTML=`<button class="mini red" type="button" id="resetAsk">Clear all answers</button>`}
+});
+
+/* ---------- navigation ---------- */
+let cur=0;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function go(i,instant){
+  i=Math.max(0,Math.min(SLIDES.length-1,i));
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const x=i*track.clientWidth;
+  if(instant||reduce||Math.abs(i-cur)>1){ track.style.scrollSnapType="none"; track.scrollLeft=x; requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.scrollSnapType=""})); }
+  else track.scrollTo({left:x,behavior:"smooth"});
+  setCur(i);
+}
+function setCur(i){
+  if(i===cur && document.getElementById("hh").dataset.set) return;
+  cur=i; state.idx=i; saveLocal();
+  const s=SLIDES[i];
+  document.getElementById("hh").textContent=s.title; document.getElementById("hh").dataset.set=1;
+  document.getElementById("hk").textContent= s.type==="clue" ? "Grid line "+s.c.lines.join(" & ") : (TRAIL.short||TRAIL.title);
+  document.getElementById("pn").textContent=(i+1)+" / "+SLIDES.length;
+  document.getElementById("pb").style.width=((i)/(SLIDES.length-1)*100)+"%";
+  const prev=document.getElementById("prev"), next=document.getElementById("next");
+  prev.disabled=i===0; next.disabled=i===SLIDES.length-1;
+  next.textContent = i===SLIDES.length-1 ? "Done" : (SLIDES[i+1].type==="clue"? SLIDES[i+1].title+" →" : "Next →");
+  document.getElementById("toAnswers").hidden = s.type==="answers";
+  render();
+}
+let st=null;
+track.addEventListener("scroll",()=>{clearTimeout(st); st=setTimeout(()=>{const i=Math.round(track.scrollLeft/track.clientWidth); if(i!==cur) setCur(i)},80)},{passive:true});
+document.getElementById("prev").onclick=()=>go(cur-1);
+document.getElementById("next").onclick=()=>go(cur+1);
+document.getElementById("toAnswers").onclick=()=>go(ANS_I);
+const sheet=document.getElementById("sheet");
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g){ if(!sheet.hidden) sheet.hidden=true; go(+g.dataset.go); }});
+document.getElementById("openSheet").onclick=()=>{render(); sheet.hidden=false};
+document.getElementById("closeSheet").onclick=()=>sheet.hidden=true;
+sheet.addEventListener("click",e=>{if(e.target===sheet) sheet.hidden=true});
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea")) return;
+  if(e.key==="ArrowRight") go(cur+1); if(e.key==="ArrowLeft") go(cur-1); if(e.key==="Escape") sheet.hidden=true;
+});
+let rz=null; addEventListener("resize",()=>{clearTimeout(rz); rz=setTimeout(()=>{ track.scrollTo({left:cur*track.clientWidth,behavior:"auto"}) },120)});
+
+/* ---------- map zoom ---------- */
+const zoom=document.getElementById("zoom"), zb=document.getElementById("zb");
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-map]"); if(m){ zb.innerHTML=MAPS[m.dataset.map]; document.getElementById("zt").textContent=m.dataset.title; zoom.hidden=false;
+    requestAnimationFrame(()=>{ const s=zb.querySelector("svg"); zb.scrollLeft=(s.clientWidth-zb.clientWidth)/2; zb.scrollTop=(s.clientHeight-zb.clientHeight)/2; }); }
+  if(e.target.id==="zclose"){ zoom.hidden=true; zb.innerHTML=""; }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !zoom.hidden){ zoom.hidden=true; zb.innerHTML=""; } });
+
+/* ---------- wake lock ---------- */
+let lock=null;
+const wake=document.getElementById("wake"), wakeMsg=document.getElementById("wakeMsg");
+async function getLock(){ try{ lock=await navigator.wakeLock.request("screen"); wakeMsg.textContent="Screen will stay on while this page is open."; lock.addEventListener("release",()=>{lock=null}); }catch(e){ wake.checked=false; wakeMsg.textContent="Your phone didn't allow this here. Use your phone's display settings instead."; } }
+wake.onchange=()=>{ if(wake.checked){ if(!("wakeLock" in navigator)){wake.checked=false; wakeMsg.textContent="Not supported in this browser."; return} getLock(); } else { lock&&lock.release(); lock=null; wakeMsg.textContent=""; } };
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && wake.checked && !lock) getLock(); });
+
+/* ---------- boot ---------- */
+syncInputs(true);
+requestAnimationFrame(()=>{ const i=Math.max(0,Math.min(SLIDES.length-1,state.idx|0)); go(i,true); });
+</script>
