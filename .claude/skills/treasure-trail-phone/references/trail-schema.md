@@ -92,3 +92,26 @@ a text box for the final answer, and `code` (if known) is checked against what's
 If the booklet's mechanism is a near miss for one of these (for example, letters crossed off a
 grid rather than columns), use the closest automatic type only if it computes the same answer;
 otherwise use `manual` and put the booklet's instructions in `debrief.instructions`.
+
+## Elimination booklets (`"mode": "eliminate"`)
+
+For "whodunnit" trails with a suspect gallery and an evidence gallery and no answer grid. Leave out
+`lines` and `final`. Add `galleries`, and give every clue an `elim` naming the gallery it crosses off from:
+
+```jsonc
+"mode": "eliminate",
+"galleries": [
+  {"id": "suspects", "name": "Suspect Gallery", "single": "suspect", "answerLabel": "Culprit",
+   "items": [{"id": "ann-example", "label": "Ann Example", "img": "s1"}]},
+  {"id": "evidence", "name": "Evidence Gallery", "single": "piece of evidence", "answerLabel": "Evidence",
+   "items": [{"id": "e1234", "label": "1234", "sub": "Spanner", "img": "e1"}]}
+],
+"clues": [ {"n": 1, "elim": "suspects", "route": ["..."], "text": ["..."]} ],
+"key":  {"1": "ann-example"},                        // which item each clue rules out (only when known)
+"code": {"suspects": "bob-sample", "evidence": "e5678"}   // the survivors (only when confirmed)
+```
+
+Each clue screen shows that clue's gallery as tap-to-cross-off cards and a free "What you found" box.
+The answers page shows both galleries, a clue-by-clue list, and the culprit and evidence once only one
+of each is left. The builder checks that the clues cross off exactly (items - 1) from each gallery, and
+that a full key leaves the coded survivors.

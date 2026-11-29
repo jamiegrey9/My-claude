@@ -41,8 +41,10 @@ def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;')
 
 def validate(t):
     e = []
-    for k in ('id', 'title', 'lines', 'clues'):
+    for k in ('id', 'title', 'clues'):
         if k not in t: e.append(f'missing "{k}"')
+    if t.get('mode') == 'eliminate': return e or validate_elim(t)
+    if 'lines' not in t: e.append('missing "lines"')
     if e: return e
     lines = t['lines']; key = t.get('key') or {}
     hl_total = 0
@@ -75,6 +77,32 @@ def validate(t):
             else: code = ''.join(c for c in f['pool'] if c not in crossed)
         want = ''.join(ch for ch in t['code'].upper() if ch.isalnum())
         if code != want: e.append(f'key gives code "{code}" but "code" is "{want}"')
+    return e
+
+def validate_elim(t):
+    """Elimination booklets: each clue crosses off one item from a gallery; one of each must survive."""
+    e = []; gals = {g['id']: g for g in t.get('galleries', [])}
+    if not gals: return ['eliminate mode needs "galleries"']
+    ids = {it['id']: gid for gid, g in gals.items() for it in g['items']}
+    for gid, g in gals.items():
+        for it in g['items']:
+            if it.get('img') and it['img'] not in (t.get('images') or {}): e.append(f'item {it["id"]} image "{it["img"]}" not in "images"')
+        n = sum(1 for c in t['clues'] if c.get('elim') == gid)
+        if n != len(g['items']) - 1: e.append(f'{n} clues cross off from {gid} but it has {len(g["items"])} items: expected {len(g["items"]) - 1} (one survives). Check each clue\'s "elim".')
+    for c in t['clues']:
+        if c.get('elim') and c['elim'] not in gals: e.append(f'clue {c["n"]}: unknown gallery "{c["elim"]}"')
+    key = t.get('key') or {}
+    for n, it in key.items():
+        if it not in ids: e.append(f'key clue {n}: unknown item "{it}"')
+    if len(set(key.values())) != len(key): e.append('key crosses the same item off twice')
+    code = t.get('code')
+    if code:
+        for gid in gals:
+            if code.get(gid) not in ids: e.append(f'code.{gid} "{code.get(gid)}" is not an item id')
+        if key and len(key) == len(t['clues']):
+            for gid, g in gals.items():
+                left = [it['id'] for it in g['items'] if it['id'] not in key.values()]
+                if left != [code.get(gid)]: e.append(f'key leaves {left} in {gid}, but code says {code.get(gid)}')
     return e
 
 if __name__ == '__main__': main()

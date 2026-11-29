@@ -25,6 +25,8 @@ Three situations, and they change what the page can do. If the user hasn't said,
 | `code-only` | the confirmed final code | page checks the code; no per-line check/reveal |
 | `complete` | every line's answer (from them, or from a page they filled in) | per-line Check / Reveal buttons, Check all, and the code check |
 
+In elimination mode "answers" means which item each clue crosses off (`key: {"1": "todd-morden"}`) and the code is the survivor of each gallery (`code: {"suspects": "...", "evidence": "..."}`). The saved record holds the same thing in its `elim` field.
+
 Do not solve clues or guess answers yourself, even when one looks easy. The answers come from plaques and signs on location; a confident wrong entry in the key would mislead the user on the day and spoil the fun of the ones they haven't done. Only put answers into `key` that the user gave you or that were saved on a page they filled in. A partial key is fine.
 
 ## 2. Read the booklet
@@ -38,6 +40,7 @@ Then read every page (Read tool on the PDF with `pages`, at most 20 per call; la
 Things that are easy to get wrong, so check them deliberately:
 
 - **The answer grid.** Count the boxes on each line and which ones are shaded/highlighted. Crop the grid at full resolution and look at it before writing `lines`. The shaded boxes decide the final code, so one slip breaks the whole answers page. `build_page.py` validates the count for column-style boxes and stops with a message if it doesn't add up.
+- **Grid or elimination?** Some booklets have no answer grid. Each clue crosses one item off a suspect gallery or an evidence gallery, and the last one of each left standing is the answer. That's `"mode": "eliminate"` (see the schema). Note for each clue which gallery it crosses off from. The builder checks that each gallery loses exactly one fewer item than it has. Crop every portrait and evidence icon: the page shows them as tap-to-cross-off cards.
 - **The final mechanism.** Work out how shaded letters become the answer and pick the `final.type` (see the schema): `columns` (cross letters off a box of columns, one survivor per column), `pool` (cross off a list, survivors in order), `highlighted` (the shaded letters themselves, in grid order, spell it), or `manual` (anything else; the user types the final answer).
 - **The debrief page**: URN / trail reference, version, submit URL and help URL. `qr.json` has the decoded QR links.
 - **References to the "back cover"** or an aid inside it (Roman numerals, a cipher): crop it and show it on that clue (`imgSmall: true`), or use the built-in `helper: "roman"` / `"cipher"`.
