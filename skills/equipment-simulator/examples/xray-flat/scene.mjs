@@ -33,6 +33,7 @@ const DEFS = `<defs>
 <linearGradient id="fl-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58bff" stop-opacity=".75"/><stop offset="1" stop-color="#ff6fb5" stop-opacity=".25"/></linearGradient>
 <radialGradient id="fl-hot"><stop offset="0" stop-color="#fff6d8"/><stop offset=".3" stop-color="#ffcf5a"/><stop offset=".65" stop-color="#ff8a2a" stop-opacity=".5"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient>
 <radialGradient id="fl-blue"><stop offset="0" stop-color="#e8fdff"/><stop offset=".35" stop-color="#5ef2ff" stop-opacity=".8"/><stop offset="1" stop-color="#5ef2ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="fl-disc" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cfd8ee"/><stop offset="1" stop-color="#8592b8"/></radialGradient>
 <radialGradient id="fl-glow-bg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#3a3f9a" stop-opacity=".55"/><stop offset="1" stop-color="#3a3f9a" stop-opacity="0"/></radialGradient>
 </defs>`;
 
@@ -221,8 +222,28 @@ export function build() {
     part("window", windowPart()),
     part("filter", filterPart()),
   ];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flat cutaway illustration of a rotating-anode X-ray tube in its oil-filled lead-lined housing, on a stand above a collimator, a detector with an aluminium step wedge, and a control console.">${DEFS}<g class="cam">${body.join("")}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flat cutaway illustration of a rotating-anode X-ray tube in its oil-filled lead-lined housing, on a stand above a collimator, a detector with an aluminium step wedge, and a control console. An inset shows the anode face-on as it spins.">${DEFS}<g class="cam">${body.join("")}</g>${inset()}</svg>`;
 }
 
+export const INSET = { x: W - 88, y: 104, r: 66 };
+function inset() {
+  const { x, y, r } = INSET;
+  return `<g class="inset" aria-hidden="true">
+<line class="inset-link" x1="${x}" y1="${y}" x2="${x}" y2="${y}" stroke="#ffb13b" stroke-width="1.4" stroke-dasharray="3 4" stroke-linecap="round"/>
+<circle cx="${x}" cy="${y}" r="${r + 6}" fill="#0c0f30"/>
+<circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#ffb13b" stroke-width="2.4"/>
+<circle cx="${x}" cy="${y}" r="${r - 4}" fill="#3a3e5c"/>
+<circle cx="${x}" cy="${y}" r="${r - 8}" fill="url(#fl-disc)"/>
+<circle cx="${x}" cy="${y}" r="${r - 20}" fill="none" stroke="#8d96ba" stroke-width="9"/>
+<g class="inset-trail"></g>
+<g class="inset-slots"></g>
+<circle cx="${x}" cy="${y}" r="12" fill="#c3cde6"/><circle cx="${x}" cy="${y}" r="5" fill="#8592b8"/>
+<circle class="inset-spot" cx="${x}" cy="${y + r - 20}" r="13" fill="url(#fl-hot)"/>
+<g class="inset-sparks"></g>
+<rect x="${x - 74}" y="${y - r - 30}" width="148" height="22" rx="11" fill="#0c0f30"/><text x="${x}" y="${y - r - 14}" text-anchor="middle" class="inset-label">Anode, seen face-on</text>
+<rect x="${x - 56}" y="${y + r + 8}" width="112" height="20" rx="10" fill="#0c0f30"/><text x="${x}" y="${y + r + 22}" text-anchor="middle" class="inset-sub">spin slowed down</text>
+</g>`;
+}
+export const ANODE_C = [(ANODE_S + 22) / 2, ZA];
 export const SPOT = [coneS(TRACK_R), ZA - TRACK_R];
 export const FIL = [CUP.s1 - 1.6, FZ];

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { models, ZA, FX, FZ, COLL, APERTURE, DET_Z, FIELD, WEDGE, STEPS as WEDGE_STEPS, CUP, ANODE_S } from "../xray-tube/geometry.mjs";
 import { PARTS, STEPS_TEXT } from "../xray-tube/content.mjs";
-import { build, W, H, K, OX, OY, SPOT, FIL } from "./scene.mjs";
+import { build, W, H, K, OX, OY, SPOT, FIL, INSET, ANODE_C } from "./scene.mjs";
 import { pageHtml, standalone } from "../skills/equipment-simulator/assets/engine/page.mjs";
 
 const ACTS = { filament: 1, cathode: 1, rotor: 2, stator: 2, stem: 2, anode: 4, envelope: 3, "cathode-cable": 3, "anode-cable": 3, console: 3, window: 5, filter: 5, housing: 5, collimator: 5, phantom: 6, detector: 6, stand: 0 };
@@ -15,7 +15,7 @@ const X = {
   O: [OX, OY], ex: [K, 0], ey: [0, 0], ez: [0, -K],
   anchorPx: Object.fromEntries(Object.entries(ANCH).map(([k2, v]) => [k2, p2(v)])),
   world: { ZA, FX, FZ, COLLZ0: COLL.z0, COLLZ1: COLL.z1, APERTURE, DET_Z, FIELD, WEDGE, WEDGE_STEPS, LINING: 42.4 },
-  spot: SPOT, fil: FIL,
+  spot: SPOT, fil: FIL, inset: INSET, anodeC: ANODE_C,
 };
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap";
@@ -94,7 +94,14 @@ ol.steps button[aria-current="step"]{background:var(--accent);color:var(--on-acc
 .electrons circle,.cloud circle{fill:#5ef2ff}
 .electrons .tail{stroke:#5ef2ff;stroke-width:1.6;stroke-linecap:round;opacity:.45}
 .photons path{fill:none;stroke:#ff6fb5;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #ff6fb5)}
-.rotor-stripes line{stroke:#7a3a15;stroke-width:1.4;stroke-linecap:round}
+.rotor-stripes line{stroke:#6b2f0f;stroke-width:2.2;stroke-linecap:round}
+.inset{opacity:var(--spin,0);transition:opacity .3s;pointer-events:none}
+.inset-label{font:600 12px var(--font-display);fill:#ffb13b;letter-spacing:.02em}
+.inset-sub{font:600 10.5px var(--font-body);fill:#9ea3e6}
+.inset-slots line{stroke:#5d668f;stroke-width:3;stroke-linecap:round}
+.inset-trail path{fill:none;stroke-linecap:round;stroke-width:9}
+.inset-spot{opacity:var(--hot,0)}
+.inset-sparks circle{fill:#5ef2ff}
 /* result views */
 .tabs{display:flex;gap:6px;margin:-2px 0 10px}
 .tabs button{font:600 12.5px/1 var(--font-display);padding:7px 12px;border-radius:999px;border:0;background:#262b70;color:#c4c8ff;cursor:pointer}
@@ -248,12 +255,50 @@ function readTech(){
 $$("[data-focus]").forEach((b) => b.addEventListener("click", () => { tech.focus = b.dataset.focus; $$("[data-focus]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); readTech(); }));
 readTech();
 
+/* camera zoom and the face-on inset */
+const cam = $(".cam"), IN = X.inset;
+const ZOOMS = [{ k: 1, x: 0, z: 140 }, { k: 2.3, x: -8, z: 128 }, { k: 1.5, x: 20, z: 146 }, { k: 2.5, x: 6, z: 128 }, { k: 2.3, x: 12, z: 130 }, { k: 1, x: 0, z: 140 }, { k: 1, x: 0, z: 140 }];
+let camM = { k: 1, cx: DATA.W / 2, cy: DATA.H / 2 };
+function camera(cur){
+  const zk = cur.zk, t = Math.min(1, Math.max(0, (zk - 1) / 1.0));
+  const f = S2(cur.fx, cur.fz);
+  const cx = DATA.W / 2 + (f[0] - DATA.W / 2) * t, cy = DATA.H / 2 + (f[1] - DATA.H / 2) * t;
+  camM = { k: zk, cx, cy };
+  if (zk < 1.002) cam.removeAttribute("transform");
+  else cam.setAttribute("transform", "translate(" + f1(DATA.W / 2) + " " + f1(DATA.H / 2) + ") scale(" + zk.toFixed(4) + ") translate(" + f1(-cx) + " " + f1(-cy) + ")");
+}
+const toScreen = (p) => [(p[0] - camM.cx) * camM.k + DATA.W / 2, (p[1] - camM.cy) * camM.k + DATA.H / 2];
+const slotsG = $(".inset-slots"), trailG = $(".inset-trail"), sparksG = $(".inset-sparks"), link = $(".inset-link");
+const slots = Array.from({ length: 8 }, () => mk("line", slotsG));
+const TRAIL = 26, trail = Array.from({ length: TRAIL }, () => mk("path", trailG));
+const sparks = Array.from({ length: 6 }, () => mk("circle", sparksG, { r: 1.6 }));
+const RT = IN.r - 20;
+const arcAt = (a0, a1, r) => { const p0 = [IN.x + Math.cos(a0) * r, IN.y + Math.sin(a0) * r], p1 = [IN.x + Math.cos(a1) * r, IN.y + Math.sin(a1) * r]; return "M" + f1(p0[0]) + " " + f1(p0[1]) + "A" + r + " " + r + " 0 0 1 " + f1(p1[0]) + " " + f1(p1[1]); };
+function drawInset(cur, dt){
+  slots.forEach((ln, i) => { const a = rot + i * Math.PI / 4; ln.setAttribute("x1", f1(IN.x + Math.cos(a) * 18)); ln.setAttribute("y1", f1(IN.y + Math.sin(a) * 18)); ln.setAttribute("x2", f1(IN.x + Math.cos(a) * (IN.r - 9))); ln.setAttribute("y2", f1(IN.y + Math.sin(a) * (IN.r - 9))); });
+  const spot = Math.PI / 2, step = .11;
+  trail.forEach((p, i) => {
+    const a0 = spot + i * step, a1 = a0 + step + .01;
+    const heat = cur.hot * Math.pow(1 - i / TRAIL, 1.6);
+    p.setAttribute("d", arcAt(a0, a1, RT));
+    p.setAttribute("stroke", "hsl(" + (20 + 30 * (i / TRAIL)) + " 100% " + (62 - 22 * (i / TRAIL)) + "%)");
+    p.setAttribute("opacity", heat.toFixed(2));
+  });
+  sparks.forEach((s2) => { const a = spot + (Math.random() - .5) * .25, r = RT + (Math.random() - .5) * 8; s2.setAttribute("cx", f1(IN.x + Math.cos(a) * r)); s2.setAttribute("cy", f1(IN.y + Math.sin(a) * r)); s2.setAttribute("opacity", cur.hv > .5 && Math.random() < .5 ? .9 : 0); });
+  const ac = toScreen(S2(X.anodeC[0], X.anodeC[1] + 20));
+  const d = [ac[0] - IN.x, ac[1] - IN.y], n = Math.hypot(...d) || 1;
+  link.setAttribute("x1", f1(IN.x + d[0] / n * (IN.r + 6))); link.setAttribute("y1", f1(IN.y + d[1] / n * (IN.r + 6)));
+  link.setAttribute("x2", f1(ac[0])); link.setAttribute("y2", f1(ac[1]));
+}
+
 /* frame */
 let rot = 0, photonClock = 0;
 function onFrame(dt, calm, api){
   const cur = api.cur;
+  camera(cur);
+  drawInset(cur, dt);
   api.stage.toggleAttribute("data-hv", api.step >= 3);
-  rot += dt * cur.spin * (calm ? 0 : 3.2);
+  rot += dt * cur.spin * (calm ? 0 : 2.6);
   stripes.forEach((ln, i) => {
     const th = rot + i * (Math.PI * 2 / stripes.length), sn = Math.sin(th);
     const z = Wd.ZA + 11.6 * Math.cos(th);
@@ -284,7 +329,7 @@ function onFrame(dt, calm, api){
 
 const sim = window.sim = SimEngine({
   data: DATA,
-  channels: { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
+  channels: { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0, zk: 1, fx: 0, fz: 140 },
   targets: [
     { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
     { fil: 1, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
@@ -293,13 +338,13 @@ const sim = window.sim = SimEngine({
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 0, img: 0 },
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 1, img: 0 },
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 1, img: 1 },
-  ],
-  taus: { spin: .9, hot: (c, t) => (t < c ? 1.8 : .35) },
+  ].map((t, i) => ({ ...t, zk: ZOOMS[i].k, fx: ZOOMS[i].x, fz: ZOOMS[i].z })),
+  taus: { spin: .9, hot: (c, t) => (t < c ? 1.8 : .35), zk: .8, fx: .8, fz: .8 },
   caption,
   onStep: (i) => renderImage(i === 6),
   onFrame,
   readout: (api) => STEPS[api.step].title,
-  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01,
+  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01 || api.cur.hot > .01,
   palette3d: () => ({ hi: 0xf4f7ff, mid: 0x6f8de6, lo: 0x2e3a8f, lead: 0x6b7398, copper: 0xf28a3c, alu: 0xe3e9f6, glass: 0xa8e4ff, heat: 0xff8a2a, ink: 0xffffff, edge: 0x0d1033, edgeA: .35, glassA: .25, grad: [150, 150, 230, 230] }),
 });
 `;

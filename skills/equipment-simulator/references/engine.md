@@ -133,6 +133,11 @@ explainer (deep navy, rounded shapes, glowing particles, wavy photons) next to t
   such as `[150, 150, 230, 230]` for a flat look).
 - **Ghost slot and selection.** Restyle `.ghost *` (dashed outline) and `.part[data-sel]` for the
   new drawing, since the line-art rules target kit classes.
+- **Flat views hide motion along the line of sight.** In a side view a spinning disc is edge-on
+  and its rotation is invisible. Add a face-on magnifier inset (outside `.cam`, linked to the
+  part by a dashed line) that shows the motion and why it matters (the X-ray anode's slots turning
+  and the heat trail carried round the focal track), and zoom per step so small mechanisms fill
+  the figure.
 - Take a look's mood, palette and shape language; never copy a studio's characters, logos or
   artwork.
 
