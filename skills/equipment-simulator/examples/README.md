@@ -12,3 +12,7 @@ the Artifact body (`<name>.html`) and a standalone file.
 - `xray-flat/`: the same X-ray tube redrawn as a bold flat-vector explainer (side view, navy space,
   rounded shapes, glowing electrons, wavy photons). Reuses `xray-tube/geometry.mjs` (dimensions and
   3D models) and `content.mjs`; shows how to restyle with `fonts`, `css` and `palette3d`.
+- `xray-blueprint/`: the same tube as a drafting sheet (white ink on blueprint paper, hatched
+  sections by material, centre lines, dimensioned target angle, detail view of the anode face,
+  title block, numbered balloons that pull parts out). Shows overlays that fade while zoomed
+  (`--zk`) and extra click targets that call `sim.select(id)`.
