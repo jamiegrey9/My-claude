@@ -243,7 +243,8 @@ textarea{width:100%;font:inherit;font-weight:700;font-size:14px;color:var(--text
 .sgroup{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:900;margin:8px 0 -2px;display:flex;align-items:center;gap:8px}
 .sgroup::after{content:"";flex:1;height:2px;background:var(--line);opacity:.25;border-radius:1px}
 .srow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--paper);border:3px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line);padding:5px 8px 5px 5px;min-height:56px}
-.srow.done{opacity:.5;box-shadow:none}
+.srow.done{box-shadow:none;background:var(--paper-2)}
+.srow.done .sn,.srow.done .ss{opacity:.55}
 .srow.done .sn{text-decoration:line-through}
 .chk{width:34px;height:34px;border-radius:10px;border:3px solid var(--line);background:var(--paper-2);display:grid;place-items:center;padding:0;color:transparent}
 .chk[aria-pressed="true"]{background:var(--mint);color:#fff}
@@ -1217,7 +1218,7 @@ function computeShop(wk) {
     else buy.push(rec);
   }
   for (const [id, ing] of Object.entries(S.ingr)) if ((ing.low || lows[id]) && !uses.has(id)) buy.push({id, name: ing.name, aisle: ing.aisle || 'Other', tag: ing.tag, meals: [], low: true});
-  for (const [id, m] of Object.entries(sh.manual || {})) if (m && !m.removed && m.name) buy.push({id, name: m.name, aisle: 'Added by you', tag: 'buy', meals: [], manual: true});
+  for (const [id, m] of Object.entries(sh.manual || {})) if (m && !m.removed && m.name) buy.push({id, name: m.name, aisle: m.home ? 'Household' : 'Added by you', tag: 'buy', meals: [], manual: true});
   return {buy, check, pantry, have, missing, sh, p};
 }
 const byAisle = list => {
@@ -1226,7 +1227,13 @@ const byAisle = list => {
   return Object.keys(groups).sort((a, b) => (order.indexOf(a) + 100 * (order.indexOf(a) < 0)) - (order.indexOf(b) + 100 * (order.indexOf(b) < 0)) || a.localeCompare(b))
     .map(a => [a, groups[a].sort((x, y) => x.name.localeCompare(y.name))]);
 };
-const AISLE_ORDER = {'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Other': 8, 'Added by you': 9};
+const AISLE_ORDER = {'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Household': 8, 'Other': 9, 'Added by you': 10};
+const HOME_ITEMS = {
+  'Cleaning': ['bleach', 'multi-purpose cleaner', 'antibacterial spray', 'glass cleaner', 'toilet cleaner', 'limescale remover', 'floor cleaner', 'sponges', 'cloths', 'rubber gloves'],
+  'Kitchen': ['kitchen roll', 'dishwasher tablets', 'dishwasher salt', 'rinse aid', 'washing-up liquid', 'bin bags', 'foil', 'cling film', 'baking paper', 'sandwich bags', 'freezer bags'],
+  'Laundry': ['laundry detergent', 'fabric softener', 'dishwasher cleaner', 'stain remover'],
+  'Bathroom & other': ['toilet roll', 'tissues', 'hand soap', 'shower gel', 'shampoo', 'conditioner', 'toothpaste', 'deodorant', 'cotton pads', 'batteries', 'light bulbs', 'candles', 'matches'],
+};
 const usedBy = r => r.meals.length ? r.meals.join(', ') : r.manual ? '' : r.low ? 'Not used this week' : '';
 
 function renderShop() {
@@ -1236,15 +1243,14 @@ function renderShop() {
   const hasPlan = p && p.days.some(e => e && !isBlank(e));
   const checked = sh.checked || {}, notes = sh.notes || {};
   const keepTop = box.scrollTop, addEl = $('#shopAdd'), addVal = addEl ? addEl.value : '', addFocus = addEl && document.activeElement === addEl;
-  const openStates = [...box.querySelectorAll('details.sd')].map(d => d.open);
+  const openStates = {}; box.querySelectorAll('details.sd').forEach(d => { openStates[d.id] = d.open; });
   const left = buy.filter(r => !checked[r.id]).length;
   let html = '';
-  if (!hasPlan) {
-    html = `<div class="card"><h2>No list yet</h2><p class="help" style="font-size:14px">Plan this week on the Plan tab and the shopping list builds itself from the meals you pick. Pantry items stay off it.</p></div>`;
-  } else {
-    html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy<br><span class="count">${p.locked ? 'Week locked in' : "Week isn't locked yet, so this may change"}</span></span>
+  {
+    if (!hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing planned for this week yet. Plan it on the Plan tab and the meals' ingredients appear here. You can still add household items and anything else now.</p></div>`;
+    html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy<br><span class="count">${p && p.locked ? 'Week locked in' : hasPlan ? "Week isn't locked yet, so this may change" : 'Nothing planned yet'}</span></span>
       <span style="margin-left:auto" class="row"><button class="btn sm" id="copyList">${ICON.copy} Copy</button><button class="btn sm" id="manageIng">Ingredients</button></span></div></div>`;
-    const needy = p.days.map((e, k) => needsSides(e) ? DAYS[k] : null).filter(Boolean);
+    const needy = (p ? p.days : []).map((e, k) => needsSides(e) ? DAYS[k] : null).filter(Boolean);
     if (needy.length) html += `<div class="card" style="border-color:var(--tomato)"><b>${needy.length} night${needy.length === 1 ? '' : 's'} still need${needy.length === 1 ? 's' : ''} sides (${needy.join(', ')})</b><p class="help" style="margin:4px 0 0">Tap "Pick sides" on those tickets in the Plan tab so the carbs and veg are on this list.</p></div>`;
     const row = r => {
       const done = !!checked[r.id], note = notes[r.id], sub = usedBy(r);
@@ -1254,12 +1260,13 @@ function renderShop() {
         <button class="nb ${note ? 'has' : ''}" data-note="${esc(r.id)}" aria-label="${note ? 'Edit note for' : 'Add note to'} ${esc(r.name)}">${ICON.note}</button></div>`;
     };
     const groups = byAisle(buy);
-    if (!groups.length) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing to buy for this week's meals. Check the quick list below, or add something.</p></div>`;
+    if (!groups.length && hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing to buy for this week's meals. Check the quick list below, or add something.</p></div>`;
     for (const [aisle, list] of groups) {
       const sorted = [...list.filter(r => !checked[r.id]), ...list.filter(r => checked[r.id])];
       html += `<div class="sgroup">${esc(aisle)}</div>` + sorted.map(row).join('');
     }
     html += `<div class="addrow"><input type="text" id="shopAdd" placeholder="Add something else" maxlength="60" aria-label="Add an item to the list"><button class="btn" id="shopAddBtn" style="flex:none">${ICON.plus} Add</button></div>`;
+    html += homeBlock(sh);
     if (check.length) {
       html += `<div class="sgroup">Quick check: do you have these?</div>` + check.map(r => `<div class="qrow"><div style="min-width:0"><div class="sn">${esc(r.name)}${r.meals.length > 1 ? `<span class="x2">×${r.meals.length}</span>` : ''}</div><div class="ss">${esc(usedBy(r))}</div></div>
         <div class="qbtns"><button class="btn sm" data-st="${esc(r.id)}" data-v="have">Got it</button><button class="btn sm go" data-st="${esc(r.id)}" data-v="need">Need it</button></div></div>`).join('');
@@ -1271,15 +1278,44 @@ function renderShop() {
       }).join('') + `</div>`;
     }
     if (have.length) {
-      html += `<details class="sd"><summary>Already have (${have.length})</summary><div class="lst">${have.map(r => `<div class="prow"><span>${esc(r.name)}</span><button class="btn sm" data-st="${esc(r.id)}" data-v="need">Need it</button></div>`).join('')}</div></details>`;
+      html += `<details class="sd" id="dHave"><summary>Already have (${have.length})</summary><div class="lst">${have.map(r => `<div class="prow"><span>${esc(r.name)}</span><button class="btn sm" data-st="${esc(r.id)}" data-v="need">Need it</button></div>`).join('')}</div></details>`;
     }
-    html += `<details class="sd"><summary>Pantry this week (${pantry.length})</summary><div class="lst">${pantry.length ? pantry.map(r => `<div class="prow"><span>${esc(r.name)} <span class="count">· ${esc(usedBy(r))}</span></span><button class="btn sm" data-low="${esc(r.id)}">Running low</button></div>`).join('') : '<p class="help" style="margin:0">None of this week\'s meals use pantry items yet.</p>'}</div></details>`;
+    html += `<details class="sd" id="dPantry"><summary>Pantry this week (${pantry.length})</summary><div class="lst">${pantry.length ? pantry.map(r => `<div class="prow"><span>${esc(r.name)} <span class="count">· ${esc(usedBy(r))}</span></span><button class="btn sm" data-low="${esc(r.id)}">Running low</button></div>`).join('') : '<p class="help" style="margin:0">None of this week\'s meals use pantry items yet.</p>'}</div></details>`;
   }
   box.innerHTML = html;
   box.scrollTop = keepTop;
-  box.querySelectorAll('details.sd').forEach((d, i) => { if (openStates[i]) d.open = true; });
+  box.querySelectorAll('details.sd').forEach(d => { if (openStates[d.id]) d.open = true; });
   const na = $('#shopAdd'); if (na) { na.value = addVal; if (addFocus) na.focus(); }
 }
+const homeKey = n => 'h-' + slug(n);
+function homeCatalog() {
+  const extra = Array.isArray(S.settings.householdExtra) ? S.settings.householdExtra : [];
+  const known = new Set(Object.values(HOME_ITEMS).flat());
+  const mine = extra.filter(n => !known.has(n.toLowerCase()));
+  return mine.length ? {...HOME_ITEMS, 'Yours': mine} : HOME_ITEMS;
+}
+function homeBlock(sh) {
+  const manual = sh.manual || {}, onList = k => !!(manual[k] && manual[k].home && !manual[k].removed);
+  const cat = homeCatalog(), count = Object.keys(manual).filter(onList).length;
+  return `<details class="sd" id="dHome"><summary>Household and non-food${count ? ` (${count} on the list)` : ''}</summary>
+    <p class="help" style="margin:6px 0 0">Tap to add to this week's list. Tap again to take it off.</p>` +
+    Object.entries(cat).map(([g, list]) => `<div class="grp">${esc(g)}</div><div class="chiprow">${list.map(n => `<button class="fchip" data-home="${esc(n)}" aria-pressed="${onList(homeKey(n))}">${esc(n)}</button>`).join('')}</div>`).join('') +
+    `<div class="grp">Something else</div><div class="addrow"><input type="text" id="homeNew" placeholder="e.g. cat litter" maxlength="40" aria-label="Add your own household item"><button class="btn sm" id="homeAddBtn" style="flex:none">${ICON.plus} Add</button></div>
+    <p class="help" style="margin:4px 0 0">Items you add here are kept in the list above for next time.</p></details>`;
+}
+function toggleHome(name) {
+  const key = homeKey(name), m = (S.shop[S.week] && S.shop[S.week].manual && S.shop[S.week].manual[key]) || null;
+  const on = !!(m && m.home && !m.removed);
+  if (on) { shopPatch(S.week, {manual: {[key]: {removed: true}}, checked: {[key]: false}}); toast(`${name} taken off`, 'Undo', () => shopPatch(S.week, {manual: {[key]: {removed: false}}})); }
+  else shopPatch(S.week, {manual: {[key]: {name, removed: false, home: true}}});
+}
+function addHomeCustom() {
+  const el = $('#homeNew'); if (!el) return; const name = el.value.trim().toLowerCase(); if (!name) return;
+  const known = new Set([...Object.values(HOME_ITEMS).flat(), ...(S.settings.householdExtra || [])].map(x => x.toLowerCase()));
+  if (!known.has(name)) saveSettings({householdExtra: [...(S.settings.householdExtra || []), name]});
+  el.value = ''; toggleHomeOn(name);
+}
+function toggleHomeOn(name) { shopPatch(S.week, {manual: {[homeKey(name)]: {name, removed: false, home: true}}}); }
 function addManual() {
   const el = $('#shopAdd'); if (!el) return; const name = el.value.trim(); if (!name) return;
   const key = 'x' + Date.now().toString(36) + Math.floor(Math.random() * 1e3).toString(36);
@@ -1365,19 +1401,30 @@ $('#shopBody').addEventListener('click', e => {
   const c = e.target.closest('[data-chk]');
   if (c) {
     const id = c.dataset.chk, sh = S.shop[S.week] || {}, now = !(sh.checked && sh.checked[id]);
-    if (now && S.ingr[id] && S.ingr[id].low) { patchIngr({[id]: {low: false}}); shopPatch(S.week, {checked: {[id]: true}, lows: {[id]: true}}); }
+    const nm = ((c.closest('.srow').querySelector('.sn') || {}).firstChild || {}).textContent || 'Item', wasLow = !!(S.ingr[id] && S.ingr[id].low);
+    if (now && wasLow) { patchIngr({[id]: {low: false}}); shopPatch(S.week, {checked: {[id]: true}, lows: {[id]: true}}); }
     else shopPatch(S.week, {checked: {[id]: now}});
+    if (now) toast(`${nm} ticked off`, 'Undo', () => { shopPatch(S.week, {checked: {[id]: false}}); if (wasLow) patchIngr({[id]: {low: true}}); });
     sfx('pop'); return;
   }
-  const st = e.target.closest('[data-st]'); if (st) { shopPatch(S.week, {state: {[st.dataset.st]: st.dataset.v}}); return; }
+  const st = e.target.closest('[data-st]');
+  if (st) {
+    const id = st.dataset.st, prev = (S.shop[S.week] && S.shop[S.week].state && S.shop[S.week].state[id]) || '', nm = (S.ingr[id] && S.ingr[id].name) || 'Item';
+    shopPatch(S.week, {state: {[id]: st.dataset.v}});
+    toast(st.dataset.v === 'have' ? `${nm}: you have it` : `${nm} added to the list`, 'Undo', () => shopPatch(S.week, {state: {[id]: prev}}));
+    return;
+  }
+  const hm = e.target.closest('[data-home]');
+  if (hm) { toggleHome(hm.dataset.home); return; }
+  if (e.target.closest('#homeAddBtn')) { addHomeCustom(); return; }
   const lw = e.target.closest('[data-low]');
-  if (lw) { const id = lw.dataset.low; patchIngr({[id]: {low: true}}); shopPatch(S.week, {checked: {[id]: false}}); toast(`${S.ingr[id].name} added to the list`); return; }
+  if (lw) { const id = lw.dataset.low; patchIngr({[id]: {low: true}}); shopPatch(S.week, {checked: {[id]: false}}); toast(`${S.ingr[id].name} added to the list`, 'Undo', () => patchIngr({[id]: {low: false}})); return; }
   const nt = e.target.closest('[data-note]'); if (nt) { openNote(nt.dataset.note); return; }
   if (e.target.closest('#shopAddBtn')) { addManual(); return; }
   if (e.target.closest('#copyList')) { copyList(); return; }
   if (e.target.closest('#manageIng')) openIngredients();
 });
-$('#shopBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'shopAdd') { e.preventDefault(); addManual(); } });
+$('#shopBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'shopAdd') { e.preventDefault(); addManual(); } if (e.key === 'Enter' && e.target.id === 'homeNew') { e.preventDefault(); addHomeCustom(); } });
 
 /* ---------- lock animation ---------- */
 function playLock(stars) {
