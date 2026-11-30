@@ -1218,8 +1218,13 @@ function computeShop(wk) {
     else buy.push(rec);
   }
   for (const [id, ing] of Object.entries(S.ingr)) if ((ing.low || lows[id]) && !uses.has(id)) buy.push({id, name: ing.name, aisle: ing.aisle || 'Other', tag: ing.tag, meals: [], low: true});
-  for (const [id, m] of Object.entries(sh.manual || {})) if (m && !m.removed && m.name) buy.push({id, name: m.name, aisle: m.home ? 'Household' : 'Added by you', tag: 'buy', meals: [], manual: true});
-  return {buy, check, pantry, have, missing, sh, p};
+  const manualRows = [];
+  for (const [id, m] of Object.entries(sh.manual || {})) if (m && !m.removed && m.name) manualRows.push({id, name: m.name, aisle: m.aisle || (m.home ? 'Household' : 'Added by you'), tag: 'buy', meals: [], manual: true, home: !!m.home});
+  for (const name of (S.settings.weeklyItems || [])) { const id = homeKey(name); if (!(sh.manual && sh.manual[id])) manualRows.push({id, name, aisle: homeAisle(name), tag: 'buy', meals: [], manual: true, home: true, weekly: true}); }
+  const haveIds = new Set(buy.map(r => r.id));
+  manualRows.forEach(r => { if (!(r.home && haveIds.has(slug(r.name)))) buy.push(r); });
+  const homeIds = new Set(manualRows.filter(r => r.home).map(r => slug(r.name)));
+  return {buy, check: check.filter(r => !homeIds.has(r.id)), pantry, have, missing, sh, p};
 }
 const byAisle = list => {
   const order = Object.keys(AISLE_ORDER), groups = {};
@@ -1228,12 +1233,18 @@ const byAisle = list => {
     .map(a => [a, groups[a].sort((x, y) => x.name.localeCompare(y.name))]);
 };
 const AISLE_ORDER = {'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Household': 8, 'Other': 9, 'Added by you': 10};
-const HOME_ITEMS = {
-  'Cleaning': ['bleach', 'multi-purpose cleaner', 'antibacterial spray', 'glass cleaner', 'toilet cleaner', 'limescale remover', 'floor cleaner', 'sponges', 'cloths', 'rubber gloves'],
-  'Kitchen': ['kitchen roll', 'dishwasher tablets', 'dishwasher salt', 'rinse aid', 'washing-up liquid', 'bin bags', 'foil', 'cling film', 'baking paper', 'sandwich bags', 'freezer bags'],
-  'Laundry': ['laundry detergent', 'fabric softener', 'dishwasher cleaner', 'stain remover'],
-  'Bathroom & other': ['toilet roll', 'tissues', 'hand soap', 'shower gel', 'shampoo', 'conditioner', 'toothpaste', 'deodorant', 'cotton pads', 'batteries', 'light bulbs', 'candles', 'matches'],
-};
+const HOME_GROUPS = [
+  {g: 'Drinks', aisle: 'Cupboard', items: ['tea', 'coffee', 'decaf coffee', 'hot chocolate', 'squash', 'fruit juice', 'sparkling water']},
+  {g: 'Fridge', aisle: 'Dairy & chilled', items: ['milk', 'oat milk', 'butter', 'yoghurt', 'cheese', 'eggs', 'ham', 'houmous', 'orange juice']},
+  {g: 'Bread and breakfast', aisle: 'Bakery', items: ['bread', 'bagels', 'crumpets']},
+  {g: 'Cupboard and snacks', aisle: 'Cupboard', items: ['cereal', 'porridge oats', 'jam', 'peanut butter', 'biscuits', 'crisps', 'chocolate', 'nuts']},
+  {g: 'Fruit and veg', aisle: 'Fruit & veg', items: ['bananas', 'apples', 'oranges', 'grapes', 'salad bag']},
+  {g: 'Freezer', aisle: 'Frozen', items: ['ice cream', 'frozen veg', 'frozen chips', 'fish fingers']},
+  {g: 'Cleaning', aisle: 'Household', items: ['bleach', 'multi-purpose cleaner', 'antibacterial spray', 'glass cleaner', 'toilet cleaner', 'limescale remover', 'floor cleaner', 'sponges', 'cloths', 'rubber gloves']},
+  {g: 'Kitchen', aisle: 'Household', items: ['kitchen roll', 'dishwasher tablets', 'dishwasher salt', 'rinse aid', 'washing-up liquid', 'bin bags', 'foil', 'cling film', 'baking paper', 'sandwich bags', 'freezer bags']},
+  {g: 'Laundry', aisle: 'Household', items: ['laundry detergent', 'fabric softener', 'dishwasher cleaner', 'stain remover']},
+  {g: 'Bathroom and other', aisle: 'Household', items: ['toilet roll', 'tissues', 'hand soap', 'shower gel', 'shampoo', 'conditioner', 'toothpaste', 'deodorant', 'cotton pads', 'batteries', 'light bulbs', 'candles', 'matches']},
+];
 const usedBy = r => r.meals.length ? r.meals.join(', ') : r.manual ? '' : r.low ? 'Not used this week' : '';
 
 function renderShop() {
@@ -1262,8 +1273,7 @@ function renderShop() {
     const groups = byAisle(buy);
     if (!groups.length && hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing to buy for this week's meals. Check the quick list below, or add something.</p></div>`;
     for (const [aisle, list] of groups) {
-      const sorted = [...list.filter(r => !checked[r.id]), ...list.filter(r => checked[r.id])];
-      html += `<div class="sgroup">${esc(aisle)}</div>` + sorted.map(row).join('');
+      html += `<div class="sgroup">${esc(aisle)}</div>` + list.map(row).join('');
     }
     html += `<div class="addrow"><input type="text" id="shopAdd" placeholder="Add something else" maxlength="60" aria-label="Add an item to the list"><button class="btn" id="shopAddBtn" style="flex:none">${ICON.plus} Add</button></div>`;
     html += homeBlock(sh);
@@ -1288,34 +1298,46 @@ function renderShop() {
   const na = $('#shopAdd'); if (na) { na.value = addVal; if (addFocus) na.focus(); }
 }
 const homeKey = n => 'h-' + slug(n);
+const homeAisle = n => { n = String(n).toLowerCase(); for (const g of HOME_GROUPS) if (g.items.includes(n)) return g.aisle; return (S.settings.householdAisles || {})[n] || 'Household'; };
 function homeCatalog() {
-  const extra = Array.isArray(S.settings.householdExtra) ? S.settings.householdExtra : [];
-  const known = new Set(Object.values(HOME_ITEMS).flat());
-  const mine = extra.filter(n => !known.has(n.toLowerCase()));
-  return mine.length ? {...HOME_ITEMS, 'Yours': mine} : HOME_ITEMS;
+  const known = new Set(HOME_GROUPS.flatMap(g => g.items));
+  const mine = (Array.isArray(S.settings.householdExtra) ? S.settings.householdExtra : []).filter(n => !known.has(String(n).toLowerCase()));
+  return mine.length ? [...HOME_GROUPS, {g: 'Yours', items: mine}] : HOME_GROUPS;
 }
+const homeOn = (sh, name) => {
+  const m = sh.manual && sh.manual[homeKey(name)], weekly = (S.settings.weeklyItems || []).includes(name);
+  return m ? !!(m.home && !m.removed && m.name) || (weekly && !m.removed) : weekly;
+};
 function homeBlock(sh) {
-  const manual = sh.manual || {}, onList = k => !!(manual[k] && manual[k].home && !manual[k].removed);
-  const cat = homeCatalog(), count = Object.keys(manual).filter(onList).length;
-  return `<details class="sd" id="dHome"><summary>Household and non-food${count ? ` (${count} on the list)` : ''}</summary>
-    <p class="help" style="margin:6px 0 0">Tap to add to this week's list. Tap again to take it off.</p>` +
-    Object.entries(cat).map(([g, list]) => `<div class="grp">${esc(g)}</div><div class="chiprow">${list.map(n => `<button class="fchip" data-home="${esc(n)}" aria-pressed="${onList(homeKey(n))}">${esc(n)}</button>`).join('')}</div>`).join('') +
-    `<div class="grp">Something else</div><div class="addrow"><input type="text" id="homeNew" placeholder="e.g. cat litter" maxlength="40" aria-label="Add your own household item"><button class="btn sm" id="homeAddBtn" style="flex:none">${ICON.plus} Add</button></div>
+  const weekly = S.settings.weeklyItems || [], mode = !!S.homeMode, cat = homeCatalog();
+  const count = cat.flatMap(g => g.items).filter(n => homeOn(sh, n)).length;
+  return `<details class="sd" id="dHome"><summary>Regulars and household${count ? ` (${count} on the list)` : ''}</summary>
+    <p class="help" style="margin:6px 0 0">${mode ? 'Standing items: tap to put an item on every week\'s list automatically. Tap again to stop.' : 'Tap to add to this week\'s list. Tap again to take it off.'}${weekly.length && !mode ? ' ↻ marks standing items.' : ''}</p>
+    <label class="toggle" style="margin-top:8px;font-size:13px"><input type="checkbox" id="homeWeekly" ${mode ? 'checked' : ''}> Standing items: add to every week</label>` +
+    cat.map(g => `<div class="grp">${esc(g.g)}</div><div class="chiprow">${g.items.map(n => `<button class="fchip" data-home="${esc(n)}" aria-pressed="${mode ? weekly.includes(n) : homeOn(sh, n)}">${weekly.includes(n) && !mode ? '↻ ' : ''}${esc(n)}</button>`).join('')}</div>`).join('') +
+    `<div class="grp">Something else</div><div class="addrow"><input type="text" id="homeNew" placeholder="e.g. cat litter" maxlength="40" aria-label="Add your own item"><select id="homeAisle" aria-label="Aisle" style="width:auto;max-width:130px;padding:6px 8px;font-size:13px">${Object.keys(AISLE_ORDER).filter(a => a !== 'Added by you').map(a => `<option ${a === 'Household' ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select><button class="btn sm" id="homeAddBtn" style="flex:none">${ICON.plus} Add</button></div>
     <p class="help" style="margin:4px 0 0">Items you add here are kept in the list above for next time.</p></details>`;
 }
 function toggleHome(name) {
-  const key = homeKey(name), m = (S.shop[S.week] && S.shop[S.week].manual && S.shop[S.week].manual[key]) || null;
-  const on = !!(m && m.home && !m.removed);
-  if (on) { shopPatch(S.week, {manual: {[key]: {removed: true}}, checked: {[key]: false}}); toast(`${name} taken off`, 'Undo', () => shopPatch(S.week, {manual: {[key]: {removed: false}}})); }
-  else shopPatch(S.week, {manual: {[key]: {name, removed: false, home: true}}});
+  const key = homeKey(name), sh = S.shop[S.week] || {}, on = homeOn(sh, name), aisle = homeAisle(name);
+  if (on) { shopPatch(S.week, {manual: {[key]: {name, removed: true, home: true, aisle}}, checked: {[key]: false}}); toast(`${name} taken off this week`, 'Undo', () => shopPatch(S.week, {manual: {[key]: {name, removed: false, home: true, aisle}}})); }
+  else shopPatch(S.week, {manual: {[key]: {name, removed: false, home: true, aisle}}});
+}
+function toggleWeekly(name) {
+  const list = S.settings.weeklyItems || [], on = list.includes(name);
+  saveSettings({weeklyItems: on ? list.filter(x => x !== name) : [...list, name]});
+  const m = S.shop[S.week] && S.shop[S.week].manual && S.shop[S.week].manual[homeKey(name)];
+  if (!on && m && m.removed) shopPatch(S.week, {manual: {[homeKey(name)]: {removed: false}}});
+  toast(on ? `${name} is no longer a standing item` : `${name} will be on every week's list`);
 }
 function addHomeCustom() {
   const el = $('#homeNew'); if (!el) return; const name = el.value.trim().toLowerCase(); if (!name) return;
-  const known = new Set([...Object.values(HOME_ITEMS).flat(), ...(S.settings.householdExtra || [])].map(x => x.toLowerCase()));
-  if (!known.has(name)) saveSettings({householdExtra: [...(S.settings.householdExtra || []), name]});
-  el.value = ''; toggleHomeOn(name);
+  const aisle = ($('#homeAisle') || {}).value || 'Household';
+  const known = new Set([...HOME_GROUPS.flatMap(g => g.items), ...(S.settings.householdExtra || [])].map(x => String(x).toLowerCase()));
+  if (!known.has(name)) saveSettings({householdExtra: [...(S.settings.householdExtra || []), name], householdAisles: {...(S.settings.householdAisles || {}), [name]: aisle}});
+  el.value = '';
+  shopPatch(S.week, {manual: {[homeKey(name)]: {name, removed: false, home: true, aisle: HOME_GROUPS.some(g => g.items.includes(name)) ? homeAisle(name) : aisle}}});
 }
-function toggleHomeOn(name) { shopPatch(S.week, {manual: {[homeKey(name)]: {name, removed: false, home: true}}}); }
 function addManual() {
   const el = $('#shopAdd'); if (!el) return; const name = el.value.trim(); if (!name) return;
   const key = 'x' + Date.now().toString(36) + Math.floor(Math.random() * 1e3).toString(36);
@@ -1415,7 +1437,7 @@ $('#shopBody').addEventListener('click', e => {
     return;
   }
   const hm = e.target.closest('[data-home]');
-  if (hm) { toggleHome(hm.dataset.home); return; }
+  if (hm) { S.homeMode ? toggleWeekly(hm.dataset.home) : toggleHome(hm.dataset.home); return; }
   if (e.target.closest('#homeAddBtn')) { addHomeCustom(); return; }
   const lw = e.target.closest('[data-low]');
   if (lw) { const id = lw.dataset.low; patchIngr({[id]: {low: true}}); shopPatch(S.week, {checked: {[id]: false}}); toast(`${S.ingr[id].name} added to the list`, 'Undo', () => patchIngr({[id]: {low: false}})); return; }
@@ -1424,6 +1446,7 @@ $('#shopBody').addEventListener('click', e => {
   if (e.target.closest('#copyList')) { copyList(); return; }
   if (e.target.closest('#manageIng')) openIngredients();
 });
+$('#shopBody').addEventListener('change', e => { if (e.target.id === 'homeWeekly') { S.homeMode = e.target.checked; renderShop(); } });
 $('#shopBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'shopAdd') { e.preventDefault(); addManual(); } if (e.key === 'Enter' && e.target.id === 'homeNew') { e.preventDefault(); addHomeCustom(); } });
 
 /* ---------- lock animation ---------- */
