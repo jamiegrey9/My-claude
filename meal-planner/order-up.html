@@ -232,6 +232,12 @@ input[type=range]{width:100%;accent-color:var(--tomato)}
 @keyframes deal{0%{transform:translateY(-34px) rotate(-9deg) scale(.9);opacity:0}100%{transform:rotate(var(--tilt,0deg));opacity:1}}
 @keyframes roll{0%{transform:rotate(var(--tilt,0deg))}25%{transform:rotate(-4deg) scale(.96)}55%{transform:rotate(3deg) scale(1.03)}80%{transform:rotate(-1deg)}100%{transform:rotate(var(--tilt,0deg))}}
 
+/* Sides */
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip.need{background:var(--tomato);color:#fff}
+.ichip{border:2px solid var(--line);border-radius:999px;background:var(--mustard);color:#2b1d30;padding:3px 10px;font-weight:800;font-size:13px}
+.ichip.off{background:var(--paper-2);color:var(--muted);text-decoration:line-through}
+.ichip.side{background:var(--mint);color:#fff}
 /* Shop */
 textarea{width:100%;font:inherit;font-weight:700;font-size:14px;color:var(--text);background:var(--paper);border:3px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;resize:vertical;line-height:1.4}
 .sgroup{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:900;margin:8px 0 -2px;display:flex;align-items:center;gap:8px}
@@ -658,7 +664,7 @@ function lockWeek() {
   const p0 = planOf(S.week); if (!p0) return;
   if (p0.days.some(e => !e)) { toast('Fill every night first, or mark it as a night off or decide later.'); return; }
   const p = clone(p0); p.locked = true; p.lockedAt = Date.now(); p.days.forEach(e => { if (e) e.held = false; });
-  p.stars = starsFor(p); savePlan(p); playLock(p.stars); setTimeout(() => toast('Shopping list is ready in the Shop tab'), 1600);
+  p.stars = starsFor(p); savePlan(p); playLock(p.stars); setTimeout(() => { const n = p.days.filter(needsSides).length; toast(n ? `${n} night${n === 1 ? ' needs' : 's need'} sides. Tap Pick sides on the ticket${n === 1 ? '' : 's'}.` : 'Shopping list is ready in the Shop tab'); }, 1600);
 }
 function unlockWeek() { const p0 = planOf(S.week); if (!p0) return; const p = clone(p0); p.locked = false; delete p.stars; delete p.lockedAt; savePlan(p); toast('Week unlocked. Make your changes, then lock it in again.'); }
 function startSwap(i) { S.swapFrom = i; closeSheet(); scheduleRender(); }
@@ -859,10 +865,12 @@ function renderPlan() {
       if (date === t) bits.push('<span class="chip today">Tonight</span>');
       if (e.src === 'wild') bits.push(`<span class="chip wild">${e.pickedBy ? 'Claude' : 'Wild'}</span>`);
       if (e.src === 'ai') bits.push('<span class="chip wild">Claude</span>');
+      if (needsSides(e)) bits.push(`<span class="chip need" data-sides="${i}">Pick sides</span>`);
       if (restrictedOn(e, i)) bits.push('<span class="chip wk">Moved</span>');
       const txt = [];
       if (!isBlank(e)) txt.push(esc(catOf(e.cat).name));
       if (e.variant || e.style) txt.push(`<em>${esc([e.variant, e.style].filter(Boolean).join(', '))}</em>`);
+      if (e.sides && e.sides.length) txt.push(`<em>with ${esc(e.sides.join(', '))}</em>`);
       if (e.src === 'off') txt.push('Takeaway, eating out or leftovers');
       else if (e.src === 'tbd') txt.push(locked ? 'Not decided yet · tap the dice to pick' : 'Not decided yet · stays open on reroll');
       else if (e.src === 'ai') txt.push(e.minutes ? `About ${e.minutes} min` : 'New idea');
@@ -922,6 +930,8 @@ $('#tickets').addEventListener('click', e => {
   const r = e.target.closest('[data-roll]'), h = e.target.closest('[data-hold]'), o = e.target.closest('[data-open]');
   const fl = e.target.closest('[data-fill]');
   if (fl) { fillDay(+fl.dataset.fill); return; }
+  const sd = e.target.closest('[data-sides]');
+  if (sd && S.swapFrom == null) { openSides(+sd.dataset.sides); return; }
   const tk = e.target.closest('.ticket');
   if (S.swapFrom != null && tk) { doSwap(S.swapFrom, +tk.dataset.i); return; }
   const mv = e.target.closest('[data-mv]');
@@ -952,7 +962,8 @@ function whyRows(i) {
     <tr><td>Chance on a reroll of this night</td><td>${Math.round(s.w / total * 100)}%</td></tr></table></details>`;
 }
 function openDay(i) {
-  S.sheet = {type: 'day', i, refresh: () => openDay(i)};
+  const wasOpen = !!(S.sheet && S.sheet.type === 'day' && S.sheet.i === i && S.sheet.ingrOpen);
+  S.sheet = {type: 'day', i, ingrOpen: wasOpen, refresh: () => openDay(i)};
   const p = planOf(S.week), e = p && p.days[i], locked = !!(p && p.locked);
   const date = dateOfSlot(S.week, i), color = e ? catColor(e.cat) : '#8a7f8e';
   const r = e && docForRef(e.ref), d = r && r.d;
@@ -968,6 +979,18 @@ function openDay(i) {
   const sub = e ? [e.variant, e.style].filter(Boolean).join(', ') : '';
   const styles = d && Array.isArray(d.styles) && d.styles.length && !locked ? `<div class="styles"><span class="k">${d.styles.length > 1 ? 'Pick one' : 'Style'}</span>${d.styles.map(s => `<button class="btn sm ${s === e.style ? 'alt' : ''}" data-style="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : '';
   const lockedTbd = locked && e && e.src === 'tbd';
+  const dmeal = e && !isBlank(e) && docForRef(e.ref);
+  let sidesBlock = '';
+  if (dmeal && dmeal.src === 'meal') {
+    const skip = new Set(e.skip || []), base = [...new Set(baseIngredients(e))];
+    const sidesNow = e.sides || [], flagged = !!dmeal.d.needsSides;
+    sidesBlock = (flagged || sidesNow.length ? `<div style="margin-top:12px"><button class="btn ${needsSides(e) ? 'go' : 'alt'}" data-a="sides">${needsSides(e) ? 'Pick sides' : sidesNow.length ? `With ${esc(sidesNow.join(', '))}. Change` : 'No sides. Change'}</button></div>` : '') +
+      `<details class="why" id="ingDet" ${S.sheet.ingrOpen ? 'open' : ''}><summary>Ingredients for this night</summary>
+        <p class="help" style="margin:6px 0 0">Tap one to leave it off the shopping list for this night only.</p>
+        <div class="chiprow">${base.map(n => `<button class="ichip ${skip.has(slug(n)) ? 'off' : ''}" data-skip="${esc(slug(n))}" aria-pressed="${!skip.has(slug(n))}">${esc(n)}</button>`).join('') || '<span class="count">None saved yet. Add some below, or on the meal in the Meals tab.</span>'}
+        ${sidesNow.map(n => `<button class="ichip side" data-rmside="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join('')}</div>
+        <div class="row" style="margin-top:8px"><input type="text" id="addSide" placeholder="Add an ingredient for this night" maxlength="40" aria-label="Add an ingredient for this night"><button class="btn sm" data-addside style="flex:none">${ICON.plus} Add</button></div></details>`;
+  }
   const acts = locked && !lockedTbd ? `<p class="help">This week is locked in. Tap Edit week to change it.</p>` : `<div class="agrid">
       ${lockedTbd ? `<button class="btn alt" data-a="fill">${ICON.dice} Roll a meal</button>` : e ? `<button class="btn alt" data-a="roll">${ICON.dice} ${isBlank(e) ? 'Roll a meal' : 'Reroll'}</button><button class="btn" data-a="hold">${ICON.pin} ${e.held ? 'Unpin' : 'Pin'}</button>
       <button class="btn" data-a="swap">${ICON.swap} Swap night</button>` : ''}
@@ -992,9 +1015,20 @@ function openDay(i) {
       <div class="mini"><div class="k">Last had</div><div class="v">${esc(lastLbl)}</div></div>
       <div class="mini"><div class="k">Cooked</div><div class="v">${info.count}×</div></div>
       <div class="mini"><div class="k">Rerolled</div><div class="v">${d ? (+d.rerolls || 0) : 0}×</div></div></div>` : ''}
+    ${sidesBlock}
     ${whyRows(i)}
     ${acts}`, s => {
+    s.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.id === 'addSide') { ev.preventDefault(); const b = $('[data-addside]', s); if (b) b.click(); } };
     s.onclick = ev => {
+      const sk = ev.target.closest('[data-skip]');
+      if (sk) { S.sheet.ingrOpen = true; const id = sk.dataset.skip; updEntry(i, en => { const set = new Set(en.skip || []); set.has(id) ? set.delete(id) : set.add(id); en.skip = [...set]; }); return; }
+      const rm = ev.target.closest('[data-rmside]');
+      if (rm) { S.sheet.ingrOpen = true; updEntry(i, en => { en.sides = (en.sides || []).filter(x => x !== rm.dataset.rmside); }); return; }
+      if (ev.target.closest('[data-addside]')) {
+        const el = $('#addSide', s), name = el.value.trim().toLowerCase(); if (!name) { el.focus(); return; }
+        S.sheet.ingrOpen = true; ensureIngredients([name]);
+        updEntry(i, en => { en.sides = [...new Set([...(en.sides || []), name])]; en.sidesDone = true; }); return;
+      }
       const st = ev.target.closest('[data-style]');
       if (st) { const pp = clone(planOf(S.week)); pp.days[i].style = st.dataset.style; savePlan(pp); return; }
       const a = ev.target.closest('[data-a]'); if (!a) return;
@@ -1008,6 +1042,7 @@ function openDay(i) {
       if (k === 'off') nightOff(i);
       if (k === 'tbd') decideLater(i);
       if (k === 'fill') { fillDay(i); }
+      if (k === 'sides') openSides(i);
       if (k === 'promote') promote(i);
     };
   });
@@ -1093,12 +1128,72 @@ function shopPatch(wk, patch) {
   else { S.shop[wk] = mergeInto({checked: {}, notes: {}, state: {}, lows: {}, manual: {}}, patch); Store.set('shop/' + wk, S.shop[wk]); }
   scheduleRender();
 }
-function mealIngredients(e) {
-  const r = e && docForRef(e.ref); if (!r || r.src !== 'meal') return null;
+const needsSides = e => {
+  if (!e || isBlank(e) || e.sidesDone || (e.sides && e.sides.length)) return false;
+  const r = docForRef(e.ref); return !!(r && r.src === 'meal' && r.d.needsSides);
+};
+function baseIngredients(e) {
+  const r = e && docForRef(e.ref); if (!r || r.src !== 'meal') return [];
   const d = r.d, base = Array.isArray(d.ing) ? d.ing : [], keys = [e.style, e.variant].filter(Boolean).map(x => String(x).toLowerCase()), extra = [];
   for (const [k, v] of Object.entries(d.extras || {})) if (keys.includes(k.toLowerCase()) && Array.isArray(v)) extra.push(...v);
-  const all = [...base, ...extra];
+  return [...base, ...extra];
+}
+function mealIngredients(e) {
+  const r = e && docForRef(e.ref); if (!r || r.src !== 'meal') return null;
+  const skip = new Set(e.skip || []);
+  const all = [...baseIngredients(e).filter(n => !skip.has(slug(n))), ...(e.sides || [])];
   return all.length ? all : null;
+}
+function updEntry(i, fn) {
+  const p0 = planOf(S.week); if (!p0 || !p0.days[i]) return;
+  const p = clone(p0); fn(p.days[i]); savePlan(p);
+}
+function openSides(i) {
+  const p0 = planOf(S.week), e0 = p0 && p0.days[i], r = e0 && docForRef(e0.ref); if (!r) return;
+  S.sheet = {type: 'sides'};
+  const sel = new Set((e0.sides || []).map(x => x.toLowerCase()));
+  const last = Array.isArray(r.d.lastSides) ? r.d.lastSides : [];
+  const roleList = role => Object.values(S.ingr).filter(g => g && g.side === role && g.name).map(g => g.name).sort();
+  const draw = () => {
+    const carbs = roleList('carb'), vegs = roleList('veg'), known = new Set([...carbs, ...vegs].map(x => x.toLowerCase()));
+    const others = [...sel].filter(n => !known.has(n));
+    const chips = list => list.map(n => `<button class="fchip" data-sd="${esc(n)}" aria-pressed="${sel.has(n.toLowerCase())}">${esc(n)}</button>`).join('');
+    $('#sdCarb').innerHTML = chips(carbs); $('#sdVeg').innerHTML = chips(vegs);
+    $('#sdOther').innerHTML = others.length ? `<div class="grp">Other</div><div class="chiprow">${chips(others)}</div>` : '';
+    $('#sdCount').textContent = sel.size ? `${sel.size} chosen` : 'None chosen yet';
+  };
+  openSheet(`<div class="row"><h2 style="margin:0">Sides for ${esc(e0.name)}</h2><button class="ib sx" data-x aria-label="Close" style="background:var(--paper-2);color:var(--text)">${ICON.x}</button></div>
+    <p class="help">${DAYS_LONG[i]}. Pick as many as you like. They go on the shopping list.</p>
+    ${last.length ? `<div style="margin-top:10px"><button class="btn alt" data-same>Same as last time: ${esc(last.join(', '))}</button></div>` : ''}
+    <div class="grp">Carbs</div><div class="chiprow" id="sdCarb"></div>
+    <div class="grp">Veg</div><div class="chiprow" id="sdVeg"></div>
+    <div id="sdOther"></div>
+    <div class="grp">Something else</div>
+    <div class="row"><input type="text" id="sdNew" placeholder="e.g. tenderstem broccoli" maxlength="40" aria-label="Another side"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-newrole="carb">${ICON.plus} Add as carb</button><button class="btn sm" data-newrole="veg">${ICON.plus} Add as veg</button></div>
+    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn go" data-save>Save sides</button><button class="btn" data-none>No sides</button><span class="count" id="sdCount" style="margin-left:auto"></span></div>`, sh => {
+    draw();
+    const commit = names => {
+      updEntry(i, en => { en.sides = names; en.sidesDone = true; });
+      if (names.length) { const rr = docForRef(e0.ref); if (rr) { rr.coll[rr.id] = {...rr.d, lastSides: names}; Store.update(rr.path, {lastSides: names}); } }
+      closeSheet(); toast(names.length ? `Sides saved: ${names.join(', ')}` : 'No sides for that night');
+    };
+    sh.onclick = ev => {
+      if (ev.target.closest('[data-x]')) { closeSheet(); return; }
+      const c = ev.target.closest('[data-sd]');
+      if (c) { const n = c.dataset.sd.toLowerCase(); sel.has(n) ? sel.delete(n) : sel.add(n); draw(); return; }
+      if (ev.target.closest('[data-same]')) { last.forEach(n => sel.add(n.toLowerCase())); draw(); return; }
+      const nr = ev.target.closest('[data-newrole]');
+      if (nr) {
+        const el = $('#sdNew', sh), name = el.value.trim().toLowerCase(); if (!name) { el.focus(); return; }
+        const id = slug(name);
+        if (S.ingr[id]) patchIngr({[id]: {side: nr.dataset.newrole}}); else patchIngr({[id]: {name, tag: 'buy', aisle: guessAisle(name), side: nr.dataset.newrole}});
+        sel.add(name); el.value = ''; draw(); return;
+      }
+      if (ev.target.closest('[data-none]')) { commit([]); return; }
+      if (ev.target.closest('[data-save]')) commit([...sel]);
+    };
+  });
 }
 function computeShop(wk) {
   const p = planOf(wk), sh = S.shop[wk] || {}, uses = new Map(), missing = [], seen = new Set();
@@ -1149,6 +1244,8 @@ function renderShop() {
   } else {
     html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy<br><span class="count">${p.locked ? 'Week locked in' : "Week isn't locked yet, so this may change"}</span></span>
       <span style="margin-left:auto" class="row"><button class="btn sm" id="copyList">${ICON.copy} Copy</button><button class="btn sm" id="manageIng">Ingredients</button></span></div></div>`;
+    const needy = p.days.map((e, k) => needsSides(e) ? DAYS[k] : null).filter(Boolean);
+    if (needy.length) html += `<div class="card" style="border-color:var(--tomato)"><b>${needy.length} night${needy.length === 1 ? '' : 's'} still need${needy.length === 1 ? 's' : ''} sides (${needy.join(', ')})</b><p class="help" style="margin:4px 0 0">Tap "Pick sides" on those tickets in the Plan tab so the carbs and veg are on this list.</p></div>`;
     const row = r => {
       const done = !!checked[r.id], note = notes[r.id], sub = usedBy(r);
       return `<div class="srow ${done ? 'done' : ''}"><button class="chk" data-chk="${esc(r.id)}" aria-pressed="${done}" aria-label="${done ? 'Untick' : 'Tick'} ${esc(r.name)}">${ICON.tick}</button>
@@ -1328,6 +1425,7 @@ function renderMeals() {
     if (Array.isArray(d.styles) && d.styles.length) subs.push(`${d.styles.length} options`);
     if (d.fav) subs.push('Favourite');
     if (it.src === 'meal' && !(Array.isArray(d.ing) && d.ing.length)) subs.push('no ingredients yet');
+    if (d.needsSides) subs.push('pick sides');
     subs.push(info.last ? `last had ${dayDiff(todayKey(), info.last)}d ago` : 'not had yet');
     return `<button class="mrow" data-edit="${esc(it.ref)}" style="--cat:${esc(catColor(d.cat))}"><span class="bar"></span>
       <span style="min-width:0"><div class="nm">${esc(d.name)}</div><div class="sub">${esc(subs.join(' · '))}</div></span>
@@ -1351,6 +1449,7 @@ function openMealForm(r, wild, opts = {}) {
         <div class="row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm" data-fdset="all">Every day</button><button type="button" class="btn sm" data-fdset="wkend">Sat & Sun</button><button type="button" class="btn sm" data-fdset="nolunch">No-lunchbox nights</button></div>
         <p class="help" style="margin:2px 0 0">The shuffle only puts it on these days. You can still move it to any day yourself.</p></div>
       <label class="toggle"><input type="checkbox" id="f-fav" ${d.fav ? 'checked' : ''}> Favourite (comes up a bit more often)</label>
+      <label class="toggle"><input type="checkbox" id="f-needs" ${d.needsSides ? 'checked' : ''}> Choose carb and veg sides each time (list them as sides, not ingredients)</label>
       <label class="f">Options, comma separated<input type="text" id="f-styles" placeholder="e.g. Jerk, Miso & maple" value="${esc((d.styles || []).join(', '))}"></label>
       <div class="two">
         <label class="f">Meat or fish version<input type="text" id="f-fm" placeholder="e.g. Prawn" value="${esc(d.flex && d.flex.meat || '')}"></label>
@@ -1384,7 +1483,7 @@ function openMealForm(r, wild, opts = {}) {
         const fm = $('#f-fm', s).value.trim(), fv = $('#f-fv', s).value.trim();
         doc = {...(r ? r.d : {createdAt: Date.now()}), name, cat: $('#f-cat', s).value, link, days: [...s.querySelectorAll('[data-fd][aria-pressed="true"]')].map(b => +b.dataset.fd), weekend: false, fav: $('#f-fav', s).checked,
           notes: $('#f-notes', s).value.trim(), styles, flex: (fm || fv) ? {meat: fm, veg: fv} : null,
-          ing: parseList($('#f-ing', s).value), extras: parseExtras($('#f-extras', s).value)};
+          needsSides: $('#f-needs', s).checked, ing: parseList($('#f-ing', s).value), extras: parseExtras($('#f-extras', s).value)};
         ensureIngredients([...doc.ing, ...Object.values(doc.extras).flat()]);
       }
       const id = r ? r.id : uniqueId(name, coll);

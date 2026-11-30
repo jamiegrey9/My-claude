@@ -20,11 +20,17 @@ const PANTRY = ['rice', 'spaghetti', 'pasta', 'rice noodles', 'noodles', 'cousco
   'olive oil', 'vegetable oil', 'sesame oil', 'soy sauce', 'oyster sauce', 'fish sauce', 'rice vinegar', 'honey', 'maple syrup', 'tomato puree', 'worcestershire sauce', 'tahini', 'miso paste', 'gochujang', 'harissa', 'jerk paste', 'pomegranate molasses', 'kecap manis', 'teriyaki sauce', 'peri-peri sauce', 'mayonnaise', 'wholegrain mustard',
   'salt', 'black pepper', 'cumin', 'paprika', 'smoked paprika', 'chilli flakes', 'turmeric', 'garam masala', 'curry powder', 'oregano', 'thyme', 'bay leaves', 'cinnamon', 'allspice', 'saffron', 'dried fenugreek', 'dried mint', 'dried limes'];
 
+const CARB = ['rice', 'new potatoes', 'potatoes', 'sweet potatoes', 'pasta', 'noodles', 'couscous', 'crusty bread', 'rice noodles'];
+const VEG = ['broccoli', 'green beans', 'edamame', 'peas', 'asparagus', 'kale', 'spinach', 'courgette', 'carrot', 'cauliflower', 'pak choi', 'cabbage', 'mushrooms', 'parsnips', 'cherry tomatoes', 'lettuce'];
+// Meals where the carb/veg is chosen each time they are rolled.
+const NEEDS_SIDES = ['Salmon', 'Cod', 'Hake', 'Chicken thighs', 'Burgers', 'Rotisserie chicken'];
 const master = {};
 for (const [aisle, names] of Object.entries(AISLES)) for (const n of names) {
   if (master[slug(n)]) throw new Error('duplicate ingredient ' + n);
   master[slug(n)] = {name: n, aisle, tag: PANTRY.includes(n) ? 'pantry' : CHECK.includes(n) ? 'check' : 'buy'};
 }
+const sidePatch = {};
+for (const [role, list] of [['carb', CARB], ['veg', VEG]]) for (const n of list) { if (!master[slug(n)]) throw new Error('side for unknown ingredient ' + n); master[slug(n)].side = role; sidePatch[slug(n)] = {side: role}; }
 for (const n of [...CHECK, ...PANTRY]) if (!master[slug(n)]) throw new Error('tag for unknown ingredient ' + n);
 
 // Draft meals. Names must match the master list above.
@@ -37,9 +43,9 @@ const MEALS = {
   'Stir fry beef': ['beef strips', 'red pepper', 'broccoli', 'carrot', 'garlic', 'ginger', 'soy sauce', 'oyster sauce', 'noodles', 'sesame oil', 'spring onion'],
   'Nasi goreng': ['rice', 'beef mince', 'eggs', 'garlic', 'onion', 'kecap manis', 'soy sauce', 'chilli', 'spring onion', 'cucumber', 'prawn crackers', 'vegetable oil'],
   'Jollof rice': ['rice', 'diced beef', 'tinned tomatoes', 'tomato puree', 'red pepper', 'scotch bonnet', 'onion', 'garlic', 'ginger', 'stock cubes', 'curry powder', 'thyme', 'bay leaves', 'vegetable oil'],
-  'Salmon': ['salmon fillets', 'new potatoes', 'green beans', 'lemon', 'olive oil'],
-  'Cod': ['cod fillets', 'new potatoes', 'green beans', 'lemon', 'butter', 'parsley'],
-  'Hake': ['hake fillets', 'new potatoes', 'cherry tomatoes', 'lemon', 'parsley', 'garlic', 'olive oil'],
+  'Salmon': ['salmon fillets', 'lemon', 'olive oil'],
+  'Cod': ['cod fillets', 'lemon', 'butter', 'parsley'],
+  'Hake': ['hake fillets', 'lemon', 'parsley', 'garlic', 'olive oil'],
   'Prawn & chorizo paella': ['paella rice', 'king prawns', 'chorizo', 'onion', 'garlic', 'red pepper', 'peas', 'smoked paprika', 'saffron', 'stock cubes', 'lemon', 'parsley', 'olive oil'],
   'Fish pie': ['white fish fillets', 'smoked haddock', 'salmon fillets', 'king prawns', 'milk', 'butter', 'flour', 'potatoes', 'peas', 'parsley', 'cheddar', 'lemon', 'eggs'],
   'Butter & parsley prawns': ['king prawns', 'butter', 'garlic', 'parsley', 'lemon', 'crusty bread', 'chilli flakes'],
@@ -47,7 +53,7 @@ const MEALS = {
   'Fesenjan': ['chicken thighs', 'walnuts', 'pomegranate molasses', 'onion', 'turmeric', 'cinnamon', 'rice', 'sugar', 'olive oil'],
   'Fajitas': ['chicken breast', 'red pepper', 'onion', 'tortilla wraps', 'cumin', 'paprika', 'soured cream', 'cheddar', 'lime', 'avocado', 'coriander'],
   'Gochujang coconut chicken': ['chicken thighs', 'gochujang', 'coconut milk', 'garlic', 'ginger', 'rice', 'spring onion', 'lime', 'soy sauce', 'honey', 'pak choi'],
-  'Chicken thighs': ['chicken thighs', 'new potatoes', 'green beans', 'olive oil', 'lemon'],
+  'Chicken thighs': ['chicken thighs', 'olive oil', 'lemon'],
   'Larb': ['chicken mince', 'onion', 'mint', 'coriander', 'lime', 'fish sauce', 'chilli flakes', 'rice', 'lettuce', 'spring onion'],
   'Pomegranate chicken': ['chicken thighs', 'pomegranate molasses', 'pomegranate seeds', 'couscous', 'flaked almonds', 'cinnamon', 'onion', 'mint', 'lemon'],
   'Ghormeh sabzi': ['diced lamb', 'kidney beans', 'dried fenugreek', 'parsley', 'coriander', 'spring onion', 'dried limes', 'onion', 'turmeric', 'rice', 'vegetable oil'],
@@ -70,12 +76,12 @@ const MEALS = {
 };
 // Meals added in the live app after launch (not in seed.json), so they are only written to the live database.
 const ADDED = {
-  'Burgers': ['beef mince', 'burger buns', 'cheddar', 'lettuce', 'tomatoes', 'onion', 'eggs', 'breadcrumbs', 'mayonnaise', 'potatoes', 'olive oil'],
+  'Burgers': ['beef mince', 'burger buns', 'cheddar', 'lettuce', 'tomatoes', 'onion', 'eggs', 'breadcrumbs', 'mayonnaise', 'olive oil'],
   'Mushroom risotto': ['arborio rice', 'mushrooms', 'onion', 'garlic', 'stock cubes', 'butter', 'parmesan', 'thyme', 'olive oil'],
   'Roast beef': ['beef joint', 'potatoes', 'carrot', 'parsnips', 'broccoli', 'yorkshire puddings', 'stock cubes', 'flour', 'olive oil'],
   'Roast chicken': ['whole chicken', 'potatoes', 'carrot', 'parsnips', 'broccoli', 'lemon', 'garlic', 'stock cubes', 'flour', 'butter', 'thyme', 'olive oil'],
   'Roast Lamb': ['leg of lamb', 'potatoes', 'carrot', 'parsnips', 'broccoli', 'garlic', 'mint', 'stock cubes', 'flour', 'olive oil'],
-  'Rotisserie chicken': ['rotisserie chicken', 'new potatoes', 'green beans', 'lettuce', 'cherry tomatoes', 'lemon', 'olive oil'],
+  'Rotisserie chicken': ['rotisserie chicken', 'lettuce', 'cherry tomatoes', 'lemon', 'olive oil'],
   'Sweet potato curry': ['sweet potatoes', 'onion', 'garlic', 'ginger', 'coconut milk', 'tinned tomatoes', 'chickpeas', 'curry powder', 'spinach', 'rice', 'coriander', 'vegetable oil'],
 };
 // Extras, keyed by the glaze/style name or the meat/veg version name on the meal.
@@ -98,18 +104,20 @@ for (const [name, list] of Object.entries(MEALS)) {
   if (!mealIds.has(id)) throw new Error('no meal for ' + name);
   check(name, list);
   const doc = {ing: list};
+  if (NEEDS_SIDES.includes(name)) doc.needsSides = true;
   if (EXTRAS[name]) { for (const v of Object.values(EXTRAS[name])) check(name, v); doc.extras = EXTRAS[name]; }
   mealDocs[id] = doc;
   fs.writeFileSync(path.join(out, `meal--${id}.json`), JSON.stringify(doc));
 }
 for (const [name, list] of Object.entries(ADDED)) {
   check(name, list);
-  const id = slug(name); mealDocs[id] = {ing: list};
-  fs.writeFileSync(path.join(out, `meal--${id}.json`), JSON.stringify({ing: list}));
+  const id = slug(name), doc = {ing: list}; if (NEEDS_SIDES.includes(name)) doc.needsSides = true; mealDocs[id] = doc;
+  fs.writeFileSync(path.join(out, `meal--${id}.json`), JSON.stringify(doc));
 }
 const missing = [...mealIds].filter(id => !mealDocs[id]);
 if (missing.length) throw new Error('meals without ingredients: ' + missing.join(', '));
 fs.writeFileSync(path.join(out, 'ingr--main.json'), JSON.stringify({items: master}));
+fs.writeFileSync(path.join(out, 'ingr--sides.json'), JSON.stringify({items: sidePatch}));
 // Patch the local test seed so the app can be tested offline.
 const lp = path.join(__dirname, 'local-seed.json');
 const local = JSON.parse(fs.readFileSync(lp, 'utf8'));
