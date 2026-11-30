@@ -387,7 +387,6 @@ const catOf = id => S.cats[id] || {name: id === 'off' ? 'Night off' : (id || 'Ot
 const catColor = id => id === 'off' ? '#8a7f8e' : (catOf(id).color || '#8a7f8e');
 const kindsOf = d => (d.flex && (d.flex.meat || d.flex.veg)) ? ['meat', 'veg'] : [catOf(d.cat).kind === 'veg' ? 'veg' : 'meat'];
 const noLunch = i => (S.settings.noLunch || DEFAULTS.noLunch).includes(i);
-const noLunchNames = () => (S.settings.noLunch || []).slice().sort().map(i => DAYS_LONG[i]).join(' and ') || 'no nights';
 const curFat = d => { const f = +d.fatigue || 0; if (!f) return 0; const days = Math.max(0, (Date.now() - (+d.fatigueAt || 0)) / 864e5); return f * Math.pow(0.5, days / (S.settings.halfLife || 10)); };
 const sortedCats = () => Object.entries(S.cats).sort((a, b) => (a[1].order ?? 99) - (b[1].order ?? 99) || a[1].name.localeCompare(b[1].name));
 function items(src) {
@@ -404,7 +403,11 @@ function docForRef(ref) {
 const isWild = e => e && (e.src === 'wild' || e.src === 'ai');
 const isBlank = e => !!e && (e.src === 'off' || e.src === 'tbd');
 const realKind = e => e && (e.kind === 'meat' || e.kind === 'veg') ? e.kind : null;
-const isWeekendOnly = e => { const r = e && docForRef(e.ref); return !!(r && r.d.weekend); };
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const allowedDays = d => Array.isArray(d.days) && d.days.length ? d.days : (d.weekend ? (S.settings.noLunch || DEFAULTS.noLunch) : ALL_DAYS);
+const isRestricted = d => allowedDays(d).length < 7;
+const dayList = ds => ds.length === 2 && ds.includes(0) && ds.includes(1) ? 'weekends' : ds.slice().sort((a, b) => a - b).map(i => DAYS[i]).join(', ');
+const restrictedOn = (e, i) => { const r = e && docForRef(e.ref); return !!(r && !allowedDays(r.d).includes(i)); };
 const planOf = wk => S.plans[wk] || null;
 const blankPlan = wk => ({start: wk, days: [null, null, null, null, null, null, null], locked: false});
 const countKind = (p, k) => p.days.filter(e => e && e.kind === k).length;
@@ -441,7 +444,8 @@ function lastText(ref, wk) {
 function score(it, slot, days, wk) {
   const d = it.d;
   if (!kindsOf(d).includes(slot.kind)) return null;
-  if (d.weekend && !slot.noLunch) return null;
+  const allowed = allowedDays(d);
+  if (!allowed.includes(slot.idx)) return null;
   const fat = curFat(d);
   const last = lastBefore(it.ref, slot.date, wk);
   const gap = last ? dayDiff(slot.date, last) : null;
@@ -449,13 +453,13 @@ function score(it, slot, days, wk) {
     recency: gap == null ? 1.6 : 0.1 + 1.9 * (1 - Math.exp(-gap / 21)),
     cooldown: Math.exp(-fat),
     fav: d.fav ? 1.5 : 1,
-    weekend: d.weekend ? 2.5 : 1,
+    days: allowed.length < 7 ? Math.min(3, Math.pow(7 / allowed.length, 0.75)) : 1,
     variety: 1
   };
   if (S.settings.avoidAdjacent && slot.kind === 'meat') {
     for (const j of [slot.idx - 1, slot.idx + 1]) { const n = days[j]; if (n && n.kind === 'meat' && n.cat === d.cat) f.variety = 0.2; }
   }
-  return {w: f.recency * f.cooldown * f.fav * f.weekend * f.variety, f, gap, fat};
+  return {w: f.recency * f.cooldown * f.fav * f.days * f.variety, f, gap, fat};
 }
 function candidates(slot, days, wk, src, exclude = []) {
   const used = new Set(days.filter(Boolean).map(e => e.ref)); exclude.forEach(r => used.add(r));
@@ -488,7 +492,6 @@ function assignKinds(days, free, need) {
     const ks = days.map((e, i) => free.includes(i) ? (meat.has(i) ? 'meat' : 'veg') : (e ? e.kind : null));
     let sc = 0, run = 1;
     for (let i = 1; i < 7; i++) { if (ks[i] && ks[i] === ks[i - 1]) { run++; if (run > 2) sc += 2; } else run = 1; }
-    for (const i of free) if (noLunch(i) && ks[i] === 'meat') sc -= 0.4; // gives weekend specials a chance
     sc += Math.random() * 0.6;
     if (sc < bestScore) { bestScore = sc; best = ks; }
   }
@@ -611,8 +614,6 @@ function doSwap(a, b) {
   S.swapFrom = null;
   if (a === b) { scheduleRender(); return; }
   const p = clone(planOf(S.week)), A = p.days[a], B = p.days[b];
-  const bad = (A && isWeekendOnly(A) && !noLunch(b)) ? A : (B && isWeekendOnly(B) && !noLunch(a)) ? B : null;
-  if (bad) { toast(`${bad.name} is weekend-only. It can only go on ${noLunchNames()}.`); scheduleRender(); return; }
   [p.days[a], p.days[b]] = [B, A];
   animate([a, b], 'roll'); savePlan(p); sfx('pop');
 }
@@ -632,7 +633,7 @@ function uniqueId(base, coll) { let id = slug(base), n = 2; while (coll[id]) id 
 function promote(i) {
   const p0 = planOf(S.week), e = p0 && p0.days[i]; if (!e || !isWild(e)) return;
   const id = uniqueId(e.name, S.meals);
-  const doc = {name: e.name, cat: e.cat, weekend: false, fav: false, link: safeUrl(e.link) || '', notes: e.blurb || '', createdAt: Date.now()};
+  const doc = {name: e.name, cat: e.cat, days: ALL_DAYS, weekend: false, fav: false, link: safeUrl(e.link) || '', notes: e.blurb || '', createdAt: Date.now()};
   S.meals[id] = doc; Store.set('meals/' + id, doc);
   const p = clone(p0); p.days[i] = {...e, ref: 'm:' + id, src: 'meal'}; delete p.days[i].blurb; savePlan(p);
   toast(`${e.name} added to your meals`); openDay(i);
@@ -805,7 +806,7 @@ function renderPlan() {
       if (date === t) bits.push('<span class="chip today">Tonight</span>');
       if (e.src === 'wild') bits.push(`<span class="chip wild">${e.pickedBy ? 'Claude' : 'Wild'}</span>`);
       if (e.src === 'ai') bits.push('<span class="chip wild">Claude</span>');
-      if (isWeekendOnly(e)) bits.push('<span class="chip wk">Weekend</span>');
+      if (restrictedOn(e, i)) bits.push('<span class="chip wk">Moved</span>');
       const txt = [];
       if (!isBlank(e)) txt.push(esc(catOf(e.cat).name));
       if (e.variant || e.style) txt.push(`<em>${esc([e.variant, e.style].filter(Boolean).join(', '))}</em>`);
@@ -892,7 +893,7 @@ function whyRows(i) {
     ['Reroll cooldown', s.fat > 0.02 ? `${Math.round((1 - s.f.cooldown) * 100)}% penalty` : 'none', x(s.f.cooldown)]
   ];
   if (s.f.fav !== 1) rows.push(['Favourite', 'yes', x(s.f.fav)]);
-  if (s.f.weekend !== 1) rows.push(['Weekend special', 'boosted on these nights', x(s.f.weekend)]);
+  if (s.f.days !== 1) rows.push(['Only some days', `allowed on ${dayList(allowedDays(r.d))}, so boosted there`, x(s.f.days)]);
   if (s.f.variety !== 1) rows.push(['Variety', 'same protein as a neighbour', x(s.f.variety)]);
   return `<details class="why"><summary>Why this meal?</summary><table>${rows.map(r => `<tr><td>${r[0]}<br><span class="count">${esc(r[1])}</span></td><td>${r[2]}</td></tr>`).join('')}
     <tr><td>Chance on a reroll of this night</td><td>${Math.round(s.w / total * 100)}%</td></tr></table></details>`;
@@ -909,7 +910,7 @@ function openDay(i) {
     !isBlank(e) ? `<span class="chip">${esc(catOf(e.cat).name)}</span>` : '',
     e.kind === 'meat' ? '<span class="chip">Meat or fish</span>' : e.kind === 'veg' ? '<span class="chip">Veggie</span>' : '',
     e.src === 'wild' ? `<span class="chip wild">${e.pickedBy ? 'Claude pick' : 'Wildcard'}</span>` : '', e.src === 'ai' ? '<span class="chip wild">Claude idea</span>' : '',
-    isWeekendOnly(e) ? '<span class="chip wk">Weekend only</span>' : ''
+    (() => { const rr = e && docForRef(e.ref); return rr && isRestricted(rr.d) ? `<span class="chip wk">Usually ${esc(dayList(allowedDays(rr.d)))}</span>` : ''; })()
   ].join('') : '';
   const sub = e ? [e.variant, e.style].filter(Boolean).join(', ') : '';
   const styles = d && Array.isArray(d.styles) && d.styles.length && !locked ? `<div class="styles"><span class="k">${d.styles.length > 1 ? 'Pick one' : 'Style'}</span>${d.styles.map(s => `<button class="btn sm ${s === e.style ? 'alt' : ''}" data-style="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : '';
@@ -960,12 +961,10 @@ function openDay(i) {
 }
 function openChooser(i, q = '') {
   S.sheet = {type: 'choose', i};
-  const lunch = !noLunch(i);
   const p = planOf(S.week), used = new Set((p ? p.days : []).filter(Boolean).map(e => e.ref));
   const rowFor = it => {
-    const blocked = it.d.weekend && lunch;
-    const meta = blocked ? 'weekend only' : used.has(it.ref) ? 'already this week' : catOf(it.d.cat).name;
-    return `<button class="pick" data-pick="${esc(it.ref)}" ${blocked ? 'disabled' : ''} style="--cat:${esc(catColor(it.d.cat))}"><span class="dot"></span>${esc(it.d.name)}<small>${esc(meta)}</small></button>`;
+    const meta = used.has(it.ref) ? 'already this week' : !allowedDays(it.d).includes(i) ? `usually ${dayList(allowedDays(it.d))}` : catOf(it.d.cat).name;
+    return `<button class="pick" data-pick="${esc(it.ref)}" style="--cat:${esc(catColor(it.d.cat))}"><span class="dot"></span>${esc(it.d.name)}<small>${esc(meta)}</small></button>`;
   };
   const build = query => {
     const ql = query.trim().toLowerCase(), m = x => !ql || x.d.name.toLowerCase().includes(ql) || catOf(x.d.cat).name.toLowerCase().includes(ql);
@@ -999,7 +998,6 @@ function newForDay(i, name) {
   openMealForm(null, false, {name, cat, title: `New meal for ${DAYS_LONG[i]}`, submitLabel: `Add and use on ${DAYS[i]}`,
     onCancel: () => openChooser(i, name),
     onSaved: (id, doc) => {
-      if (doc.weekend && !noLunch(i)) { toast(`${doc.name} saved. It's weekend-only, so it can't go on ${DAYS_LONG[i]}.`); openChooser(i); return; }
       const kinds = kindsOf(doc), kind = old && old.kind !== 'off' && kinds.includes(old.kind) ? old.kind : kinds[0];
       setDay(i, entryFor({ref: 'm:' + id, src: 'meal', id, d: doc}, kind)); sfx('pop');
       toast(`${doc.name} added to your meals`); openDay(i);
@@ -1047,7 +1045,7 @@ function renderMeals() {
     const info = eatenInfo(it.ref);
     const subs = [catOf(d.cat).name];
     if (it.src === 'wild' && safeUrl(d.url)) { try { subs.push(new URL(d.url).hostname.replace(/^www\./, '')); } catch (e) {} }
-    if (d.weekend) subs.push('Weekend only');
+    if (isRestricted(d)) subs.push(`Only ${dayList(allowedDays(d))}`);
     if (d.flex && (d.flex.meat || d.flex.veg)) subs.push([d.flex.meat, d.flex.veg].filter(Boolean).join(' or '));
     if (Array.isArray(d.styles) && d.styles.length) subs.push(`${d.styles.length} options`);
     if (d.fav) subs.push('Favourite');
@@ -1069,7 +1067,10 @@ function openMealForm(r, wild, opts = {}) {
       <label class="f">Category<select id="f-cat">${catOpts}</select></label>
       <label class="f">Recipe link<input type="url" id="f-link" placeholder="https://…" value="${esc(d.link || d.url || '')}"></label>
       ${wild ? '' : `
-      <label class="toggle"><input type="checkbox" id="f-weekend" ${d.weekend ? 'checked' : ''}> Weekend only (doesn't reheat well for lunch)</label>
+      <div style="display:flex;flex-direction:column;gap:4px"><span class="count" style="text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:900">Can come up on</span>
+        <div class="daytog" id="f-days" style="margin-top:0">${DAYS.map((x, k) => `<button type="button" data-fd="${k}" aria-pressed="${allowedDays(d).includes(k)}">${x}</button>`).join('')}</div>
+        <div class="row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm" data-fdset="all">Every day</button><button type="button" class="btn sm" data-fdset="wkend">Sat & Sun</button><button type="button" class="btn sm" data-fdset="nolunch">No-lunchbox nights</button></div>
+        <p class="help" style="margin:2px 0 0">The shuffle only puts it on these days. You can still move it to any day yourself.</p></div>
       <label class="toggle"><input type="checkbox" id="f-fav" ${d.fav ? 'checked' : ''}> Favourite (comes up a bit more often)</label>
       <label class="f">Options, comma separated<input type="text" id="f-styles" placeholder="e.g. Jerk, Miso & maple" value="${esc((d.styles || []).join(', '))}"></label>
       <div class="two">
@@ -1090,6 +1091,7 @@ function openMealForm(r, wild, opts = {}) {
     form.onsubmit = ev => {
       ev.preventDefault();
       const name = $('#f-name', s).value.trim(); if (!name) { $('#f-name', s).focus(); return; }
+      if (!wild && !s.querySelector('[data-fd][aria-pressed="true"]')) { toast('Tick at least one day it can come up on.'); return; }
       const link = $('#f-link', s).value.trim();
       if (link && !safeUrl(link)) { toast('Links need to start with https://'); return; }
       const coll = wild ? S.wild : S.meals, base = wild ? 'wild/' : 'meals/';
@@ -1098,7 +1100,7 @@ function openMealForm(r, wild, opts = {}) {
       else {
         const styles = $('#f-styles', s).value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12);
         const fm = $('#f-fm', s).value.trim(), fv = $('#f-fv', s).value.trim();
-        doc = {...(r ? r.d : {createdAt: Date.now()}), name, cat: $('#f-cat', s).value, link, weekend: $('#f-weekend', s).checked, fav: $('#f-fav', s).checked,
+        doc = {...(r ? r.d : {createdAt: Date.now()}), name, cat: $('#f-cat', s).value, link, days: [...s.querySelectorAll('[data-fd][aria-pressed="true"]')].map(b => +b.dataset.fd), weekend: false, fav: $('#f-fav', s).checked,
           notes: $('#f-notes', s).value.trim(), styles, flex: (fm || fv) ? {meat: fm, veg: fv} : null};
       }
       const id = r ? r.id : uniqueId(name, coll);
@@ -1108,10 +1110,14 @@ function openMealForm(r, wild, opts = {}) {
       toast(r ? 'Saved' : `${name} added`);
     };
     s.onclick = ev => {
+      const fd = ev.target.closest('[data-fd]');
+      if (fd) { fd.setAttribute('aria-pressed', fd.getAttribute('aria-pressed') !== 'true'); return; }
+      const fs = ev.target.closest('[data-fdset]');
+      if (fs) { const want = fs.dataset.fdset === 'all' ? ALL_DAYS : fs.dataset.fdset === 'wkend' ? [0, 1] : (S.settings.noLunch || []); s.querySelectorAll('[data-fd]').forEach(x => x.setAttribute('aria-pressed', want.includes(+x.dataset.fd))); return; }
       if (ev.target.closest('[data-x]')) { if (opts.onCancel) opts.onCancel(); else closeSheet(); }
       if (ev.target.closest('[data-cool]')) { const patch = {fatigue: 0, fatigueAt: Date.now()}; r.coll[r.id] = {...r.d, ...patch}; Store.update(r.path, patch); closeSheet(); scheduleRender(); toast('Cooldown cleared'); }
       if (ev.target.closest('[data-promote]')) {
-        const id = uniqueId(r.d.name, S.meals), doc = {name: r.d.name, cat: r.d.cat, link: safeUrl(r.d.url) || '', weekend: false, fav: false, notes: '', createdAt: Date.now()};
+        const id = uniqueId(r.d.name, S.meals), doc = {name: r.d.name, cat: r.d.cat, link: safeUrl(r.d.url) || '', days: ALL_DAYS, weekend: false, fav: false, notes: '', createdAt: Date.now()};
         S.meals[id] = doc; Store.set('meals/' + id, doc); closeSheet(); scheduleRender(); toast(`${r.d.name} added to your meals`);
       }
       const del = ev.target.closest('[data-del]');
@@ -1173,7 +1179,7 @@ function renderSettings() {
   const sound = soundOn();
   box.innerHTML = `
     <div class="card"><h2>No-lunchbox nights</h2>
-      <p class="help">Nights with no work lunch the next day. Weekend-only meals like fish pie can only land on these.</p>
+      <p class="help">Nights with no work lunch the next day. Claude pick uses this to choose dishes that reheat well on the other nights. Which days each meal can come up on is set on the meal itself, in the Meals tab.</p>
       <div class="daytog">${DAYS.map((d, i) => `<button data-nl="${i}" aria-pressed="${(st.noLunch || []).includes(i)}">${d}</button>`).join('')}</div></div>
     <div class="card"><h2>Rerolls and recovery</h2>
       <label class="f" style="margin-top:6px">Reroll penalty: <span id="penV">${(+st.penalty).toFixed(2)}</span>
@@ -1205,7 +1211,7 @@ function renderSettings() {
       <p class="help" style="font-size:13.5px">Each meal gets a weight and the shuffle draws by weight, never repeating a meal in the same week.<br>
       <b>Time since last had</b> rises from ×0.1 the day after you ate it to ×2 after a couple of months. Never had is ×1.6.<br>
       <b>Cooldown</b> is ×e<sup>−cooldown</sup>, from rerolls, halving every ${st.halfLife} days.<br>
-      <b>Favourites</b> get ×1.5, and <b>weekend-only</b> meals get ×2.5 on no-lunchbox nights so they still turn up.<br>
+      <b>Favourites</b> get ×1.5. Meals ticked for <b>only some days</b> get up to ×3 on those days so they still turn up often enough (×2.6 for two days, ×3 for one).<br>
       <b>Variety</b> gives ×0.2 to the same protein as the night before or after.<br>
       Locking a week earns stars: one for locking in, one for no protein back to back, one for no repeats from the last two weeks.</p></div>`;
   box.querySelectorAll('[data-nl]').forEach(b => b.onclick = () => {
