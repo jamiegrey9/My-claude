@@ -404,14 +404,14 @@ function wedge() {
 // Two-stage exposure hand switch, held upright and floating above the bench left of the unit,
 // cabled to the console. The button group (.hs-btn) is moved down by the page: half travel at
 // stage 1 (prep), full travel at stage 2 (expose).
-export const HS = { x: -142, y: -58, base: 62, top: 62 + 50, cap: 4.4, travel: 2.2 };
+export const HS = { x: -142, y: -58, base: 62, top: 62 + 50, cap: 4.4, travel: 2.2, port: [-150, 30, 8] };
 const HSV = G.frameOf([HS.x, HS.y, HS.base], [0, 0, 1], [1, 0, 0], [0, 1, 0]);
 function handswitch() {
   const { x, y } = HS;
   const out = [];
-  out.push(`<path class="iso-halo" d="${k.haloOf({ x: x - 9, y: y - 9, w: 18, d: 18, r: 9 }, 0, 1, P)}" style="filter:blur(6px);opacity:.5"/>`);
-  const route = G.fillet([[x, y, HS.base + 1], [x, y, HS.base - 14], [x - 2, y + 30, 18], [-148, 6, 5], [-148, 26, 5], [-150, 30, 8]], 10, 8, { P, tube: 1.5 });
-  out.push(tubePieces(route, 1.5, P, { maxLength: 30 }).sort((p1, p2) => depth(p1.mid) - depth(p2.mid)).map((pc) => tubeSvg(pc, { tone: "mid" })).join(""));
+  out.push(`<g class="hs-shadow"><path class="iso-halo" d="${k.haloOf({ x: x - 9, y: y - 9, w: 18, d: 18, r: 9 }, 0, 1, P)}" style="filter:blur(6px);opacity:.5"/></g>`);
+  out.push(`<g class="hs-cord"><path class="cord-back"/><path class="cord-lead"/><path class="cord-front"/></g>`);
+  out.push(`<g class="hs-move">`);
   const top = HS.top - HS.base;
   out.push(S(G.solidOf([[0, 4.5], [1.6, 7, 1], [top - 6, 7], [top - 2, 6.2, 1], [top, 5.4]], HSV, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(HSV, 10, 34, 7, 22, P, { fade: [0.05, 0.4], seams: true }), { tone: "lo" }) }));
   const V = G.viewOf(P);
@@ -423,6 +423,7 @@ function handswitch() {
   out.push(S(G.ringBand(top - 1.4, top, HS.cap + 0.2, 5.4, HSV, P), { tone: "mid" }));
   const cap = S(G.solidOf([[top - 6, HS.cap], [top + 4, HS.cap], [top + 5.4, HS.cap - 1, 1], [top + 5.8, 0]], HSV, P), { tone: "hi", lit: true });
   out.push(`<g clip-path="url(#hs-clip)"><g class="hs-btn">${cap}</g></g>`);
+  out.push(`</g>`);
   return out.join("");
 }
 
@@ -477,7 +478,6 @@ export function build() {
     part("phantom", wedge()),
     `<g class="beam-out"></g>`,
     part("console", console_()),
-    part("handswitch", handswitch()),
     part("collimator", collimatorBack()),
     `<g class="beam-coll"></g>`,
     part("collimator", shutters(1) + mirror() + lamp()),
@@ -501,6 +501,7 @@ export function build() {
     part("cathode", cathode()),
     part("filament", filaments()),
     circuits(),
+    part("handswitch", handswitch()),
     `<g class="cloud"></g>`,
   ];
   return k.figureSvg({

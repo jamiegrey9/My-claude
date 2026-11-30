@@ -63,6 +63,8 @@ const CSS = `
 .hs-btn[data-press="2"] .iso-top,.hs-btn[data-press="2"] .iso-shade{fill:var(--accent);fill-opacity:.45}
 .hs-btn[data-press="2"] .iso-edge{stroke:var(--accent)!important}
 
+.cord-back{fill:none;stroke:var(--anatomy-lo);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.cord-front,.cord-lead{fill:none;stroke:var(--anatomy-mid);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .hs{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
 .hs-lab{font:500 11px/1.2 var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .hs-b{height:28px;border-radius:16px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:500 12.5px/1 var(--font-body);cursor:pointer}
@@ -290,6 +292,69 @@ function drawSchematic(dt, api){
 /* frame effects */
 let rot = 0, photonClock = 0;
 const hsBtn = $(".hs-btn");
+
+/* hand switch: drag it around; the coiled cord to the console stretches and bends */
+const hsMove = $(".hs-move"), hsShadow = $(".hs-shadow"), cordBack = $(".cord-back"), cordFront = $(".cord-front"), cordLead = $(".cord-lead");
+const hsOff = [0, 0];
+const VW = DATA.VIEW;
+const sub = (a, b) => a.map((v, i) => v - b[i]), addv = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k2) => a.map((v) => v * k2);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const n = Math.hypot(...a) || 1; return a.map((v) => v / n); };
+const pstr = (pts) => pts.map((p, i) => (i ? "L" : "M") + proj(p).map((v) => v.toFixed(1)).join(" ")).join("");
+function drawCord(){
+  const H = X.HS;
+  const A = [H.x + hsOff[0], H.y, H.base + hsOff[1]];
+  const A2 = addv(A, [0, 0, -7]);
+  const B = H.port, B2 = addv(B, [-7, 0, 0]);
+  const dist = Math.hypot(...sub(B2, A2));
+  const sag = Math.max(6, 46 - dist * .18);
+  const P1 = addv(A2, [0, 0, -sag]), P2 = addv(B2, [-sag * .6, 0, -sag * .2]);
+  const bez = (t) => { const u = 1 - t; return [0, 1, 2].map((i) => u * u * u * A2[i] + 3 * u * u * t * P1[i] + 3 * u * t * t * P2[i] + t * t * t * B2[i]); };
+  const N = 220, turns = 16, r = 2.4;
+  const back = [], front = [];
+  let run = [], side = null;
+  for (let i = 0; i <= N; i++){
+    const t = i / N, c = bez(t), tan = norm(sub(bez(Math.min(1, t + .004)), bez(Math.max(0, t - .004))));
+    const n1 = norm(cross(tan, Math.abs(tan[2]) > .9 ? [1, 0, 0] : [0, 0, 1])), n2 = cross(tan, n1);
+    const th = t * turns * Math.PI * 2, rad = addv(mul(n1, Math.cos(th)), mul(n2, Math.sin(th)));
+    const env = Math.min(1, t / .04, (1 - t) / .04);
+    const p = addv(c, mul(rad, r * env));
+    const f = dot(rad, VW) >= 0;
+    if (side === null) side = f;
+    if (f !== side){ run.push(p); (side ? front : back).push(run); run = [p]; side = f; }
+    else run.push(p);
+  }
+  (side ? front : back).push(run);
+  cordBack.setAttribute("d", back.map(pstr).join(""));
+  cordFront.setAttribute("d", front.map(pstr).join(""));
+  cordLead.setAttribute("d", pstr([A, A2]) + pstr([B2, B]));
+  const sv = addv(mul(X.ex, hsOff[0]), mul(X.ez, hsOff[1])), shx = mul(X.ex, hsOff[0]);
+  hsMove.setAttribute("transform", "translate(" + sv[0].toFixed(2) + " " + sv[1].toFixed(2) + ")");
+  hsShadow.setAttribute("transform", "translate(" + shx[0].toFixed(2) + " " + shx[1].toFixed(2) + ")");
+}
+drawCord();
+let hsDrag = null, hsDragged = false;
+hsMove.style.cursor = "grab";
+hsMove.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  hsDrag = { x: e.clientX, y: e.clientY, from: [...hsOff] }; hsDragged = false;
+  hsMove.setPointerCapture?.(e.pointerId); hsMove.style.cursor = "grabbing";
+});
+hsMove.addEventListener("pointermove", (e) => {
+  if (!hsDrag) return;
+  const m = $(".stage svg").getScreenCTM(), sc = Math.hypot(m.a, m.b);
+  const dx = (e.clientX - hsDrag.x) / sc, dy = (e.clientY - hsDrag.y) / sc;
+  if (Math.hypot(dx, dy) > 1.5) hsDragged = true;
+  const det = X.ex[0] * X.ez[1] - X.ez[0] * X.ex[1];
+  const wx = (dx * X.ez[1] - X.ez[0] * dy) / det, wz = (X.ex[0] * dy - dx * X.ex[1]) / det;
+  hsOff[0] = Math.max(-24, Math.min(120, hsDrag.from[0] + wx));
+  hsOff[1] = Math.max(-46, Math.min(70, hsDrag.from[1] + wz));
+  drawCord();
+});
+const hsEnd = () => { if (hsDrag){ hsDrag = null; hsMove.style.cursor = "grab"; } };
+hsMove.addEventListener("pointerup", hsEnd); hsMove.addEventListener("pointercancel", hsEnd);
+hsMove.addEventListener("click", (e) => { if (hsDragged){ e.stopPropagation(); e.preventDefault(); hsDragged = false; } }, true);
 function onFrame(dt, calm, api){
   const cur = api.cur;
   const sink = cur.press * X.HS.travel;
@@ -340,6 +405,7 @@ const sim = window.sim = SimEngine({
   onStep: (i) => renderImage(i === 6),
   onFrame,
   readout: (api) => STEPS[api.step].title.toLowerCase() + " · " + tech.kv + " kVp",
+  offset: (id) => (id === "handswitch" ? [hsOff[0], 0, hsOff[1]] : null),
   busy: (api) => api.cur.spin > .01 || api.cur.emit > .01 || api.cur.fil > .5 || api.cur.press > .01 || pendingExpose,
 });
 `;
