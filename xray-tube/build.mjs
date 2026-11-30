@@ -1,11 +1,11 @@
 import { writeFileSync } from "node:fs";
 import * as k from "./kit/iso-kit.mjs";
 import * as G from "./kit/lathe.mjs";
-import { build, extras, models, P, WIDTH, HEIGHT } from "./geometry.mjs";
+import { build, extras, models, P, WIDTH, HEIGHT, HS } from "./geometry.mjs";
 import { PARTS, STEPS_TEXT } from "./content.mjs";
 import { pageHtml, standalone } from "../skills/equipment-simulator/assets/engine/page.mjs";
 
-const X = extras();
+const X = { ...extras(), HS };
 const ACTS = { handswitch: 1, filament: 1, cathode: 1, rotor: 2, stator: 2, stem: 2, anode: 4, envelope: 3, "cathode-cable": 3, "anode-cable": 3, console: 3, window: 5, filter: 5, housing: 5, collimator: 5, phantom: 6, detector: 6, stand: 0 };
 
 const defs = `<defs><radialGradient id="g-heat"><stop offset="0" stop-color="#fff3d6"/><stop offset=".25" stop-color="#ffb25e"/><stop offset=".6" stop-color="#ff7a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs>`;
@@ -58,6 +58,13 @@ const CSS = `
 @keyframes circflow{to{stroke-dashoffset:-14}}
 .stage[data-lifted] .circ path{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.circ path{animation:none}}
+.hs-btn[data-press="1"] .iso-top,.hs-btn[data-press="1"] .iso-shade{fill:var(--heat);fill-opacity:.45}
+.hs-btn[data-press="1"] .iso-edge{stroke:var(--heat)!important}
+.hs-btn[data-press="2"] .iso-top,.hs-btn[data-press="2"] .iso-shade{fill:var(--accent);fill-opacity:.45}
+.hs-btn[data-press="2"] .iso-edge{stroke:var(--accent)!important}
+.hs-detail-bg{fill:var(--anatomy-card)}
+.hs-detail-t{font:500 6.5px var(--font-mono);fill:var(--muted);text-anchor:middle;letter-spacing:.08em}
+.hs-detail{pointer-events:none}
 .hs{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
 .hs-lab{font:500 11px/1.2 var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .hs-b{height:28px;border-radius:16px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:500 12.5px/1 var(--font-body);cursor:pointer}
@@ -284,8 +291,13 @@ function drawSchematic(dt, api){
 
 /* frame effects */
 let rot = 0, photonClock = 0;
+const hsBtn = $(".hs-btn");
 function onFrame(dt, calm, api){
   const cur = api.cur;
+  const sink = cur.press * X.HS.travel;
+  hsBtn.setAttribute("transform", "translate(" + (-X.ez[0] * sink).toFixed(2) + " " + (-X.ez[1] * sink).toFixed(2) + ")");
+  const pr = cur.press > 1.5 ? "2" : cur.press > .5 ? "1" : "0";
+  if (hsBtn.getAttribute("data-press") !== pr) hsBtn.setAttribute("data-press", pr);
   drawHandSwitch(api);
   drawSchematic(calm ? 0 : dt, api);
   api.stage.toggleAttribute("data-spin", cur.spin > .05);
@@ -315,7 +327,7 @@ function onFrame(dt, calm, api){
 
 const sim = window.sim = SimEngine({
   data: DATA,
-  channels: { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
+  channels: { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0, press: 0 },
   targets: [
     { fil: .15, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
     { fil: 1, spin: 0, hv: 0, hot: 0, emit: 0, beam: 0, img: 0 },
@@ -324,13 +336,13 @@ const sim = window.sim = SimEngine({
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 0, img: 0 },
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 1, img: 0 },
     { fil: 1, spin: 1, hv: 1, hot: 1, emit: 1, beam: 1, img: 1 },
-  ],
-  taus: { spin: .9, hot: (c, t) => (t < c ? 1.8 : .35) },
+  ].map((t, i) => ({ ...t, press: [0, 1, 1, 2, 2, 2, 2][i] })),
+  taus: { spin: .9, hot: (c, t) => (t < c ? 1.8 : .35), press: .09 },
   caption,
   onStep: (i) => renderImage(i === 6),
   onFrame,
   readout: (api) => STEPS[api.step].title.toLowerCase() + " · " + tech.kv + " kVp",
-  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01 || api.cur.fil > .5 || pendingExpose,
+  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01 || api.cur.fil > .5 || api.cur.press > .01 || pendingExpose,
 });
 `;
 
