@@ -1125,7 +1125,7 @@ function ensureIngredients(names) {
   if (Object.keys(add).length) patchIngr(add);
 }
 function shopPatch(wk, patch) {
-  if (S.shop[wk]) { mergeInto(S.shop[wk], patch); Store.update('shop/' + wk, patch); }
+  if (S.shop[wk]) { S.shop[wk] = mergeInto(clone(S.shop[wk]), patch); Store.update('shop/' + wk, patch); }
   else { S.shop[wk] = mergeInto({checked: {}, notes: {}, state: {}, lows: {}, manual: {}}, patch); Store.set('shop/' + wk, S.shop[wk]); }
   scheduleRender();
 }
