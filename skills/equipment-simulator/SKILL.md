@@ -52,8 +52,9 @@ Work in this order; the early steps decide most of the quality.
    your animation plan. Typical shape: standby → preparation → the event → interaction →
    signal/beam formed → result (image, count, dose, trace).
 3. **Parts list.** 12–20 clickable parts, grouped by where they sit (e.g. "Cathode side",
-   "Housing", "Readout chain"). For each: name, one-line role, 3–5 sentence body, 2–3 facts, and
-   the process step where it does its job (this drives "See it in action").
+   "Housing", "Readout chain"). For each: name, one-line role, 3–5 sentence body, 2–3 facts, the
+   process step where it does its job (this drives "See it in action"), and whether it pulls out
+   (see "Which parts pull out").
 4. **Draw the device** as an isometric half-section with the bundled Anatomy kit
    (`assets/kit/`) and `assets/engine/section.mjs`, at real dimensions in millimetres. Read
    `references/drawing.md`: the cut-away renderer, painter's order, which parts to show whole
@@ -104,6 +105,13 @@ how it works when you need to change it. The rules, and why:
   a dashed outline marks its empty slot, the card opens, and after the lift the 3D view takes
   over so the learner can drag to turn it (Move handle or Shift-drag to move it; double-click to
   square up). The empty slot matters: it shows where the part lives and what it touches.
+- **Which parts pull out.** Only parts whose shape, inside or fit teaches something when lifted
+  and turned: the well, the crystal, the anode, the dynode chain, a shielded housing. Everything
+  else is `fixed: true` in `PARTS`: clicking it highlights it in place and opens its card (with
+  "See it in action"), without lifting it or pausing the process. Fix displays, keypads, consoles,
+  cables, stands, bench items, spills and thin discs (windows, filters, photocathodes): moving them
+  adds nothing, and a learner who drags a display around has learned nothing. Typically half or
+  fewer of the parts pull out.
 - **Pulling a part pauses the process and freezes the effects mid-flight.** A frozen frame is a
   teaching moment ("look, the electrons were here"); letting the animation run on beneath a
   pulled part breaks the link between the part and its slot.
@@ -127,7 +135,7 @@ The check scripts and the interaction code rely on these names; keep them.
 | `.stage` | Figure wrapper; gets `data-lifted`, `data-3d`, `data-dragging`, `data-focus` |
 | `.part[data-part="id"]` | Every drawn group of a part (a part may have several groups) |
 | `.fx` | Effect layers (particles, glows, beams) that animate and freeze |
-| `button[data-pick="id"]` | Part chips in the dock |
+| `button[data-pick="id"]` | Part chips in the dock (`data-fixed` on parts that do not pull out) |
 | `button[data-step="n"]`, `#play`, `#back`, `#next` | Process controls; `#play` reads "Pause" while playing |
 | `.view3d` | The 3D inspector canvas |
 | `.pop`, `[data-act="back" / "watch" / "reset"]` | Part card and its actions |

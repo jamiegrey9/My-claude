@@ -113,6 +113,13 @@ a few variants and show one.
 discriminator line, a filling dose map. Tabs are fine for a second view (the X-ray page has Image /
 Spectrum). Label only what the learner needs.
 
+**Fixed parts.** Add `fixed: true` to a part in `PARTS` when lifting and turning it would show
+nothing new (displays, keypads, cables, stands, bench items, thin discs). The engine then
+highlights it in place and opens its card with "See it in action" and "Done", keeps the process
+running, and marks its dock chip `data-fixed`. Size of pulled parts: the engine fits a lifted part
+to the visible (possibly zoomed) area and caps the 3D view to the stage, so tall parts pulled in a
+zoomed step stay on screen.
+
 ## 5. Restyling (design styles)
 
 The engine is style-neutral, so one device can be drawn in several looks with the same parts,

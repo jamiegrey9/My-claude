@@ -1,5 +1,6 @@
 export const PARTS = {
   filament: {
+    fixed: true,
     name: "Filament",
     group: "Cathode side",
     role: "The electron source.",
@@ -21,6 +22,7 @@ export const PARTS = {
     facts: [["Target angle", "12°"], ["Track", "W + 10 % Re"], ["Energy to heat", "≈ 99 %"]],
   },
   stem: {
+    fixed: true,
     name: "Anode stem",
     group: "Anode side",
     role: "Connects the disc to the rotor.",
@@ -49,6 +51,7 @@ export const PARTS = {
     facts: [["Material", "Borosilicate glass"], ["Inside", "High vacuum"]],
   },
   window: {
+    fixed: true,
     name: "Tube port and window",
     group: "Housing",
     role: "Lets the useful beam out.",
@@ -56,6 +59,7 @@ export const PARTS = {
     facts: [["Inherent filtration", "≈ 1 mm Al eq."]],
   },
   filter: {
+    fixed: true,
     name: "Added aluminium filter",
     group: "Housing",
     role: "Removes low-energy photons that cannot reach the detector.",
@@ -70,6 +74,7 @@ export const PARTS = {
     facts: [["Leakage limit", "1 mGy/h at 1 m"], ["Lining", "Lead (Pb)"], ["Fill", "Dielectric oil"]],
   },
   "cathode-cable": {
+    fixed: true,
     name: "Cathode HV cable",
     group: "Supply",
     role: "Brings filament current and negative high voltage.",
@@ -77,6 +82,7 @@ export const PARTS = {
     facts: [["Potential", "−kVp ÷ 2"], ["Conductors", "3 (common, small, large)"]],
   },
   "anode-cable": {
+    fixed: true,
     name: "Anode HV cable",
     group: "Supply",
     role: "Brings positive high voltage.",
@@ -91,6 +97,7 @@ export const PARTS = {
     facts: [["Light vs X-ray field", "Within 2 % of SID"], ["Shutters", "Lead, 2 pairs"]],
   },
   phantom: {
+    fixed: true,
     name: "Aluminium step wedge",
     group: "Imaging",
     role: "A test object standing in for the patient.",
@@ -98,6 +105,7 @@ export const PARTS = {
     facts: [["Steps", "2 – 10 mm Al"]],
   },
   detector: {
+    fixed: true,
     name: "Flat-panel detector",
     group: "Imaging",
     role: "Turns the transmitted X-rays into a picture.",
@@ -105,6 +113,7 @@ export const PARTS = {
     facts: [["Scintillator", "CsI"], ["Pixel pitch", "≈ 0.14 mm"]],
   },
   console: {
+    fixed: true,
     name: "Generator console",
     group: "Supply",
     role: "Where the radiographer sets the technique.",
@@ -112,6 +121,7 @@ export const PARTS = {
     facts: [["Controls", "kVp · mA · ms"], ["Switch", "Prep, then expose"]],
   },
   stand: {
+    fixed: true,
     name: "Tube stand",
     group: "Supply",
     role: "Holds and positions the tube.",

@@ -47,13 +47,16 @@ const unitPx = () => { const m = space().getScreenCTM(); return Math.hypot(m.a, 
 const offPx = (o) => [o[0] * X.ex[0] + o[1] * X.ey[0] + o[2] * X.ez[0], o[0] * X.ex[1] + o[1] * X.ey[1] + o[2] * X.ez[1]];
 const toView = (e) => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(space().getScreenCTM().inverse()); return [q.x, q.y]; };
 
+const isFixed = (id) => Boolean(PARTS[id] && PARTS[id].fixed);
 function card(id){
   const p = PARTS[id];
+  const fixed = isFixed(id);
   const act = ACTS[id];
   const how = lift && lift.view ? 'Drag the part to turn it in 3D. Shift-drag or use the Move handle to move it. Double-click to square it up again.' : 'Drag the part to move it.';
-  const status = lift ? '<p class="pop-status">' + (lift.wasPlaying ? 'Sequence paused while this part is out. ' : '') + how + '</p>' : '<p class="pop-status">Watching step ' + (step + 1) + ': ' + STEPS[step].title + '.</p>';
+  const status = fixed ? "" : lift ? '<p class="pop-status">' + (lift.wasPlaying ? 'Sequence paused while this part is out. ' : '') + how + '</p>' : '<p class="pop-status">Watching step ' + (step + 1) + ': ' + STEPS[step].title + '.</p>';
   const actions = lift
     ? '<div class="pop-actions"><button class="btn" type="button" data-act="back">Put back</button>' + (lift.view ? '<button class="btn" type="button" data-act="reset">Square up</button>' : '') + '<button class="btn primary" type="button" data-act="watch">See it in action</button></div>'
+    : fixed ? '<div class="pop-actions"><button class="btn primary" type="button" data-act="watch">See it in action</button><button class="btn" type="button" data-act="close">Done</button></div>'
     : '<div class="pop-actions"><button class="btn" type="button" data-act="pull">Pull it out</button><button class="btn" type="button" data-act="close">Done</button></div>';
   pop.innerHTML = '<button class="x" type="button" aria-label="Close">×</button><div class="grp">' + p.group + '</div><h3>' + p.name + '</h3><p class="role">' + p.role + '</p><p>' + p.body + '</p><dl>' + p.facts.map(([a,b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join("") + '</dl>' + status + actions;
   $(".x", pop).addEventListener("click", () => { select(null); stage.focus(); });
@@ -79,10 +82,15 @@ function pull(id){
   const c = [(x0 + x1) / 2, (y0 + y1) / 2];
   const ghosts = groups.map((g) => { const gh = g.cloneNode(true); gh.setAttribute("class", "ghost"); gh.removeAttribute("data-part"); gh.removeAttribute("data-sel"); gh.setAttribute("aria-hidden", "true"); g.before(gh); return gh; });
   groups.forEach((g) => liftLayer.appendChild(g));
-  let d = [c[0] - W / 2, c[1] - H * .52]; const n = Math.hypot(...d) || 1; d = [d[0] / n, d[1] / n];
-  const ts = (x1 - x0) > W * .45 ? 1.02 : 1.12;
-  const reach = (x1 - x0) > W * .45 ? 26 : 58;
-  let target = (x1 - x0) > W * .45 ? [d[0] * reach, 10] : [d[0] * reach, d[1] * reach - 24];
+  const vb = visibleBox(), vw = vb[2] - vb[0], vh = vb[3] - vb[1], vs = vw / W;
+  const vc = [(vb[0] + vb[2]) / 2, vb[1] + vh * .52];
+  let d = [c[0] - vc[0], c[1] - vc[1]]; const n = Math.hypot(...d) || 1; d = [d[0] / n, d[1] / n];
+  const big = (x1 - x0) > vw * .45 || (y1 - y0) > vh * .6;
+  const fit = Math.min(vw * .55 / Math.max(1, x1 - x0), vh * .7 / Math.max(1, y1 - y0));
+  const ts = Math.min(big ? 1.02 : 1.12, fit);
+  const reach = (big ? 26 : 58) * vs;
+  let target = big ? [d[0] * reach, 10 * vs] : [d[0] * reach, (d[1] * 58 - 24) * vs];
+  if (ts < 1){ const fc = [vc[0] - c[0], vc[1] - c[1]]; target = [target[0] + fc[0] * .5, target[1] + fc[1] * .5]; }
   target = clampOff(target, [x0, y0, x1, y1], c, ts);
   lift = { id, groups, ghosts, box: [x0, y0, x1, y1], c, off: [0, 0], s: 1, target, ts, wasPlaying: playing, home: false };
   if (playing) pause();
@@ -91,11 +99,16 @@ function pull(id){
   animateLift();
 }
 
+function visibleBox(){
+  const r = svg.getBoundingClientRect(), m = space().getScreenCTM().inverse();
+  const a = new DOMPoint(r.left, r.top).matrixTransform(m), b = new DOMPoint(r.right, r.bottom).matrixTransform(m);
+  return [Math.max(0, Math.min(a.x, b.x)), Math.max(0, Math.min(a.y, b.y)), Math.min(W, Math.max(a.x, b.x)), Math.min(H, Math.max(a.y, b.y))];
+}
 function clampOff(off, box, c, s){
   const [x0, y0, x1, y1] = box;
   const ax0 = c[0] + (x0 - c[0]) * s, ax1 = c[0] + (x1 - c[0]) * s, ay0 = c[1] + (y0 - c[1]) * s, ay1 = c[1] + (y1 - c[1]) * s;
-  const pad = 6;
-  const lo = [pad - ax0, pad - ay0], hi = [W - pad - ax1, H - pad - ay1];
+  const vb = visibleBox(), pad = 6 * (vb[2] - vb[0]) / W;
+  const lo = [vb[0] + pad - ax0, vb[1] + pad - ay0], hi = [vb[2] - pad - ax1, vb[3] - pad - ay1];
   return [lo[0] > hi[0] ? (lo[0] + hi[0]) / 2 : Math.min(hi[0], Math.max(lo[0], off[0])), lo[1] > hi[1] ? (lo[1] + hi[1]) / 2 : Math.min(hi[1], Math.max(lo[1], off[1]))];
 }
 
@@ -152,6 +165,12 @@ function putBack({ resume = true, instant = false } = {}){
 
 function select(id, from){
   if (!id){ putBack(); highlight(null); pop.hidden = true; dot.hidden = true; return; }
+  if (isFixed(id)){
+    if (lift) putBack({ instant: true });
+    highlight(id); card(id); pop.hidden = false; place();
+    if (from === "chip" && innerWidth <= 640) pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
   if (lift && lift.id !== id) putBack({ resume: false, instant: true });
   highlight(id);
   if (!lift) pull(id);
@@ -224,7 +243,7 @@ liftLayer.addEventListener("pointercancel", endDrag);
 svg.addEventListener("click", (e) => {
   if (e.target.closest(".lift-layer")) return;
   const g = e.target.closest(".part");
-  if (g) select(g.dataset.part === selected && lift ? null : g.dataset.part);
+  if (g) select(g.dataset.part === selected && (lift || isFixed(selected)) ? null : g.dataset.part);
   else if (selected) select(null);
 });
 svg.addEventListener("pointermove", (e) => {
@@ -236,7 +255,7 @@ svg.addEventListener("pointermove", (e) => {
   else tag.removeAttribute("data-on");
 });
 svg.addEventListener("pointerleave", () => tag.removeAttribute("data-on"));
-$$(".chip").forEach((c) => c.addEventListener("click", () => select(c.dataset.pick === selected && lift ? null : c.dataset.pick, "chip")));
+$$(".chip").forEach((c) => c.addEventListener("click", () => select(c.dataset.pick === selected && (lift || isFixed(selected)) ? null : c.dataset.pick, "chip")));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && selected) select(null); });
 stage.addEventListener("keydown", (e) => {
   if (!lift || lift.home) return;
@@ -372,7 +391,8 @@ function layout3D(){
   const sx = lift.c[0] + (cs[0] - lift.c[0]) * lift.s + lift.off[0], sy = lift.c[1] + (cs[1] - lift.c[1]) * lift.s + lift.off[1];
   const [px, py] = scr([sx, sy]);
   v3.px = K * lift.s * unitPx();
-  const size = Math.ceil(2 * v3.R * v3.px + 24);
+  const sbox = stage.getBoundingClientRect();
+  const size = Math.ceil(Math.min(2 * v3.R * v3.px + 24, Math.max(sbox.width, sbox.height) * 1.05));
   v3.canvas.style.width = v3.canvas.style.height = size + "px";
   v3.canvas.style.left = (px - size / 2) + "px"; v3.canvas.style.top = (py - size / 2) + "px";
   if (v3.size !== size){ v3.renderer.setSize(size, size, false); v3.size = size; }

@@ -35,7 +35,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-bod
 .top p{margin:0;color:var(--ink-2);font-size:13px;min-width:0;flex:1 1 320px}
 .main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:12px;min-height:0}
 .figure-card{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--anatomy-card,var(--surface));border:1px solid var(--rule);border-radius:6px;overflow:hidden;--anatomy-paper:var(--anatomy-card)}
-.stage{position:relative;min-height:0;outline:none}
+.stage{position:relative;min-height:0;outline:none;overflow:hidden}
 .stage>svg{position:absolute;left:10px;right:10px;top:30px;bottom:6px;width:calc(100% - 20px);height:calc(100% - 36px);display:block;overflow:hidden!important}
 .corner{position:absolute;font:500 10.5px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);pointer-events:none;z-index:1}
 .corner.tl{top:12px;left:14px}.corner.tr{top:12px;right:14px;text-transform:uppercase}.corner.br{bottom:8px;right:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -72,6 +72,7 @@ ol.steps button.done{color:var(--ink-2);border-color:var(--muted)}
 button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* parts, sections, pull-out, 3D */
 .part{cursor:pointer}
+
 .part:hover .iso-line{stroke:var(--anatomy-hi)}
 .stage[data-focus] .part{opacity:.38;transition:opacity .25s}
 .stage[data-lifted] .part{opacity:.62}
@@ -140,7 +141,7 @@ export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM
     if (!g) groups.push((g = { name: p.group, ids: [] }));
     g.ids.push(id);
   }
-  const dock = groups.map((g) => `<span class="grp">${esc(g.name)}</span>` + g.ids.map((id) => `<button class="chip" type="button" data-pick="${id}" aria-pressed="false">${esc(parts[id].name)}</button>`).join("")).join("");
+  const dock = groups.map((g) => `<span class="grp">${esc(g.name)}</span>` + g.ids.map((id) => `<button class="chip" type="button" data-pick="${id}"${parts[id].fixed ? " data-fixed" : ""} aria-pressed="false">${esc(parts[id].name)}</button>`).join("")).join("");
   const body = `<title>${esc(title)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

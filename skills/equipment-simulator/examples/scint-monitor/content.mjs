@@ -1,5 +1,6 @@
 export const PARTS = {
   window: {
+    fixed: true,
     name: "Entrance window", group: "Probe",
     role: "Lets low-energy photons in and keeps light out.",
     body: "A sheet of aluminium foil only about 0.05 mm thick (14 mg/cm²) across the probe face. It has to be thin, because the photons this probe looks for carry as little as 15–35 keV and would be stopped by anything thicker. It also has to be light-tight: the crystal behind it makes light, so room light leaking in would swamp the signal. It is fragile, so it is never pressed onto surfaces.",
@@ -12,6 +13,7 @@ export const PARTS = {
     facts: [["Size", "32 mm × 2.5 mm"], ["Light", "≈ 38 photons per keV, blue (415 nm)"], ["Flash length", "≈ 0.23 µs"]],
   },
   "optical-window": {
+    fixed: true,
     name: "Optical window", group: "Probe",
     role: "Carries the light from crystal to photomultiplier.",
     body: "A glass disc that closes the crystal can on the light side. It is optically coupled to the crystal and to the photomultiplier face, so the flash passes into the tube instead of bouncing back. The crystal's other faces are lined with a white reflector to send stray light this way.",
@@ -24,6 +26,7 @@ export const PARTS = {
     facts: [["Thickness", "≈ 3.1 mm Pb"]],
   },
   photocathode: {
+    fixed: true,
     name: "Photocathode", group: "Photomultiplier",
     role: "Turns light into electrons.",
     body: "A very thin light-sensitive layer (typically bialkali) on the inside of the photomultiplier's glass face. When a light photon hits it, there is about a one-in-four chance that an electron is knocked out (the photoelectric effect). A flash of about a thousand light photons therefore gives a small group of photoelectrons, far too few to measure without the dynodes that follow.",
@@ -60,48 +63,56 @@ export const PARTS = {
     facts: [["Size", "≈ 50 × 180 mm"], ["Weight", "≈ 0.8 kg"]],
   },
   cable: {
+    fixed: true,
     name: "Probe cable", group: "Meter",
     role: "Brings high voltage to the probe and pulses back.",
     body: "A shielded coaxial cable. The meter's supply pushes about 650 V down it to the divider. The pulses from the anode travel back along the same conductor and are separated from the steady high voltage by a capacitor inside the meter.",
     facts: [["Carries", "HV in, pulses out"]],
   },
   meter: {
+    fixed: true,
     name: "Ratemeter and electronics", group: "Meter",
     role: "Supplies the probe, counts its pulses and works out the rate.",
     body: "Inside the case: a high-voltage supply for the probe, an amplifier that shapes each pulse, and a discriminator that only passes pulses above a set threshold so that electronic noise is ignored. A counter then turns the accepted pulses into a count rate, averaged over a few seconds so that the display is steady enough to read.",
     facts: [["Size", "≈ 250 × 85 × 160 mm"], ["Battery", "Li-ion, > 12 h"]],
   },
   display: {
+    fixed: true,
     name: "Display", group: "Meter",
     role: "Shows the count rate as digits and a bar.",
     body: "A backlit LCD with the count rate in large digits and a bar that grows with the rate, easier to watch while your eyes are on the probe. It can show counts per second (cps), counts per minute, or an estimated dose rate in µSv/h for a calibrated probe. Compare the reading with background: a clear rise means contamination.",
     facts: [["Units", "cps · cpm · µSv/h"]],
   },
   speaker: {
+    fixed: true,
     name: "Speaker", group: "Meter",
     role: "Clicks once for every counted pulse.",
     body: "The click rate lets you survey by ear while watching the probe, not the display. A rising crackle as you pass over a spot tells you where the contamination is before the averaged display has caught up.",
     facts: [["Clicks", "One per counted pulse"]],
   },
   keypad: {
+    fixed: true,
     name: "Keypad", group: "Meter",
     role: "Power, units, alarm and backlight.",
     body: "Keys switch the meter on, change units, set an alarm level and light the display. An alarm set a little above background sounds when the probe passes over contamination.",
     facts: [["Alarm", "User-set level"]],
   },
   spill: {
+    fixed: true,
     name: "Contamination", group: "Work area",
     role: "Radioactive solution spilt on the absorbent tray liner.",
     body: "A few drops of iodine-125 solution. I-125 decays by electron capture and gives off photons of about 27–35 keV. A thin-crystal probe like this one is the right tool for it. You cannot see radioactivity, so the wet patch is all that shows; only the monitor can tell you where it is and how much.",
     facts: [["Nuclide", "I-125 (or Tc-99m)"], ["Photons", "27–35 keV (Tc-99m: 140 keV)"], ["This example", "≈ 30 Bq/cm²"]],
   },
   vial: {
+    fixed: true,
     name: "Tipped vial", group: "Work area",
     role: "Where the spill came from.",
     body: "A stock vial knocked over on the tray. Working over an absorbent-lined tray keeps any spill contained and easy to clean up. Monitoring the tray, gloves and bench before and after work is how spills like this are caught.",
     facts: [["Good practice", "Work over a lined tray"]],
   },
   tray: {
+    fixed: true,
     name: "Spill tray", group: "Work area",
     role: "Contains spills.",
     body: "A shallow tray lined with absorbent paper that has a waterproof backing. A spill soaks into the liner instead of spreading, and the liner can be lifted out and disposed of as radioactive waste.",

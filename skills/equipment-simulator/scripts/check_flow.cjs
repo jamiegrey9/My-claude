@@ -43,7 +43,7 @@ const state = (p) => p.evaluate(() => ({ play: document.querySelector("#play")?.
     const steps = await p.$$("[data-step]");
     if (steps.length > 2) await steps[Math.floor(steps.length / 2)].click({ force: true });
     await p.click("#play", { force: true });
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(2000);
     const shotsOf = []; for (let i = 0; i < 6; i++){ shotsOf.push(await snap(p)); await p.waitForTimeout(250); }
     const changed = new Set(); for (let i = 1; i < shotsOf.length; i++) shotsOf[i].forEach((v, j) => { if (v !== shotsOf[i - 1][j]) changed.add(j); });
     const n = changed.size;
@@ -51,8 +51,8 @@ const state = (p) => p.evaluate(() => ({ play: document.querySelector("#play")?.
     else check("animates after Play with reduced motion on", n >= normalMoves * 0.6 && n > 0, n + " moving elements vs " + normalMoves + " normally");
     if (motion === "reduce") { check("no page errors", !errors.length, errors.join(" | ")); await p.close(); continue; }
 
-    if (!part) part = await p.evaluate(() => document.querySelector("[data-pick]")?.dataset.pick || document.querySelector(".part[data-part]")?.dataset.part);
-    await p.click(`[data-pick="${part}"]`, { force: true }).catch(async () => {
+    if (!part) part = await p.evaluate(() => document.querySelector("button[data-pick]:not([data-fixed])")?.dataset.pick || document.querySelector(".part[data-part]")?.dataset.part);
+    await p.click(`button[data-pick="${part}"]`, { force: true }).catch(async () => {
       const box = await p.evaluate((id) => { const r = document.querySelector(`.part[data-part="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, part);
       await p.mouse.click(box[0], box[1]);
     });
