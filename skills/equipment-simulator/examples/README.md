@@ -16,3 +16,8 @@ the Artifact body (`<name>.html`) and a standalone file.
   sections by material, centre lines, dimensioned target angle, detail view of the anode face,
   title block, numbered balloons that pull parts out). Shows overlays that fade while zoomed
   (`--zk`) and extra click targets that call `sim.select(id)`.
+- `dose-calibrator/`: well-type radionuclide calibrator (pressurised argon ionisation chamber, liner,
+  dipper, readout with nuclide keys); 12 parts, 7 steps from background to reading. Shows ion-pair
+  event chains with slow ion drift, a hidden-then-lowered source (`--vial` channel and
+  `.cam > .part` selector so a pulled part stays visible), a current trace, and a "wrong setting"
+  control that teaches why the calibration factor matters. `facts.md` is its fact sheet.
