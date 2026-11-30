@@ -108,6 +108,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 .hover-tag[data-on]{opacity:1}
 .pop{position:absolute;z-index:5;width:min(300px,86%);max-height:calc(100% - 16px);overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px;box-shadow:0 12px 32px -12px #0006;padding:12px 14px;font-size:13px;line-height:1.5}
 .pop[hidden]{display:none}
+.pop{cursor:grab;touch-action:none}
+.pop[data-dragging]{cursor:grabbing;user-select:none;box-shadow:0 18px 40px -14px #0008}
+.pop p,.pop dl,.pop h3{cursor:inherit}
+.pop .btn,.pop .x{cursor:pointer}
+.pop-grip{position:absolute;top:6px;left:50%;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:var(--rule)}
+.pop:hover .pop-grip{background:var(--muted)}
+@media (max-width:640px){.pop{cursor:auto;touch-action:auto}.pop-grip{display:none}}
 .pop .grp{font:500 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .pop h3{font:600 17px/1.2 var(--font-display);margin:6px 0 2px;padding-right:24px}
 .pop .role{color:var(--accent);font-weight:500;margin:0 0 6px}

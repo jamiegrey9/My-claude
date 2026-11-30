@@ -58,7 +58,7 @@ function card(id){
     ? '<div class="pop-actions"><button class="btn" type="button" data-act="back">Put back</button>' + (lift.view ? '<button class="btn" type="button" data-act="reset">Square up</button>' : '') + '<button class="btn primary" type="button" data-act="watch">See it in action</button></div>'
     : fixed ? '<div class="pop-actions"><button class="btn primary" type="button" data-act="watch">See it in action</button><button class="btn" type="button" data-act="close">Done</button></div>'
     : '<div class="pop-actions"><button class="btn" type="button" data-act="pull">Pull it out</button><button class="btn" type="button" data-act="close">Done</button></div>';
-  pop.innerHTML = '<button class="x" type="button" aria-label="Close">×</button><div class="grp">' + p.group + '</div><h3>' + p.name + '</h3><p class="role">' + p.role + '</p><p>' + p.body + '</p><dl>' + p.facts.map(([a,b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join("") + '</dl>' + status + actions;
+  pop.innerHTML = '<span class="pop-grip" aria-hidden="true" title="Drag to move. Double-click to snap back."></span><button class="x" type="button" aria-label="Close">×</button><div class="grp">' + p.group + '</div><h3>' + p.name + '</h3><p class="role">' + p.role + '</p><p>' + p.body + '</p><dl>' + p.facts.map(([a,b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join("") + '</dl>' + status + actions;
   $(".x", pop).addEventListener("click", () => { select(null); stage.focus(); });
   pop.querySelector('[data-act="back"]')?.addEventListener("click", () => { select(null); stage.focus(); });
   pop.querySelector('[data-act="close"]')?.addEventListener("click", () => { select(null); stage.focus(); });
@@ -197,6 +197,31 @@ function anchorNow(id){
   const { c, off, s } = lift;
   return [c[0] + (a[0] - c[0]) * s + off[0], c[1] + (a[1] - c[1]) * s + off[1]];
 }
+/* part cards can be dragged out of the way; the spot sticks until double-clicked */
+let popPos = null, popDrag = null;
+function setPop(left, top){
+  const sbox = stage.getBoundingClientRect();
+  const l = Math.max(4, Math.min(sbox.width - pop.offsetWidth - 4, left)), t = Math.max(4, Math.min(sbox.height - pop.offsetHeight - 4, top));
+  pop.style.left = l + "px"; pop.style.top = t + "px";
+  return [l, t];
+}
+pop.addEventListener("pointerdown", (e) => {
+  if (innerWidth <= 640 || e.button > 0 || e.target.closest("button, a, input, select")) return;
+  e.preventDefault();
+  popDrag = { x: e.clientX, y: e.clientY, left: pop.offsetLeft, top: pop.offsetTop, id: e.pointerId };
+  pop.setPointerCapture?.(e.pointerId);
+  pop.setAttribute("data-dragging", "");
+});
+pop.addEventListener("pointermove", (e) => {
+  if (!popDrag) return;
+  popPos = setPop(popDrag.left + e.clientX - popDrag.x, popDrag.top + e.clientY - popDrag.y);
+});
+const popEnd = () => { if (popDrag){ popDrag = null; pop.removeAttribute("data-dragging"); } };
+pop.addEventListener("pointerup", popEnd);
+pop.addEventListener("pointercancel", popEnd);
+pop.addEventListener("dblclick", (e) => { if (e.target.closest("button")) return; popPos = null; place(); });
+addEventListener("resize", () => { if (popPos) popPos = setPop(popPos[0], popPos[1]); });
+
 function place(){
   if (!selected || pop.hidden) return;
   const a = anchorNow(selected);
@@ -204,6 +229,7 @@ function place(){
   const [px, py] = scr(a);
   dot.hidden = Boolean(lift && lift.view); dot.style.left = px + "px"; dot.style.top = py + "px";
   if (innerWidth <= 640){ pop.style.left = pop.style.top = ""; return; }
+  if (popPos){ setPop(popPos[0], popPos[1]); return; }
   const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 22;
   let left, top;
   if (lift && lift.id === selected){

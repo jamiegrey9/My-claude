@@ -103,6 +103,13 @@ Rendering (`enter3D`, `buildModel`, `layout3D` in the example):
   the part, keeps it highlighted, calls `setStep(ACTS[id], true)` then `play()`, and keeps the
   card open with "Watching step n: title", plus a "Pull it out" button to lift it again.
 
+## 5b. Moving the card
+
+`setPop`, `popPos` and the pointer handlers on `.pop` in `engine.js`: pointerdown on the card
+(not on a button) captures the pointer, pointermove sets `left/top` clamped to the stage and
+stores it in `popPos`, and `place()` uses `popPos` whenever it is set. Double-click clears it.
+A grip bar (`.pop-grip`) signals that the card can move.
+
 ## 6. Reduced motion, keyboard, touch
 
 - Reduced motion: do not autoplay on load; once the learner presses Play, picks a step, or opens

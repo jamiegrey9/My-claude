@@ -93,7 +93,9 @@ reference or for a build without the engine). Why each choice:
 - **Part dock** under the figure: one chip per part, scrolling sideways if needed. This is the
   keyboard and screen-reader route to every part.
 - **Part cards open over the figure** on the side away from the lifted part, so they never cover
-  the part or its empty slot.
+  the part or its empty slot. Learners can still drag a card anywhere in the figure (grip bar at
+  the top, or anywhere but its buttons); it then stays there for the next cards, and a
+  double-click snaps it back to automatic placement. Cards are never fixed obstacles.
 - Below 900px wide (phones) the layout stacks and may scroll; that is fine. Above it, it must not.
 
 ## Interaction model
@@ -123,6 +125,8 @@ how it works when you need to change it. The rules, and why:
 - **Reduced motion:** do not autoplay on load when the OS asks for reduced motion, but when the
   learner presses Play or picks a step, animate normally. (The first X-ray build froze completely
   under the OS setting, and the user reported "the animations don't move on desktop".)
+- **Cards move.** A card that sits in the way can be dragged aside and stays put until
+  double-clicked (the engine does this; keep it on any custom card).
 - **Hover** shows the part name; the cursor shows grab/grabbing; keyboard: Tab to chips, Enter
   to pull, arrows turn (Shift+arrows move), Esc puts back.
 

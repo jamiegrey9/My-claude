@@ -113,6 +113,11 @@ a few variants and show one.
 discriminator line, a filling dose map. Tabs are fine for a second view (the X-ray page has Image /
 Spectrum). Label only what the learner needs.
 
+**Movable cards.** The part card (`.pop`) can be dragged anywhere inside the stage by its grip
+bar or body (buttons excluded). The dropped position (`popPos`) sticks for later cards and window
+resizes, clamped to the stage; a double-click on the card clears it and returns to automatic
+placement. On phones (≤ 640 px) the card stays in the flow under the figure and is not draggable.
+
 **Fixed parts.** Add `fixed: true` to a part in `PARTS` when lifting and turning it would show
 nothing new (displays, keypads, cables, stands, bench items, thin discs). The engine then
 highlights it in place and opens its card with "See it in action" and "Done", keeps the process
