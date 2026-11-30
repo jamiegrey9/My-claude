@@ -62,9 +62,7 @@ const CSS = `
 .hs-btn[data-press="1"] .iso-edge{stroke:var(--heat)!important}
 .hs-btn[data-press="2"] .iso-top,.hs-btn[data-press="2"] .iso-shade{fill:var(--accent);fill-opacity:.45}
 .hs-btn[data-press="2"] .iso-edge{stroke:var(--accent)!important}
-.hs-detail-bg{fill:var(--anatomy-card)}
-.hs-detail-t{font:500 6.5px var(--font-mono);fill:var(--muted);text-anchor:middle;letter-spacing:.08em}
-.hs-detail{pointer-events:none}
+
 .hs{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
 .hs-lab{font:500 11px/1.2 var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .hs-b{height:28px;border-radius:16px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:500 12.5px/1 var(--font-body);cursor:pointer}

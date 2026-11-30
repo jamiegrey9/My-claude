@@ -401,41 +401,28 @@ function wedge() {
   return out.join("");
 }
 
-// Upright two-stage exposure hand switch in a bench cradle, left of the unit. The button group
-// (.hs-btn) is moved down by the page: half travel at stage 1 (prep), full travel at stage 2.
-export const HS = { x: -140, y: -62, top: 104, cap: 7.2, travel: 3.2 };
-const HSV = G.frameOf([HS.x, HS.y, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0]);
+// Two-stage exposure hand switch, held upright and floating above the bench left of the unit,
+// cabled to the console. The button group (.hs-btn) is moved down by the page: half travel at
+// stage 1 (prep), full travel at stage 2 (expose).
+export const HS = { x: -142, y: -58, base: 62, top: 62 + 50, cap: 4.4, travel: 2.2 };
+const HSV = G.frameOf([HS.x, HS.y, HS.base], [0, 0, 1], [1, 0, 0], [0, 1, 0]);
 function handswitch() {
   const { x, y } = HS;
   const out = [];
-  out.push(`<path class="iso-halo" d="${k.haloOf({ x: x - 18, y: y - 18, w: 36, d: 36, r: 18 }, 0, 4, P)}" style="filter:blur(5px)"/>`);
-  out.push(S(k.cylinder(x, y, 18, 0, 4, P, 44, 0.6), { tone: "lo" }));
-  out.push(S(k.cylinder(x, y, 15, 4, 12, P, 44, 0.5), { tone: "mid", inner: L(k.sideArc(x, y, 15, 10, P, 32), { tone: "faint" }) }));
-  out.push(`<g id="hs-top">`);
-  out.push(S(G.solidOf([[14, 11.5], [17, 12.6, 1], [92, 12.6], [99, 11.2, 1], [HS.top, 9.6]], HSV, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(HSV, 30, 76, 12.6, 30, P, { fade: [0.05, 0.4], seams: true }), { tone: "lo" }) }));
-  out.push(L(G.arcOf(HSV, 84, 12.6, P), { tone: "faint" }));
+  out.push(`<path class="iso-halo" d="${k.haloOf({ x: x - 9, y: y - 9, w: 18, d: 18, r: 9 }, 0, 1, P)}" style="filter:blur(6px);opacity:.5"/>`);
+  const route = G.fillet([[x, y, HS.base + 1], [x, y, HS.base - 14], [x - 2, y + 30, 18], [-148, 6, 5], [-148, 26, 5], [-150, 30, 8]], 10, 8, { P, tube: 1.5 });
+  out.push(tubePieces(route, 1.5, P, { maxLength: 30 }).sort((p1, p2) => depth(p1.mid) - depth(p2.mid)).map((pc) => tubeSvg(pc, { tone: "mid" })).join(""));
+  const top = HS.top - HS.base;
+  out.push(S(G.solidOf([[0, 4.5], [1.6, 7, 1], [top - 6, 7], [top - 2, 6.2, 1], [top, 5.4]], HSV, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(HSV, 10, 34, 7, 22, P, { fade: [0.05, 0.4], seams: true }), { tone: "lo" }) }));
   const V = G.viewOf(P);
   const rim = [];
-  for (let i = 0; i <= 64; i++) { const t = (i / 64) * Math.PI * 2; const p = [x + Math.cos(t) * HS.cap, y + Math.sin(t) * HS.cap, HS.top]; rim.push({ p, d: G.dot3([Math.cos(t), Math.sin(t), 0], V) }); }
+  for (let i = 0; i <= 64; i++) { const t = (i / 64) * Math.PI * 2; rim.push({ p: [x + Math.cos(t) * HS.cap, y + Math.sin(t) * HS.cap, HS.top], d: G.dot3([Math.cos(t), Math.sin(t), 0], V) }); }
   const front = rim.filter((r) => r.d >= -0.02).map((r) => at(r.p)).sort((a2, b2) => a2[0] - b2[0]);
-  const clip = [[front[0][0] - 0.4, front[0][1] - 60], ...front, [front[front.length - 1][0] + 0.4, front[front.length - 1][1] - 60]];
+  const clip = [[front[0][0] - 0.3, front[0][1] - 40], ...front, [front[front.length - 1][0] + 0.3, front[front.length - 1][1] - 40]];
   out.push(`<clipPath id="hs-clip"><path d="${k.pathOf(clip, true)}"/></clipPath>`);
-  out.push(S(G.ringBand(HS.top - 2, HS.top, HS.cap + 0.3, 9.6, HSV, P), { tone: "mid" }));
-  const cap = S(G.solidOf([[HS.top - 8, HS.cap], [HS.top + 6, HS.cap], [HS.top + 8.4, HS.cap - 1.6, 1], [HS.top + 9, 0]], HSV, P), { tone: "hi", lit: true });
-  const marks = L(G.arcOf(HSV, HS.top + 1.6, HS.cap, P) + G.arcOf(HSV, HS.top + 3.2 + 1.6, HS.cap, P), { tone: "lo" });
-  out.push(`<g clip-path="url(#hs-clip)"><g class="hs-btn">${cap}${marks}</g></g></g>`);
-  const c = at([x, y, HS.top + 3]);
-  const R = 31, Z = 3, ic = [c[0] - 14, c[1] - 76];
-  out.push(`<clipPath id="hs-detail-clip"><circle cx="${ic[0].toFixed(1)}" cy="${ic[1].toFixed(1)}" r="${R}"/></clipPath>`);
-  out.push(`<g class="hs-detail" aria-hidden="true"><line class="iso-line" data-tone="lo" x1="${c[0].toFixed(1)}" y1="${(c[1] - 6).toFixed(1)}" x2="${ic[0].toFixed(1)}" y2="${(ic[1] + R).toFixed(1)}" style="stroke-dasharray:2 2"/>`
-    + `<circle cx="${ic[0].toFixed(1)}" cy="${ic[1].toFixed(1)}" r="${R}" class="hs-detail-bg"/>`
-    + `<g clip-path="url(#hs-detail-clip)"><use href="#hs-top" transform="translate(${ic[0].toFixed(1)} ${(ic[1] - 9).toFixed(1)}) scale(${Z}) translate(${(-c[0]).toFixed(1)} ${(-c[1]).toFixed(1)})"/></g>`
-    + `<circle cx="${ic[0].toFixed(1)}" cy="${ic[1].toFixed(1)}" r="${R}" class="iso-line" data-tone="mid"/>`
-    + `<text x="${ic[0].toFixed(1)}" y="${(ic[1] - R - 5).toFixed(1)}" class="hs-detail-t">DETAIL · BUTTON</text></g>`);
-  const coil = k.coil(-44, 22, [-147, 6.5], 3.2, 10, "y", P);
-  out.push(L(k.segment([x - 4, y + 15, 8], [-147, -44, 6.5], P), { tone: "mid" }));
-  out.push(L(coil.back, { tone: "lo" }), L(coil.front, { tone: "mid" }));
-  out.push(L(k.segment([-147, 22, 6.5], [-150, 28, 8], P), { tone: "mid" }));
+  out.push(S(G.ringBand(top - 1.4, top, HS.cap + 0.2, 5.4, HSV, P), { tone: "mid" }));
+  const cap = S(G.solidOf([[top - 6, HS.cap], [top + 4, HS.cap], [top + 5.4, HS.cap - 1, 1], [top + 5.8, 0]], HSV, P), { tone: "hi", lit: true });
+  out.push(`<g clip-path="url(#hs-clip)"><g class="hs-btn">${cap}</g></g>`);
   return out.join("");
 }
 
@@ -544,7 +531,7 @@ export function extras() {
   const wide = [[FX, 0, FZ], [FX + 40, 0, ZA - 42.4], [FX - 40, 0, ZA - 42.4]];
   const beamWide = k.pathOf(wide.map(at), true);
   const anchors = {
-    handswitch: [HS.x, HS.y, HS.top + 9], stand: [0, -105, 200], detector: [FX + 40, 30, DET_Z], phantom: [FX - 10, 0, DET_Z + 14], console: [-115, 40, 22],
+    handswitch: [HS.x, HS.y, HS.top + 6], stand: [0, -105, 200], detector: [FX + 40, 30, DET_Z], phantom: [FX - 10, 0, DET_Z + 14], console: [-115, 40, 22],
     collimator: [COLL.x0, -15, 76], "cathode-cable": [-96, -60, 226], "anode-cable": [96, -60, 226], housing: [-60, 0, ZA + 46],
     window: [FX, 0, ZA - 46], filter: [FX + 14, 0, ZA - 52], stator: [72, 0, ZA + 31], envelope: [-40, 0, ZA + 34],
     rotor: [70, 0, ZA + 12], stem: [37, 0, ZA + 6], anode: [ANODE_S + 4, 0, ZA + 27], cathode: [-6, 0, FZ - 7], filament: [CUP.s1, -3, FZ],
