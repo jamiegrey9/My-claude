@@ -78,7 +78,7 @@ export const STEPS_TEXT = [
   { title: "Choose the nuclide", body: "" },
   { title: "Lower the source", body: "The vial goes into the well on the dipper, which always holds it at the same height. Down in the well the source is almost surrounded by gas, so very few photons miss it." },
   { title: "Photons enter the gas", body: "" },
-  { title: "Ionisation", body: "Each fast electron tears electrons off argon atoms along its path, leaving a trail of free electrons and positive ions. It takes about 26 eV for each pair, so one photon can make thousands. The pressurised argon packs more atoms into the path." },
-  { title: "Collecting the charge", body: "The bias voltage pulls the electrons to the collecting electrode and the much slower positive ions to the walls. Nothing is multiplied: every pair counts once, so the steady current is exactly proportional to the activity." },
+  { title: "Ionisation", body: "Each fast electron tears electrons off argon atoms along its path, leaving a trail of free electrons (blue) and positive ions (orange). It takes about 26 eV for each pair, so one photon can make thousands. The pressurised argon packs more atoms into the path." },
+  { title: "Collecting the charge", body: "The bias voltage sweeps the electrons (blue) to the collecting electrode almost instantly, while the heavy positive ions (orange) crawl to the walls, in reality about a thousand times slower. Nothing is multiplied: every pair counts once, so the current is exactly proportional to the activity." },
   { title: "Reading the activity", body: "" },
 ];

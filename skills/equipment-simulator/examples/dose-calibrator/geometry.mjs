@@ -6,7 +6,7 @@ import { cutLathe, cutFrame } from "../../assets/engine/section.mjs";
 // World units are millimetres. z = 0 is the bench top. Chamber axis at x = y = 0.
 export const WIDTH = 640;
 export const HEIGHT = 470;
-export const PLATE = { x: -190, y: -125, w: 560, d: 240, r: 8 };
+export const PLATE = { x: -190, y: -125, w: 560, d: 250, r: 8 };
 export const BASE = { x: -84, y: -84, w: 168, d: 168, r: 12 };
 export const R = { liner0: 28.6, liner1: 30.2, well0: 30.5, well1: 32.5, col0: 46.4, col1: 47.2, out0: 61, out1: 64, pb0: 64.5, pb1: 72.5, case1: 75 };
 export const Z = { base: 14, vessel0: 14, floor0: 55, floor1: 57, top: 310, cap: 318, lip: 322, gas0: 20, gas1: 306 };
@@ -103,11 +103,25 @@ function insulators() {
   return out.join("");
 }
 
+// Chamber connector on the casing, facing the readout; readout socket on its front panel.
+const CDIR = G.unit3([0.72, 0.69, 0]);
+export const CONN = { o: G.mul3(CDIR, R.case1).map((v, i) => (i === 2 ? 34 : v)), d: CDIR };
+CONN.o[2] = 34;
+export const SOCK = { o: [244, FACE_Y, 13], d: [0, 1, 0] };
 function connector() {
-  const F = G.frameOf([R.case1, 0, 32], [1, 0, 0], [0, 0, 1], [0, 1, 0]);
-  return Sd(G.disc(0, 6, 8, F, P), { tone: "mid" }) + Sd(G.disc(6, 14, 6.5, F, P), { tone: "hi" });
+  const F = G.frameAlong(CONN.o, CONN.d);
+  return Sd(G.disc(0, 5, 8.5, F, P), { tone: "mid" }) + Sd(G.disc(5, 15, 6.5, F, P), { tone: "hi", inner: k.fadedSvg(G.ribsOf(F, 5.4, 14.6, 6.5, 18, P, { fade: [0.05, 0.4] }), { tone: "lo" }) });
 }
-export function cableRoute() { return [[R.case1 + 14, 0, 32], [R.case1 + 34, 0, 32], [110, -40, 22], [READ.x - 16, -50, 26], [READ.x, -50, 26]]; }
+function socketPart() {
+  const F = G.frameAlong(SOCK.o, SOCK.d);
+  return Sd(G.disc(0, 3, 9, F, P), { tone: "mid" }) + Sd(G.disc(3, 13, 6.5, F, P), { tone: "hi", inner: k.fadedSvg(G.ribsOf(F, 3.4, 12.6, 6.5, 18, P, { fade: [0.05, 0.4] }), { tone: "lo" }) });
+}
+export function cableRoute() {
+  const a = G.add3(CONN.o, G.mul3(CONN.d, 15));
+  const b = G.add3(CONN.o, G.mul3(CONN.d, 34));
+  const e = G.add3(SOCK.o, [0, 13, 0]);
+  return [a, b, [b[0] + 6, b[1] + 6, 6], [b[0] + 14, b[1] + 16, 3.2], [150, 96, 3.2], [SOCK.o[0], 80, 3.2], [SOCK.o[0], e[1] + 18, SOCK.o[2]], e];
+}
 function cable() {
   const pts = G.fillet(cableRoute(), 12, 8, { P, tube: 3 });
   return tubePieces(pts, 3, P, { maxLength: 22 }).sort((a, b) => depth(a.mid) - depth(b.mid)).map((p) => tubeSvg(p, { tone: "mid" })).join("");
@@ -120,8 +134,6 @@ function readout() {
   out.push(Sd(k.slabOf(READ, 1.5, READ_Z - 1.5, P, 6, 1.2), { tone: "mid", inner: L(k.sideSeam(READ, 12, P, 6), { tone: "faint" }) }));
   out.push(L(k.planOutline(k.insetPlan(READ, 5), READ_Z, P, 4), { tone: "lo" }));
   out.push(D(k.corners(k.insetPlan(READ, 5), 4).map(([x, y]) => at([x, y, READ_Z])), { size: 0.5 }));
-  const sock = G.frameOf([READ.x, -50, 26], [-1, 0, 0], [0, 0, 1], [0, 1, 0]);
-  out.push(Sd(G.disc(0, 4, 7.5, sock, P), { tone: "mid" }));
   const plateL = { x: READ.x + 16, y: FACE_Y, w: 60, d: 0.8, r: 0.4 };
   out.push(Sd(k.slabOf(plateL, 10, 12, P, 2), { tone: "mid", crease: "none" }));
   const rule = (z, x1) => k.segment([plateL.x + 4, FACE_Y + 0.85, z], [x1, FACE_Y + 0.85, z], P);
@@ -188,7 +200,6 @@ export function build() {
   const body = [
     plate(),
     part("pot", pot()),
-    part("cable", connector() + cable()),
     part("chamber", plinth()),
     part("shield", SH.body),
     part("chamber", VS.body),
@@ -204,6 +215,7 @@ export function build() {
     part("readout", readout()),
     part("display", display()),
     part("keys", keys()),
+    part("cable", connector() + cable() + socketPart()),
     `<g class="fx fx-ions"></g>`,
     part("dipper", dipper(), ` data-move="dipper"`),
     part("vial", vial(), ` data-move="dipper"`),
@@ -222,7 +234,7 @@ export function extras() {
   const vec = (p) => { const q = at(p); return [q[0] - O[0], q[1] - O[1]]; };
   const anchors = {
     chamber: inPlane(-R.out1, 200), well: inPlane(-R.well1, 260), shield: inPlane(R.case1, 250), collector: inPlane(-R.col1, 220), liner: [0, 0, Z.lip], dipper: [16, 0, DIP.rod1 + 4],
-    vial: [0, 0, DIP.cap1], cable: cableRoute()[2], readout: [READ.x + 20, READ.y + 20, READ_Z], display: [(LCD.x0 + LCD.x1) / 2, FACE_Y, LCD.z1], keys: [313, FACE_Y, 68], pot: [POT[0], POT[1], 76],
+    vial: [0, 0, DIP.cap1], cable: cableRoute()[4], readout: [READ.x + 20, READ.y + 20, READ_Z], display: [(LCD.x0 + LCD.x1) / 2, FACE_Y, LCD.z1], keys: [313, FACE_Y, 68], pot: [POT[0], POT[1], 76],
   };
   return {
     O, ex: vec([1, 0, 0]), ey: vec([0, 1, 0]), ez: vec([0, 0, 1]),
@@ -249,7 +261,8 @@ export function models() {
   const rodF = { o: [16, 0, 0], a: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
   M.dipper = [disc(ax, DIP.cradle0, DIP.cradle0 + 3, 15, "mid"), rev(ax, [[DIP.cradle0 + 3, 13.4], [DIP.cradle0 + 3, 15], [DIP.cradle0 + 12, 15], [DIP.cradle0 + 12, 13.4]], "mid"), disc(rodF, DIP.cradle0 + 12, DIP.rod1, 2.4, "glass"), disc(rodF, DIP.rod1, DIP.rod1 + 4, 9, "mid")];
   M.vial = [rev(ax, [[DIP.vial0, 0], [DIP.vial0, 10], [DIP.vial0 + 1.5, 12], [DIP.vial1 - 8, 12], [DIP.vial1 - 4, 7], [DIP.vial1, 7], [DIP.vial1, 0]], "glass"), disc(ax, DIP.vial0 + 1.5, DIP.vial0 + 18, 11, "heat"), disc(ax, DIP.vial1, DIP.cap1, 8.5, "hi")];
-  M.cable = [{ k: "tube", r: 3, t: "lo", pts: G.fillet(cableRoute(), 12, 8, { P, tube: 3 }) }, disc({ o: [R.case1, 0, 32], a: [1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] }, 0, 14, 7, "mid")];
+  const cF = G.frameAlong(CONN.o, CONN.d), sF = G.frameAlong(SOCK.o, SOCK.d);
+  M.cable = [{ k: "tube", r: 3, t: "lo", pts: G.fillet(cableRoute(), 12, 8, { P, tube: 3 }) }, disc(Fr(cF), 0, 5, 8.5, "mid"), disc(Fr(cF), 5, 15, 6.5, "hi"), disc(Fr(sF), 0, 3, 9, "mid"), disc(Fr(sF), 3, 13, 6.5, "hi")];
   M.readout = [plan(READ, 1.5, READ_Z, "mid")];
   M.display = [box(LCD.x0 - 5, FACE_Y, LCD.z0 - 5, LCD.x1 + 5, FACE_Y + 1.6, LCD.z1 + 5, "mid"), box(LCD.x0, FACE_Y + 1.6, LCD.z0, LCD.x1, FACE_Y + 1.8, LCD.z1, "glass")];
   M.keys = [...KEYS.map((key) => box(293, FACE_Y, key.z - 5, 333, FACE_Y + 2.4, key.z + 5, "mid")), box(165, FACE_Y, 20, 191, FACE_Y + 2.4, 29, "hi")];

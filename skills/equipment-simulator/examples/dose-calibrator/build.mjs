@@ -31,6 +31,7 @@ const CSS = `
 .fx-photons .trk{fill:none;stroke:var(--e);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .fx-ions .el{fill:var(--e)}
 .fx-ions .ion{fill:var(--ion)}
+.fx-ions .etrail{stroke:var(--e);stroke-width:1.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .fx-cable circle{fill:var(--e);stroke:var(--surface);stroke-width:.5;vector-effect:non-scaling-stroke}
 .tracefig{width:100%;height:auto;display:block;max-height:120px;background:var(--bg);border-radius:4px}
 .tracefig .base{stroke:var(--rule);stroke-width:1}
@@ -86,6 +87,7 @@ const lines = pool(30, () => ({ el: mk("line", gP, { opacity: 0 }) }));
 const flashes = pool(8, () => ({ el: mk("circle", gP, { class: "flash", opacity: 0 }) }));
 const tracks = pool(10, () => ({ el: mk("path", gP, { class: "trk", opacity: 0 }) }));
 const dots = pool(260, () => ({ el: mk("circle", gI, { opacity: 0 }) }));
+const trails = pool(120, () => ({ el: mk("line", gI, { class: "etrail", opacity: 0 }) }));
 const cdots = pool(40, () => ({ el: mk("circle", gC, { r: 1.5, opacity: 0 }) }));
 const release = (items) => { items.forEach((it) => { it.busy = false; it.el.setAttribute("opacity", 0); }); items.length = 0; };
 const grab = (p, list) => { const it = p.take(); if (it) list.push(it); return it; };
@@ -109,7 +111,7 @@ function spawn(fromSource){
   const pairs = Array.from({ length: 9 }, (_, i) => { const t = (i + .5) / 9; const a = trk[Math.min(6, Math.floor(t * 6))]; return { u: a[0] + rnd(-.6, .6), s: a[1] + rnd(-.6, .6) }; });
   events.push({ t: 0, fromSource, side, origin, hit, end, passes, trk, pairs, items: [], dz: fromSource ? vialDz() : 0 });
 }
-const V_PH = 140, V_E = 14, V_ION = 2.6;
+const V_PH = 140, V_E = 40, V_ION = 1.6;
 let R_E = .55, R_I = .6;
 function draw(e){
   release(e.items);
@@ -127,9 +129,9 @@ function draw(e){
   t -= t1;
   if (t < .3){ const f = grab(flashes, e.items); if (f) setDot(f.el, target, (1.5 + t * 14).toFixed(2), "flash", (1 - t / .3).toFixed(2)); }
   if (t < .5){ const tr = grab(tracks, e.items); if (tr){ const n = Math.max(2, Math.ceil(Math.min(1, t / .25) * 7)); tr.el.setAttribute("d", "M" + e.trk.slice(0, n).map(([u, s]) => proj(inPlane(u, s)).map((v) => v.toFixed(2)).join(" ")).join("L")); tr.el.setAttribute("opacity", (t < .3 ? .9 : (.5 - t) * 4.5).toFixed(2)); } }
-  const tp = t - .25;
+  const tp = t - .35;
   if (tp < 0){
-    e.pairs.slice(0, Math.ceil((t / .25) * e.pairs.length)).forEach((p) => { const a = inPlane(p.u, p.s); const de = grab(dots, e.items); if (de) setDot(de.el, a, R_E, "el", .95); const di = grab(dots, e.items); if (di) setDot(di.el, inPlane(p.u + .5, p.s + .3), R_I, "ion", .95); });
+    e.pairs.slice(0, Math.ceil(Math.min(1, t / .25) * e.pairs.length)).forEach((p) => { const a = inPlane(p.u, p.s); const de = grab(dots, e.items); if (de) setDot(de.el, a, R_E, "el", .95); const di = grab(dots, e.items); if (di) setDot(di.el, inPlane(p.u + .5, p.s + .3), R_I, "ion", .95); });
     return true;
   }
   let alive = false;
@@ -138,7 +140,7 @@ function draw(e){
     const r = Math.abs(p.u);
     const eu = p.u + Math.sign(col - p.u) * Math.min(Math.abs(col - p.u), V_E * tp);
     const eDone = Math.abs(col - p.u) <= V_E * tp;
-    if (!eDone){ alive = true; const de = grab(dots, e.items); if (de) setDot(de.el, inPlane(eu, p.s), R_E, "el", .95); }
+    if (!eDone){ alive = true; const de = grab(dots, e.items); if (de) setDot(de.el, inPlane(eu, p.s), R_E, "el", .95); const tl = grab(trails, e.items); if (tl) setLine(tl.el, inPlane(eu - Math.sign(col - p.u) * Math.min(3, V_E * tp), p.s), inPlane(eu, p.s), .7); }
     else if (!p.counted){ p.counted = true; e.counted = (e.counted || 0) + 1; }
     const wall = e.side * (r < R.col0 ? R.well1 + .3 : R.out0 - .3);
     const iu = p.u + Math.sign(wall - p.u) * Math.min(Math.abs(wall - p.u), V_ION * tp);
