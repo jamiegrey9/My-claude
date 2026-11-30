@@ -401,6 +401,33 @@ function wedge() {
   return out.join("");
 }
 
+const HSF = G.frameOf([-52, 58, 7.5], [1, 0, 0], [0, 0, 1], [0, 1, 0]);
+function handswitch() {
+  const out = [];
+  const coil = k.coil(-80, -55, [50, 6.5], 3.2, 8, "x", P);
+  out.push(L(coil.back, { tone: "lo" }));
+  out.push(L(k.segment([-55, 50, 6.5], [-52, 56, 7.5], P), { tone: "mid" }));
+  out.push(L(coil.front, { tone: "mid" }));
+  out.push(`<path class="iso-halo" d="${k.haloOf({ x: -54, y: 51, w: 56, d: 14, r: 7 }, 0, 2, P)}" style="filter:blur(4px)"/>`);
+  out.push(S(G.solidOf([[0, 5], [2.5, 7.2, 1], [40, 7.2], [46, 6.4, 1], [50, 5]], HSF, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(HSF, 8, 30, 7.2, 24, P, { fade: [0.05, 0.4] }), { tone: "lo" }) }));
+  out.push(`<g class="hs-btn">${S(G.disc(50, 52, 4.6, HSF, P), { tone: "mid" })}${S(G.disc(52, 54.5, 3.4, HSF, P), { tone: "hi", lit: true })}</g>`);
+  return out.join("");
+}
+
+const CAB_ROUTES = [
+  [[-96, -22, 216], [-96, -22, 226], [-96, -100, 226], [-12, -100, 226]],
+  [[96, -22, 216], [96, -22, 226], [96, -100, 226], [12, -100, 226]],
+];
+function circuits() {
+  const line = (pts) => k.pathOf(pts.map(at));
+  const cab = (i) => G.fillet(CAB_ROUTES[i], 9, 8, { P, tube: 3.2 }).slice().reverse();
+  const armA = [-58, 0, ZA], armB = [CUP.s0 - 4, 0, FZ];
+  const fil = [...cab(0), [-96, -22, ZA + 4], [-102, -6, ZA], [-60, 0, ZA], armA, armB, [CUP.s1 - 1.6, 0, FZ]];
+  const hvA = [...cab(0), [-96, -22, ZA + 4], [-102, -6, ZA], [-60, 0, ZA], armA, armB, [CUP.s1, 0, FZ]];
+  const hvB = [[ANODE_S, 0, ZA], [44, 0, ZA], [106, 0, ZA], [96, -22, ZA + 4], ...cab(1).slice().reverse()];
+  return `<g class="fx circ"><path class="circ-fil" d="${line(fil)}"/><path class="circ-fil circ-fil2" d="${line(fil)}" transform="translate(1.6 1.4)"/><path class="circ-hv" d="${line(hvA)}" transform="translate(-1.6 -1.2)"/><path class="circ-hv" d="${line(hvB)}"/></g>`;
+}
+
 function console_() {
   const out = [];
   const plan = { x: -150, y: 18, w: 70, d: 46, r: 3 };
@@ -438,6 +465,7 @@ export function build() {
     part("phantom", wedge()),
     `<g class="beam-out"></g>`,
     part("console", console_()),
+    part("handswitch", handswitch()),
     part("collimator", collimatorBack()),
     `<g class="beam-coll"></g>`,
     part("collimator", shutters(1) + mirror() + lamp()),
@@ -460,6 +488,7 @@ export function build() {
     `<g class="electrons"></g>`,
     part("cathode", cathode()),
     part("filament", filaments()),
+    circuits(),
     `<g class="cloud"></g>`,
   ];
   return k.figureSvg({
@@ -490,7 +519,7 @@ export function extras() {
   const wide = [[FX, 0, FZ], [FX + 40, 0, ZA - 42.4], [FX - 40, 0, ZA - 42.4]];
   const beamWide = k.pathOf(wide.map(at), true);
   const anchors = {
-    stand: [0, -105, 200], detector: [FX + 40, 30, DET_Z], phantom: [FX - 10, 0, DET_Z + 14], console: [-115, 40, 22],
+    handswitch: [-30, 58, 15], stand: [0, -105, 200], detector: [FX + 40, 30, DET_Z], phantom: [FX - 10, 0, DET_Z + 14], console: [-115, 40, 22],
     collimator: [COLL.x0, -15, 76], "cathode-cable": [-96, -60, 226], "anode-cable": [96, -60, 226], housing: [-60, 0, ZA + 46],
     window: [FX, 0, ZA - 46], filter: [FX + 14, 0, ZA - 52], stator: [72, 0, ZA + 31], envelope: [-40, 0, ZA + 34],
     rotor: [70, 0, ZA + 12], stem: [37, 0, ZA + 6], anode: [ANODE_S + 4, 0, ZA + 27], cathode: [-6, 0, FZ - 7], filament: [CUP.s1, -3, FZ],

@@ -117,8 +117,16 @@ export const PARTS = {
     name: "Generator console",
     group: "Supply",
     role: "Where the radiographer sets the technique.",
-    body: "kVp sets beam energy and penetration. mA sets the tube current, which is the number of electrons per second. Time sets how long they flow. mA × s gives mAs, the total charge, which sets the number of photons. The exposure switch has two stages: 'prep' boosts the filament and spins the anode, then 'expose' applies the high voltage.",
+    body: "kVp sets beam energy and penetration; it is applied through the high-voltage circuit. mA sets the tube current, the number of electrons per second; it is controlled through the filament circuit, by how hot the filament runs. Time sets how long the high voltage stays on, and mA × s (mAs) sets the number of photons. The hand switch closes the two circuits in turn: prep, then expose.",
     facts: [["Controls", "kVp · mA · ms"], ["Switch", "Prep, then expose"]],
+  },
+  handswitch: {
+    fixed: true,
+    name: "Exposure hand switch",
+    group: "Supply",
+    role: "A two-stage button that works two separate circuits.",
+    body: "The tube is run by two separate electrical circuits, and the hand switch closes them one at a time. Pressing to the first stage (prep) closes the filament circuit, a low-voltage, high-current supply that heats the filament and so sets the tube current (mA); prep also starts the rotor. Only when the filament is hot and the anode is up to speed does the second stage work: pressing fully closes the high-voltage circuit and puts the kVp across the tube. Letting go at any point stops the exposure.",
+    facts: [["Stage 1 · prep", "Filament circuit (mA) + rotor"], ["Stage 2 · expose", "High-voltage circuit (kV)"], ["Filament supply", "≈ 10 V, a few amps"]],
   },
   stand: {
     fixed: true,
@@ -138,18 +146,18 @@ export const STEPS_TEXT = [
   },
   {
     key: "heat",
-    title: "Prep: filament heats",
-    body: "Pressing 'prep' boosts the filament current. At around 2,200 °C electrons boil off the tungsten (thermionic emission) and hang round the filament as a space-charge cloud. The focusing cup's negative charge keeps them packed in.",
+    title: "Prep: the filament circuit",
+    body: "The first stage of the hand switch (prep) closes the filament circuit, a separate low-voltage supply of about 10 V and a few amps. It heats the filament to around 2,200 °C, and electrons boil off into a cloud round it. How hot it runs sets how many electrons are ready: this circuit controls the mA.",
   },
   {
     key: "spin",
     title: "Prep: anode spins up",
-    body: "At the same time the stator's rotating magnetic field drags the copper rotor round through the glass, taking the anode up to full speed in about a second. The spokes here are slowed down so you can follow them.",
+    body: "Prep also starts the stator. Its rotating magnetic field drags the copper rotor round through the glass, taking the anode up to full speed in about a second. Until the anode is at speed and the filament is hot, the second stage of the switch will not fire. The spin shown is slowed down.",
   },
   {
     key: "accelerate",
-    title: "Expose: electrons accelerate",
-    body: "The generator puts the full kVp across the tube: cathode at −kVp ÷ 2 and anode at +kVp ÷ 2. The electrons leap the gap. The tube current (mA) is the number of electrons crossing each second.",
+    title: "Expose: the high-voltage circuit",
+    body: "Pressing fully (expose) closes the second, separate circuit and puts the kVp across the tube: cathode at −kVp ÷ 2, anode at +kVp ÷ 2. The electrons leap the gap, and their flow through the vacuum completes this circuit. That flow is the tube current (mA).",
   },
   {
     key: "target",

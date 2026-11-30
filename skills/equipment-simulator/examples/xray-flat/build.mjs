@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { models, ZA, FX, FZ, COLL, APERTURE, DET_Z, FIELD, WEDGE, STEPS as WEDGE_STEPS, CUP, ANODE_S } from "../xray-tube/geometry.mjs";
-import { PARTS, STEPS_TEXT } from "../xray-tube/content.mjs";
+import { PARTS as ALL_PARTS, STEPS_TEXT } from "../xray-tube/content.mjs";
+const PARTS = Object.fromEntries(Object.entries(ALL_PARTS).filter(([id]) => id !== "handswitch"));
 import { build, W, H, K, OX, OY, SPOT, FIL, INSET, ANODE_C } from "./scene.mjs";
 import { pageHtml, standalone } from "../../assets/engine/page.mjs";
 

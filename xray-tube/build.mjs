@@ -6,7 +6,7 @@ import { PARTS, STEPS_TEXT } from "./content.mjs";
 import { pageHtml, standalone } from "../skills/equipment-simulator/assets/engine/page.mjs";
 
 const X = extras();
-const ACTS = { filament: 1, cathode: 1, rotor: 2, stator: 2, stem: 2, anode: 4, envelope: 3, "cathode-cable": 3, "anode-cable": 3, console: 3, window: 5, filter: 5, housing: 5, collimator: 5, phantom: 6, detector: 6, stand: 0 };
+const ACTS = { handswitch: 1, filament: 1, cathode: 1, rotor: 2, stator: 2, stem: 2, anode: 4, envelope: 3, "cathode-cable": 3, "anode-cable": 3, console: 3, window: 5, filter: 5, housing: 5, collimator: 5, phantom: 6, detector: 6, stand: 0 };
 
 const defs = `<defs><radialGradient id="g-heat"><stop offset="0" stop-color="#fff3d6"/><stop offset=".25" stop-color="#ffb25e"/><stop offset=".6" stop-color="#ff7a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs>`;
 const fx = (n) => n.toFixed(1);
@@ -52,17 +52,70 @@ const CSS = `
 .spec .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
 .spec .mean{stroke:var(--ink);stroke-width:1}
 .spec .lab{fill:var(--ink-2)}
+.circ path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:1.8;stroke-dasharray:3 4}
+.circ-fil{stroke:var(--heat);opacity:calc((var(--fil,0) - .15) * 1.1);animation:circflow .9s linear infinite}
+.circ-hv{stroke:var(--accent);opacity:calc(var(--hv,0) * .95);animation:circflow .45s linear infinite}
+@keyframes circflow{to{stroke-dashoffset:-14}}
+.stage[data-lifted] .circ path{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.circ path{animation:none}}
+.hs{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
+.hs-lab{font:500 11px/1.2 var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.hs-b{height:28px;border-radius:16px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:500 12.5px/1 var(--font-body);cursor:pointer}
+.hs-b b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-right:5px;font:600 10.5px/1 var(--font-mono);background:var(--rule);color:var(--ink)}
+.hs-b[data-hs="prep"][aria-pressed="true"]{border-color:var(--heat);background:var(--heat-soft)}
+.hs-b[data-hs="prep"][aria-pressed="true"] b{background:var(--heat);color:#fff}
+.hs-b[data-hs="expose"][aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.hs-b[data-hs="expose"][aria-pressed="true"] b{background:var(--accent);color:var(--on-accent)}
+.hs-state{grid-column:1/-1;font:500 11px/1.25 var(--font-mono);color:var(--ink-2);min-height:1.25em}
+.schem{width:100%;height:auto;display:block;max-height:126px;color:var(--ink-2)}
+@media (max-height:740px){.schem{max-height:104px}.hs-lab{display:none}.hs{grid-template-columns:1fr 1fr}}
+.result{overflow:hidden}
+@media (max-height:800px){.result .caption-quiet{display:none}}
+.schem .box{fill:var(--bg);stroke:var(--ink-2);stroke-width:1}
+.schem .box.hv{stroke:var(--accent)}.schem .box.fl{stroke:var(--heat)}
+.schem .bt{font:600 9.5px var(--font-mono);fill:var(--ink);text-anchor:middle}
+.schem .bs{font:500 9px var(--font-mono);fill:var(--muted);text-anchor:middle}
+.schem .lab-s{font:500 9px var(--font-mono);fill:var(--ink-2);text-anchor:middle}
+.schem .w{fill:none;stroke:var(--ink-2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.schem .hvw{stroke:var(--accent)}.schem .flw{stroke:var(--heat)}.schem .flw[marker-end]{stroke-width:1;color:var(--heat)}
+.schem .res{fill:none;stroke:var(--heat);stroke-width:1.4;stroke-linejoin:round}
+.schem .node,.schem .pivot{fill:var(--ink-2)}
+.schem .blade{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.schem .tube{fill:none;stroke:var(--ink-2);stroke-width:1.2}
+.schem .fil-s{fill:none;stroke:var(--heat);stroke-width:1.4}
+.schem .anode-s{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.schem .sdots circle{stroke:none}
 `;
 
 const controls = `
 <div class="ctl"><label for="kv">kVp</label><input id="kv" type="range" min="40" max="150" step="1" value="80"><output data-out="kv">80 kV</output></div>
 <div class="ctl"><label for="ma">mA</label><input id="ma" type="range" min="50" max="800" step="10" value="320"><output data-out="ma">320 mA</output></div>
-<div class="ctl"><span class="lab">Focus</span><div class="seg" role="group" aria-label="Focal spot"><button type="button" data-focus="small" aria-pressed="false">Small spot</button><button type="button" data-focus="large" aria-pressed="true">Large spot</button></div></div>
 <p class="note" data-note></p>`;
 
 const result = `
-<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="img" aria-selected="true">Image</button><button type="button" role="tab" data-tab="spec" aria-selected="false">Spectrum</button></div>
-<div class="view" data-view="img"><div class="wedge-img">${Array.from({ length: 6 }, () => "<div></div>").join("")}</div><div class="wedge-lab">${["Open", "2 mm", "4 mm", "6 mm", "8 mm", "10 mm"].map((t) => `<span>${t}</span>`).join("")}</div><p class="caption-quiet" data-img-note></p></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="circ" aria-selected="true">Circuits</button><button type="button" role="tab" data-tab="img" aria-selected="false">Image</button><button type="button" role="tab" data-tab="spec" aria-selected="false">Spectrum</button></div>
+<div class="view" data-view="circ"><svg class="schem" viewBox="0 0 320 168" role="img" aria-label="Circuit diagram: the filament circuit (closed by stage 1, prep) and the high-voltage circuit (closed by stage 2, expose) both connect to the X-ray tube">
+<rect class="box hv" x="12" y="10" width="64" height="32" rx="4"/><text x="44" y="23" class="bt">HV supply</text><text x="44" y="35" class="bs">kVp</text>
+<rect class="box fl" x="12" y="124" width="64" height="32" rx="4"/><text x="44" y="137" class="bt">Filament</text><text x="44" y="149" class="bs">≈ 10 V</text>
+<path class="w hvw" d="M76 26H96M118 26H292V88H246"/>
+<path class="w hvw" d="M60 42V70"/>
+<path class="w shared" d="M60 70H186V76"/>
+<path class="w flw" d="M30 124V70H60"/>
+<path class="w flw" d="M76 140H96M118 140H128M172 140H186V102"/>
+<path class="res" d="M128 140l4 -6l6 12l6 -12l6 12l6 -12l6 12l6 -12l4 6"/><path class="w flw" d="M138 154L164 126" marker-end="url(#arrowS)"/>
+<text x="150" y="162" class="lab-s">mA</text>
+<circle class="node" cx="60" cy="70" r="2.4"/>
+<circle class="pivot" cx="96" cy="26" r="2"/><circle class="pivot" cx="118" cy="26" r="2"/><line class="blade" data-sw="hv" x1="96" y1="26" x2="114" y2="14"/>
+<circle class="pivot" cx="96" cy="140" r="2"/><circle class="pivot" cx="118" cy="140" r="2"/><line class="blade" data-sw="fil" x1="96" y1="140" x2="114" y2="128"/>
+<text x="107" y="10" class="lab-s sw-hv">S2 · expose</text><text x="107" y="124" class="lab-s sw-fl">S1 · prep</text>
+<circle class="tube" cx="212" cy="88" r="34"/>
+<path class="fil-s" d="M186 76l5 3l-5 3l5 3l-5 3l5 3l-5 3l5 3l-5 3"/>
+<path class="anode-s" d="M234 72L240 104"/><path class="w hvw" d="M240 88H246"/>
+<g class="sdots"></g>
+<text x="212" y="140" class="lab-s">tube</text>
+<defs><marker id="arrowS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9Z" fill="currentColor"/></marker></defs>
+</svg><p class="caption-quiet">Two separate circuits feed the tube. Stage 1 of the hand switch closes the filament circuit (mA); stage 2 closes the high-voltage circuit (kV).</p></div>
+<div class="view" data-view="img" hidden><div class="wedge-img">${Array.from({ length: 6 }, () => "<div></div>").join("")}</div><div class="wedge-lab">${["Open", "2 mm", "4 mm", "6 mm", "8 mm", "10 mm"].map((t) => `<span>${t}</span>`).join("")}</div><p class="caption-quiet" data-img-note></p></div>
 <div class="view" data-view="spec" hidden><svg class="spec" viewBox="0 0 330 170" role="img" aria-label="X-ray energy spectrum"></svg><p class="caption-quiet">Photon energies in the beam after filtering. The highest energy equals the kVp.</p></div>`;
 
 const SCRIPT = `
@@ -155,7 +208,6 @@ $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { $$("[data-ta
 const pct = (n) => n < 1 ? n.toFixed(1) : Math.round(n);
 function caption(i){
   const base = STEPS[i].body;
-  if (i === 1) return base + (tech.focus === "small" ? " The short filament is lit for the small focal spot." : " The long filament is lit for the large focal spot.");
   if (i === 3) return base + " At " + tech.kv + " kVp they arrive at about " + Math.round(M.beta * 100) + " % of the speed of light.";
   if (i === 4) return "The electrons slam into the tungsten focal track. Almost all of their energy becomes heat, which is why the track glows; at " + tech.kv + " kVp only about " + pct(M.eff * 100) + " % becomes X-rays. " + (tech.kv > 69.5 ? "Above tungsten's 69.5 keV K-edge, sharp characteristic lines join the bremsstrahlung." : "Below tungsten's 69.5 keV K-edge the beam is bremsstrahlung only.");
   return base;
@@ -179,10 +231,63 @@ function readTech(){
 $$("[data-focus]").forEach((b) => b.addEventListener("click", () => { tech.focus = b.dataset.focus; $$("[data-focus]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); readTech(); }));
 readTech();
 
+/* hand switch: stage 1 = prep (filament circuit + rotor), stage 2 = expose (high-voltage circuit) */
+const hsBox = document.createElement("div");
+hsBox.className = "hs"; hsBox.setAttribute("role", "group"); hsBox.setAttribute("aria-label", "Exposure hand switch");
+hsBox.innerHTML = '<span class="hs-lab">Hand<br>switch</span><button type="button" class="hs-b" data-hs="prep" aria-pressed="false"><b>1</b>Prep</button><button type="button" class="hs-b" data-hs="expose" aria-pressed="false"><b>2</b>Expose</button><span class="hs-state" data-hs-state>Standby: both circuits open</span>';
+$(".transport").after(hsBox);
+let hsTimers = [];
+const hsClear = () => { hsTimers.forEach(clearTimeout); hsTimers = []; };
+$('[data-hs="prep"]').addEventListener("click", () => { hsClear(); sim.setStep(1, true); hsTimers.push(setTimeout(() => sim.setStep(2, true), 2600)); });
+let pendingExpose = false;
+$('[data-hs="expose"]').addEventListener("click", () => {
+  hsClear();
+  if (sim.step >= 2 && sim.cur.spin > .9){ sim.setStep(3, true); sim.play(); return; }
+  pendingExpose = true;
+  if (sim.step < 1) sim.setStep(1, true);
+  if (sim.step < 2) hsTimers.push(setTimeout(() => sim.setStep(2, true), 2000));
+  sim.kick();
+});
+$('[data-hs="prep"]').addEventListener("click", () => { pendingExpose = false; }, true);
+["#back", "#next", "#play"].forEach((sel) => $(sel).addEventListener("click", () => { pendingExpose = false; hsClear(); }, true));
+$$("[data-step]").forEach((b) => b.addEventListener("click", () => { pendingExpose = false; hsClear(); }, true));
+const hsState = $("[data-hs-state]");
+function drawHandSwitch(api){
+  const st = api.step, cur = api.cur;
+  if (pendingExpose && st === 2 && cur.spin > .9){ pendingExpose = false; sim.setStep(3, true); sim.play(); }
+  const text = st === 0 ? "Standby: both circuits open" : st < 3 ? (pendingExpose ? "Expose pressed: waiting for the anode to reach speed" : cur.spin > .9 ? "Stage 1 held: ready to expose" : "Stage 1 (prep): filament circuit closed") : "Stage 2 (expose): high-voltage circuit closed";
+  if (hsState.textContent !== text) hsState.textContent = text;
+  $('[data-hs="prep"]').setAttribute("aria-pressed", String(st >= 1));
+  $('[data-hs="expose"]').setAttribute("aria-pressed", String(st >= 3));
+}
+
+/* schematic: two loops, each with its own switch and current */
+const SW = { fil: { el: $('.blade[data-sw="fil"]'), y: 140 }, hv: { el: $('.blade[data-sw="hv"]'), y: 26 } };
+const LOOP = {
+  fil: [[76,140],[96,140],[118,140],[186,140],[186,102],[186,76],[186,70],[60,70],[30,70],[30,124],[30,140],[76,140]],
+  hv: [[76,26],[96,26],[118,26],[292,26],[292,88],[246,88],[240,88]],
+  hvRet: [[186,76],[186,70],[60,70],[60,42]],
+};
+const pathLen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+const pointAt = (pts, d) => { for (let i = 1; i < pts.length; i++){ const L = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); if (d <= L){ const t = d / L; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0]) * t, pts[i-1][1] + (pts[i][1] - pts[i-1][1]) * t]; } d -= L; } return pts[pts.length - 1]; };
+const sdG = $(".sdots");
+const sdots = { fil: Array.from({ length: 10 }, (_, i) => ({ el: mk("circle", sdG, { r: 2.1, fill: "var(--heat)" }), u: i / 10 })), hv: Array.from({ length: 8 }, (_, i) => ({ el: mk("circle", sdG, { r: 2.1, fill: "var(--accent)" }), u: i / 8 })), hvRet: Array.from({ length: 4 }, (_, i) => ({ el: mk("circle", sdG, { r: 2.1, fill: "var(--accent)" }), u: i / 4 })), e: Array.from({ length: 4 }, (_, i) => ({ el: mk("circle", sdG, { r: 1.8, fill: "var(--e)" }), u: i / 4 })) };
+function drawSchematic(dt, api){
+  const filOn = api.cur.fil > .5, hvOn = api.step >= 3;
+  for (const [k2, on] of [["fil", filOn], ["hv", hvOn]]){ const s2 = SW[k2]; s2.el.setAttribute("x2", on ? 118 : 114); s2.el.setAttribute("y2", on ? s2.y : s2.y - 12); }
+  const move = (list, pts, on, speed) => { const L = pathLen(pts); list.forEach((d) => { if (on) d.u = (d.u + dt * speed / L) % 1; const p = pointAt(pts, d.u * L); d.el.setAttribute("cx", p[0].toFixed(1)); d.el.setAttribute("cy", p[1].toFixed(1)); d.el.setAttribute("opacity", on ? .95 : 0); }); };
+  move(sdots.fil, LOOP.fil, filOn, 60);
+  move(sdots.hv, LOOP.hv, hvOn, 70);
+  move(sdots.hvRet, LOOP.hvRet.slice().reverse(), hvOn, 70);
+  move(sdots.e, [[192,88],[234,88]], hvOn, 90);
+}
+
 /* frame effects */
 let rot = 0, photonClock = 0;
 function onFrame(dt, calm, api){
   const cur = api.cur;
+  drawHandSwitch(api);
+  drawSchematic(calm ? 0 : dt, api);
   api.stage.toggleAttribute("data-spin", cur.spin > .05);
   api.stage.toggleAttribute("data-hv", api.step >= 3);
   rot += dt * cur.spin * (calm ? 0 : 2.4);
@@ -225,7 +330,7 @@ const sim = window.sim = SimEngine({
   onStep: (i) => renderImage(i === 6),
   onFrame,
   readout: (api) => STEPS[api.step].title.toLowerCase() + " · " + tech.kv + " kVp",
-  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01,
+  busy: (api) => api.cur.spin > .01 || api.cur.emit > .01 || api.cur.fil > .5 || pendingExpose,
 });
 `;
 
