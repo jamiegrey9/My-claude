@@ -247,6 +247,10 @@ textarea{width:100%;font:inherit;font-weight:700;font-size:14px;color:var(--text
 .sgroup::after{content:"";flex:1;height:2px;background:var(--line);opacity:.25;border-radius:1px}
 .srow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--paper);border:3px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line);padding:5px 8px 5px 5px;min-height:56px}
 .srow.done{box-shadow:none;background:var(--paper-2)}
+.srow.chk-row{border-style:dashed;box-shadow:none;min-height:50px}
+.srow.chk-row .sn{font-size:15px}
+.chip.check{background:var(--mustard);color:#2b1d30}
+.chip.pantry{background:var(--mint);color:#fff}
 .srow.done .sn,.srow.done .ss{opacity:.55}
 .srow.done .sn{text-decoration:line-through}
 .chk{width:34px;height:34px;border-radius:10px;border:3px solid var(--line);background:var(--paper-2);display:grid;place-items:center;padding:0;color:transparent}
@@ -1229,11 +1233,12 @@ function computeShop(wk) {
   const homeIds = new Set(manualRows.filter(r => r.home).map(r => slug(r.name)));
   return {buy, check: check.filter(r => !homeIds.has(r.id)), pantry, have, missing, sh, p};
 }
+const kindRank = r => r.kind === 'check' ? 1 : r.kind === 'pantry' ? 2 : 0;
 const byAisle = list => {
   const order = Object.keys(AISLE_ORDER), groups = {};
   list.forEach(r => (groups[r.aisle] = groups[r.aisle] || []).push(r));
   return Object.keys(groups).sort((a, b) => (order.indexOf(a) + 100 * (order.indexOf(a) < 0)) - (order.indexOf(b) + 100 * (order.indexOf(b) < 0)) || a.localeCompare(b))
-    .map(a => [a, groups[a].sort((x, y) => x.name.localeCompare(y.name))]);
+    .map(a => [a, groups[a].sort((x, y) => kindRank(x) - kindRank(y) || x.name.localeCompare(y.name))]);
 };
 const AISLE_ORDER = {'Added by you': 0, 'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Household': 8, 'Other': 9};
 const HOME_GROUPS = [
@@ -1259,41 +1264,38 @@ function renderShop() {
   const keepTop = box.scrollTop, addEl = $('#shopAdd'), addVal = addEl ? addEl.value : '', addFocus = addEl && document.activeElement === addEl;
   const openStates = {}; box.querySelectorAll('details.sd').forEach(d => { openStates[d.id] = d.open; });
   const left = buy.filter(r => !checked[r.id]).length;
+  const all = [...buy.map(r => ({...r, kind: 'buy'})), ...check.map(r => ({...r, kind: 'check'})), ...have.map(r => ({...r, kind: 'check', legacyHave: true})), ...pantry.map(r => ({...r, kind: 'pantry'}))];
+  const toCheck = all.filter(r => r.kind !== 'buy' && !checked[r.id] && !r.legacyHave).length;
+  const onlyBuy = (S.shopView || ls.get('orderup-shopview', 'all')) === 'buy';
   let html = '';
   {
     if (!hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing planned for this week yet. Plan it on the Plan tab and the meals' ingredients appear here. You can still add household items and anything else now.</p></div>`;
-    html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy<br><span class="count">${p && p.locked ? 'Week locked in' : hasPlan ? "Week isn't locked yet, so this may change" : 'Nothing planned yet'}</span></span>
+    html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy${toCheck ? ` · <b>${toCheck}</b> to check at home` : ''}<br><span class="count">${p && p.locked ? 'Week locked in' : hasPlan ? "Week isn't locked yet, so this may change" : 'Nothing planned yet'}</span></span>
       <span style="margin-left:auto" class="row"><button class="btn sm" id="copyList">${ICON.copy} Copy</button><button class="btn sm" id="manageIng">Ingredients</button></span></div></div>`;
     html += `<div class="addrow"><input type="text" id="shopAdd" placeholder="Add something to the list" maxlength="60" aria-label="Add an item to the list"><button class="btn" id="shopAddBtn" style="flex:none">${ICON.plus} Add</button></div>`;
     const needy = (p ? p.days : []).map((e, k) => needsSides(e) ? DAYS[k] : null).filter(Boolean);
     if (needy.length) html += `<div class="card" style="border-color:var(--tomato)"><b>${needy.length} night${needy.length === 1 ? '' : 's'} still need${needy.length === 1 ? 's' : ''} sides (${needy.join(', ')})</b><p class="help" style="margin:4px 0 0">Tap "Pick sides" on those tickets in the Plan tab so the carbs and veg are on this list.</p></div>`;
     const row = r => {
-      const done = !!checked[r.id], note = notes[r.id], sub = usedBy(r);
-      return `<div class="srow ${done ? 'done' : ''}"><button class="chk" data-chk="${esc(r.id)}" aria-pressed="${done}" aria-label="${done ? 'Untick' : 'Tick'} ${esc(r.name)}">${ICON.tick}</button>
-        <div style="min-width:0"><div class="sn">${esc(r.name)}${r.meals.length > 1 ? `<span class="x2">×${r.meals.length}</span>` : ''}${r.low ? '<span class="chip">Running low</span>' : r.need ? '<span class="chip">Needed</span>' : ''}</div>
+      const isCheck = r.kind === 'check' || r.kind === 'pantry';
+      const done = !!checked[r.id] || !!r.legacyHave, note = notes[r.id], used = usedBy(r), sub = isCheck ? `Tick if you have it${used ? ' · ' + used : ''}` : used;
+      return `<div class="srow ${done ? 'done' : ''} ${isCheck ? 'chk-row' : ''}"><button class="chk" data-chk="${esc(r.id)}" aria-pressed="${done}" aria-label="${isCheck ? (done ? 'Untick, we do not have' : 'Tick, we have') : (done ? 'Untick' : 'Tick')} ${esc(r.name)}">${ICON.tick}</button>
+        <div style="min-width:0"><div class="sn">${esc(r.name)}${r.meals.length > 1 ? `<span class="x2">×${r.meals.length}</span>` : ''}${isCheck ? `<span class="chip ${r.kind}">${r.kind === 'pantry' ? 'Pantry' : 'Check'}</span>` : r.low ? '<span class="chip">Running low</span>' : r.need ? '<span class="chip">Needed</span>' : ''}</div>
         ${sub ? `<div class="ss">${esc(sub)}</div>` : ''}${note ? `<div class="snote">${esc(note)}</div>` : ''}</div>
-        <button class="nb ${note ? 'has' : ''}" data-note="${esc(r.id)}" aria-label="${note ? 'Edit note for' : 'Add note to'} ${esc(r.name)}">${ICON.note}</button></div>`;
+        <div class="row" style="gap:6px">${isCheck ? `<button class="btn sm" data-need="${esc(r.id)}" data-kind="${r.kind}">Need it</button>` : ''}<button class="nb ${note ? 'has' : ''}" data-note="${esc(r.id)}" aria-label="${note ? 'Edit note for' : 'Add note to'} ${esc(r.name)}">${ICON.note}</button></div></div>`;
     };
-    const groups = byAisle(buy);
-    if (!groups.length && hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing to buy for this week's meals. Check the quick list below, or add something.</p></div>`;
+    const groups = byAisle(onlyBuy ? all.filter(r => r.kind === 'buy') : all);
+    if (all.some(r => r.kind !== 'buy')) html += `<div class="filters" role="toolbar" aria-label="What to show"><button class="fchip" data-view="all" aria-pressed="${!onlyBuy}">Everything</button><button class="fchip" data-view="buy" aria-pressed="${onlyBuy}">To buy only</button></div>`;
+    if (!groups.length && hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing to buy for this week's meals. Add something above.</p></div>`;
     for (const [aisle, list] of groups) {
       html += `<div class="sgroup">${esc(aisle)}</div>` + list.map(row).join('');
     }
     html += homeBlock(sh);
-    if (check.length) {
-      html += `<div class="sgroup">Quick check: do you have these?</div>` + check.map(r => `<div class="qrow"><div style="min-width:0"><div class="sn">${esc(r.name)}${r.meals.length > 1 ? `<span class="x2">×${r.meals.length}</span>` : ''}</div><div class="ss">${esc(usedBy(r))}</div></div>
-        <div class="qbtns"><button class="btn sm" data-st="${esc(r.id)}" data-v="have">Got it</button><button class="btn sm go" data-st="${esc(r.id)}" data-v="need">Need it</button></div></div>`).join('');
-    }
     if (missing.length) {
       html += `<div class="sgroup">No ingredients saved yet</div><div class="card" style="padding:8px 12px">` + missing.map(e => {
         const r = docForRef(e.ref), link = safeUrl(e.link || (r && (r.d.link || r.d.url)));
         return `<div class="prow"><span>${esc(e.name)}</span>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${ICON.link} Recipe</a>` : '<span class="count">add them in Meals</span>'}</div>`;
       }).join('') + `</div>`;
     }
-    if (have.length) {
-      html += `<details class="sd" id="dHave"><summary>Already have (${have.length})</summary><div class="lst">${have.map(r => `<div class="prow"><span>${esc(r.name)}</span><button class="btn sm" data-st="${esc(r.id)}" data-v="need">Need it</button></div>`).join('')}</div></details>`;
-    }
-    html += `<details class="sd" id="dPantry"><summary>Pantry this week (${pantry.length})</summary><div class="lst">${pantry.length ? pantry.map(r => `<div class="prow"><span>${esc(r.name)} <span class="count">· ${esc(usedBy(r))}</span></span><button class="btn sm" data-low="${esc(r.id)}">Running low</button></div>`).join('') : '<p class="help" style="margin:0">None of this week\'s meals use pantry items yet.</p>'}</div></details>`;
   }
   box.innerHTML = html;
   box.scrollTop = keepTop;
@@ -1413,12 +1415,14 @@ function openNote(id) {
   });
 }
 function listText() {
-  const {buy, sh} = computeShop(S.week), checked = sh.checked || {}, notes = sh.notes || {};
+  const {buy, check, pantry, sh} = computeShop(S.week), checked = sh.checked || {}, notes = sh.notes || {};
   const end = keyOf(addDays(parseKey(S.week), 6)), lines = [`Shopping list ${fmtDM(S.week)} to ${fmtDM(end)}`];
   for (const [aisle, list] of byAisle(buy.filter(r => !checked[r.id]))) {
     lines.push('', aisle.toUpperCase());
     list.forEach(r => lines.push(`- ${r.name}${r.meals.length > 1 ? ` x${r.meals.length}` : ''}${r.meals.length ? ` (${r.meals.join(', ')})` : r.low ? ' (running low)' : ''}${notes[r.id] ? ` - ${notes[r.id]}` : ''}`));
   }
+  const home = [...check, ...pantry].filter(r => !checked[r.id]).map(r => r.name).sort();
+  if (home.length) lines.push('', 'CHECK YOU HAVE THESE', ...home.map(n => `- ${n}`));
   return lines.join('\n');
 }
 function copyList() {
@@ -1474,11 +1478,20 @@ $('#shopBody').addEventListener('click', e => {
   const c = e.target.closest('[data-chk]');
   if (c) {
     const id = c.dataset.chk, sh = S.shop[S.week] || {}, now = !(sh.checked && sh.checked[id]);
+    if (sh.state && sh.state[id] === 'have' && now) { shopPatch(S.week, {state: {[id]: ''}, checked: {[id]: false}}); return; }
     const nm = ((c.closest('.srow').querySelector('.sn') || {}).firstChild || {}).textContent || 'Item', wasLow = !!(S.ingr[id] && S.ingr[id].low);
     if (now && wasLow) { patchIngr({[id]: {low: false}}); shopPatch(S.week, {checked: {[id]: true}, lows: {[id]: true}}); }
     else shopPatch(S.week, {checked: {[id]: now}});
     if (now) toast(`${nm} ticked off`, 'Undo', () => { shopPatch(S.week, {checked: {[id]: false}}); if (wasLow) patchIngr({[id]: {low: true}}); });
     sfx('pop'); return;
+  }
+  const vw = e.target.closest('[data-view]'); if (vw) { S.shopView = vw.dataset.view; ls.set('orderup-shopview', S.shopView); renderShop(); return; }
+  const nd = e.target.closest('[data-need]');
+  if (nd) {
+    const id = nd.dataset.need, nm = (S.ingr[id] && S.ingr[id].name) || 'Item';
+    if (nd.dataset.kind === 'pantry') { patchIngr({[id]: {low: true}}); shopPatch(S.week, {checked: {[id]: false}}); toast(`${nm} added to what to buy`, 'Undo', () => patchIngr({[id]: {low: false}})); }
+    else { shopPatch(S.week, {state: {[id]: 'need'}, checked: {[id]: false}}); toast(`${nm} added to what to buy`, 'Undo', () => shopPatch(S.week, {state: {[id]: ''}})); }
+    return;
   }
   const st = e.target.closest('[data-st]');
   if (st) {
