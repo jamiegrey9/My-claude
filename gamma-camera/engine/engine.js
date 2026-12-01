@@ -355,6 +355,26 @@ function buildModel(T, id){
         const faces = T.ShapeUtils.triangulateShape(sec.map(([s2, r]) => new T.Vector2(s2, r)), []);
         for (const ph of [p0, p1]){ const pos = []; sec.forEach(([s2, r]) => pos.push(...pt(p.F, s2, r, ph))); add(geoOf(pos, faces.flat()), p.t); }
       }
+    } else if (p.k === "honey"){
+      // parallel-hole collimator: hexagonal septa (pointy-top cells), cut at y1, open at top and bottom
+      const pos = [], idx = [], rim = [], Rc = p.pitch / Math.sqrt(3), Hr = p.pitch * Math.sqrt(3) / 2;
+      for (let r = 0; ; r++){
+        const cy = p.y1 - r * Hr; if (cy + Rc < p.y0) break; if (cy - Rc < p.y0) continue;
+        for (let cx = p.cx0 + (r % 2 ? p.pitch / 2 : 0) - p.pitch * Math.ceil((p.cx0 - p.x0) / p.pitch); cx <= p.x1; cx += p.pitch){
+          if (cx - p.pitch / 2 < p.x0 || cx + p.pitch / 2 > p.x1) continue;
+          const vs = Array.from({ length: 6 }, (_, i) => { const a = (30 + 60 * i) * Math.PI / 180; return [cx + Math.cos(a) * Rc, Math.min(p.y1, cy + Math.sin(a) * Rc)]; });
+          for (let i = 0; i < 6; i++){
+            const a = vs[i], b = vs[(i + 1) % 6]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .01) continue;
+            const q = pos.length / 3;
+            pos.push(a[0], a[1], p.z0, b[0], b[1], p.z0, b[0], b[1], p.z1, a[0], a[1], p.z1);
+            idx.push(q, q + 1, q + 2, q, q + 2, q + 3);
+            rim.push(a[0], a[1], p.z1, b[0], b[1], p.z1, a[0], a[1], p.z0, b[0], b[1], p.z0);
+          }
+        }
+      }
+      const g = geoOf(pos, idx); const m = new T.Mesh(g, mat(p.t)); group.add(m); meshes.push(m);
+      const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(rim, 3));
+      group.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: pal.edge, transparent: true, opacity: pal.edgeA * .55 })));
     } else if (p.k === "box"){
       const g = new T.BoxGeometry(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]);
       g.translate((p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2);

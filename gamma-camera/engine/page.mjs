@@ -185,10 +185,10 @@ export function modeHtml({ id, title, figLabel = "", svg, parts, steps, controls
         <div class="now" aria-live="polite"><h3 data-st-title>${esc(steps[0].title)}</h3><p data-st-body>${esc(steps[0].body)}</p></div>
         <div class="transport"><button class="btn" type="button" data-ctl="back"${ids[0]}>Back</button><button class="btn primary" type="button" data-ctl="play"${ids[1]}>Play</button><button class="btn" type="button" data-ctl="next"${ids[2]}>Next</button></div>
       </div>
-      <div class="card" aria-label="${esc(controlsTitle)}">
+      ${controls ? `<div class="card" aria-label="${esc(controlsTitle)}">
         <h2>${esc(controlsTitle)} ${controlsNote ? `<small>${esc(controlsNote)}</small>` : ""}</h2>
         ${controls}
-      </div>
+      </div>` : ""}
       <div class="card result" aria-label="${esc(resultTitle)}">
         <h2>${esc(resultTitle)} ${resultNote ? `<small data-result-note>${esc(resultNote)}</small>` : ""}</h2>
         ${result}
@@ -256,10 +256,10 @@ export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM
         <div class="now" aria-live="polite"><h3 data-st-title>${esc(steps[0].title)}</h3><p data-st-body>${esc(steps[0].body)}</p></div>
         <div class="transport"><button class="btn" type="button" id="back">Back</button><button class="btn primary" type="button" id="play">Play</button><button class="btn" type="button" id="next">Next</button></div>
       </div>
-      <div class="card" aria-label="${esc(controlsTitle)}">
+      ${controls ? `<div class="card" aria-label="${esc(controlsTitle)}">
         <h2>${esc(controlsTitle)} ${controlsNote ? `<small>${esc(controlsNote)}</small>` : ""}</h2>
         ${controls}
-      </div>
+      </div>` : ""}
       <div class="card result" aria-label="${esc(resultTitle)}">
         <h2>${esc(resultTitle)} ${resultNote ? `<small data-result-note>${esc(resultNote)}</small>` : ""}</h2>
         ${result}

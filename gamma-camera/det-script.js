@@ -16,7 +16,7 @@ const tech = { win: "20", medium: "water", pace: "one" };
 
 /* ---------- physics model shared by the drawn events and the fast acquisition ---------- */
 const NPE = 550;                 // photoelectrons for a 140 keV event summed over all tubes (≈ 10 % FWHM)
-const LAMBDA = 44;               // light-spread length on the photocathode plane (mm)
+const LAMBDA = 19;               // light-spread length on the photocathode plane (mm): ≈ crystal + light guide thickness
 const PM = X.PMTS;
 function tubeShares(x, y){
   const w = PM.map((p) => 1 / Math.pow(1 + ((p.x - x) ** 2 + (p.y - y) ** 2) / (LAMBDA * LAMBDA), 1.5));
@@ -38,10 +38,10 @@ function scatterAngle(){ // forward-peaked, rough Klein–Nishina shape at 140 k
 }
 // sample points inside the lobes and isthmus
 function lobePoint(front){
-  if (Math.random() < .1){ return [rnd(-12, 12), rnd(-35, -29), X.LOBES[0].z - 5 + rnd(-3, 3)]; }
+  if (Math.random() < .1){ return [rnd(-12, 12), rnd(-29, -23), X.LOBES[0].z - 5 + rnd(-3, 3)]; }
   const l = X.LOBES[Math.random() < .5 ? 0 : 1];
   for (;;){ const t = Math.random(); const s = t * 42; const r = 9.4 * Math.sin(Math.PI * t) ** .6; const a = Math.random() * 6.283, q = Math.sqrt(Math.random()) * r;
-    const p = [l.x + Math.cos(a) * q, l.y0 - s, l.z + Math.sin(a) * q]; if (!front || p[1] > -18) return p; }
+    const p = [l.x + Math.cos(a) * q, l.y0 - s, l.z + Math.sin(a) * q]; if (!front) return p; if (p[1] > -14) { p[1] = -2; return p; } }
 }
 
 /* ---------- fast acquisition (true rate, sped up) ---------- */
@@ -111,14 +111,15 @@ function drawMap(dt){
 
 /* ---------- drawn events (a slowed sample) ---------- */
 const gG = $(".fx-gamma"), gIn = $(".fx-in"), gW = $(".fx-wire");
-const pool = (n, make) => { const items = Array.from({ length: n }, make); let i = 0; return { items, take(){ for (let j = 0; j < items.length; j++){ const it = items[(i + j) % items.length]; if (!it.busy){ i = (i + j + 1) % items.length; it.busy = true; return it; } } return null; } }; };
+const pool = (n, make) => { const items = Array.from({ length: n }, make); return { items, take(){ for (const it of items){ if (!it.busy){ it.busy = true; return it; } } return null; } }; };
 const lines = pool(60, () => ({ el: mk("line", gG, { opacity: 0 }) }));
 const stops = pool(20, () => ({ el: mk("circle", gG, { opacity: 0 }) }));
+const bursts = pool(16, () => ({ el: mk("path", gG, { opacity: 0, class: "absorb" }) }));
 const flashes = pool(8, () => ({ el: mk("circle", gIn, { class: "flash", opacity: 0 }) }));
-const dots = pool(260, () => ({ el: mk("circle", gIn, { opacity: 0 }) }));
+const dots = pool(480, () => ({ el: mk("circle", gIn, { opacity: 0 }) }));
 const pulses = pool(40, () => ({ el: mk("circle", gW, { class: "pulse", opacity: 0 }) }));
 const pcs = $$(".pc");
-const faceGlow = X.CUT_ROW.map((p) => { const ring = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.283; return proj([p.x + Math.cos(a) * 30, Math.sin(a) * 15 - 2, Z.pm0 + 3]); }); return mk("path", gIn, { class: "faceglow", d: "M" + ring.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z", opacity: 0 }); });
+const faceGlow = X.CUT_ROW.map((p) => { const ring = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.283; return proj([p.x + Math.cos(a) * 16, Math.sin(a) * 8 - 2, Z.pm0 + 3]); }); return mk("path", gIn, { class: "faceglow", d: "M" + ring.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z", opacity: 0 }); });
 let glowState = null;
 const events = [];
 const release = (items) => { items.forEach((it) => { it.busy = false; it.el.setAttribute("opacity", 0); }); items.length = 0; };
@@ -128,7 +129,7 @@ const setLine = (el, a, b, op, cls) => { const p = proj(a), q = proj(b); el.setA
 const setDot = (el, p, r, cls, op) => { const q = proj(p); el.setAttribute("cx", q[0].toFixed(2)); el.setAttribute("cy", q[1].toFixed(2)); el.setAttribute("r", r); el.setAttribute("class", cls); el.setAttribute("opacity", op); };
 const holeNear = (x) => X.HOLES.reduce((b, c) => Math.abs(c - x) < Math.abs(b - x) ? c : b, X.HOLES[0]);
 function spawn(kind){
-  const o = lobePoint(true);
+  const o = lobePoint(true); o[1] = -2; // drawn photons travel in the cut plane, so they line up with the septa you can see
   if (sim && sim.step >= 2 && sim.step <= 4 && (kind === "hit" || kind === "thru")) o[0] = Math.sign(o[0] || 1) * rnd(8, 22);
   const e = { kind, t: 0, o, items: [] };
   if (kind === "hit" || kind === "scat" || kind === "thru"){
@@ -147,9 +148,9 @@ function spawn(kind){
     const row = X.CUT_ROW.map((p) => 1 / Math.pow(1 + ((p.x - xh) ** 2 + (start[1] - 0) ** 2) / (LAMBDA * LAMBDA), 1.5));
     const s = row.reduce((x, y) => x + y, 0); e.row = row.map((v) => v / s);
     e.best = e.row.indexOf(Math.max(...e.row));
-    e.light = Array.from({ length: 30 }, () => { let r = Math.random(), i = 0; while (i < e.row.length - 1 && r > e.row[i]){ r -= e.row[i]; i++; } return [X.CUT_ROW[i].x + rnd(-27, 27), i]; });
+    e.light = Array.from({ length: 36 }, () => { let r = Math.random(), i = 0; while (i < e.row.length - 1 && r > e.row[i]){ r -= e.row[i]; i++; } return [X.CUT_ROW[i].x + rnd(-14, 14), i]; });
   } else if (kind === "sept"){
-    const sgn = Math.random() < .5 ? -1 : 1, tn = Math.tan(rnd(.35, 1.0)) * sgn;
+    const sgn = Math.random() < .5 ? -1 : 1, tn = Math.tan(rnd(.3, .85)) * sgn;
     const xe = o[0] + tn * (Z.col0 - o[2]);
     const c = holeNear(xe);
     let zs = Z.col0;
@@ -175,9 +176,12 @@ function drawEvent(e, dt){
   if (e.kind === "sept"){
     const L = Math.hypot(...e.stop.map((q, i) => q - e.o[i])), s = t * v;
     if (s < L){ const l = grab(lines, e.items); if (l) setLine(l.el, lerp3(e.o, e.stop, Math.max(0, (s - 20) / L)), lerp3(e.o, e.stop, s / L), .95, "gam"); return true; }
-    const age = (s - L) / v; if (age > .7) return false;
-    const d = grab(stops, e.items); if (d) setDot(d.el, e.stop, (1.2 + age * 4).toFixed(2), "glint", (1 - age / .7).toFixed(2));
-    const l = grab(lines, e.items); if (l) setLine(l.el, lerp3(e.o, e.stop, Math.max(0, 1 - (20 - age * v) / L)), e.stop, Math.max(0, .8 - age).toFixed(2), "gam");
+    const age = (s - L) / v; if (age > 1.1) return false;
+    // the photon stops dead in the lead: its track pulls into the wall and a burst marks the absorption
+    const tail = Math.max(0, 1 - Math.max(0, 20 - age * 80) / L);
+    if (age < .3){ const l = grab(lines, e.items); if (l) setLine(l.el, lerp3(e.o, e.stop, tail), e.stop, .95, "gam"); }
+    const d = grab(stops, e.items); if (d) setDot(d.el, e.stop, (1.1 + Math.min(age, .25) * 3).toFixed(2), "absorb-dot", Math.max(0, 1 - Math.max(0, age - .5) / .6).toFixed(2));
+    const b = grab(bursts, e.items); if (b){ const q = proj(e.stop), r = (1.5 + age * 9).toFixed(2); let p2 = ""; for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4 + .3; p2 += "M" + (q[0] + Math.cos(a) * r * .45).toFixed(2) + " " + (q[1] + Math.sin(a) * r * .45).toFixed(2) + "L" + (q[0] + Math.cos(a) * r).toFixed(2) + " " + (q[1] + Math.sin(a) * r).toFixed(2); } b.el.setAttribute("d", p2); b.el.setAttribute("opacity", Math.max(0, 1 - age / .8).toFixed(2)); }
     return true;
   }
   // hit / scat / thru: path segments
@@ -210,15 +214,20 @@ function drawEvent(e, dt){
     return true;
   }
   t -= TL;
-  // electron cascade in the brightest visible tube
-  const F = X.PF, bx = X.CUT_ROW[e.best].x;
-  const inP = (u, s2) => [F.o[0] + bx + F.a[0] * s2 + F.u[0] * u, F.o[1] + F.a[1] * s2 + F.u[1] * u, F.o[2] + F.a[2] * s2 + F.u[2] * u];
-  const nodes = [[0, 2.4], [0, 36], ...X.DYN.map((d) => d.face), [0, 71]];
+  // electron cascade in every tube that saw light; dots and brightness follow each tube's share
+  const F = X.PF;
+  const nodes = [[0, 2.2], [0, 32], ...X.DYN.map((d) => d.face), [0, 63.6]];
   const stages = nodes.length - 1;
   if (t < stages * TS){
-    const j = Math.floor(t / TS), fr = (t - j * TS) / TS;
-    const m = Math.min(20, Math.round(3 * Math.pow(1.55, j)));
-    for (let q = 0; q < m; q++){ const j1 = ((q * 7919) % 100) / 100 - .5, j2 = ((q * 104729) % 100) / 100 - .5; const a = nodes[j], b = nodes[j + 1]; const d = grab(dots, e.items); if (d) setDot(d.el, inP(a[0] + (b[0] - a[0]) * fr + j1 * (j < 2 ? 30 : 4), a[1] + (b[1] - a[1]) * fr + j2 * 1.5), .95, "el", .95); }
+    const j = Math.floor(t / TS), fr = (t - j * TS) / TS, wmax = Math.max(...e.row);
+    e.row.forEach((w, ti) => {
+      const rel = w / wmax; if (rel < .08) return;
+      const bx = X.CUT_ROW[ti].x;
+      const inP = (u, s2) => [F.o[0] + bx + F.a[0] * s2 + F.u[0] * u, F.o[1] + F.a[1] * s2 + F.u[1] * u, F.o[2] + F.a[2] * s2 + F.u[2] * u];
+      const m = Math.max(1, Math.min(18, Math.round((1 + 2 * rel) * Math.pow(1.5, j) * rel)));
+      const op = (.2 + .8 * rel).toFixed(2), r = (.45 + .45 * rel).toFixed(2);
+      for (let q = 0; q < m; q++){ const j1 = ((q * 7919 + ti * 31) % 100) / 100 - .5, j2 = ((q * 104729 + ti * 17) % 100) / 100 - .5; const a = nodes[j], b = nodes[j + 1]; const d = grab(dots, e.items); if (d) setDot(d.el, inP(a[0] + (b[0] - a[0]) * fr + j1 * (j < 2 ? 16 : 2.4), a[1] + (b[1] - a[1]) * fr + j2 * 1.2), r, "el", op); }
+    });
     return true;
   }
   t -= stages * TS;
@@ -313,7 +322,7 @@ sim = window.simDet = SimEngine({
   stepSeconds: 7.5,
   holdLast: 6,
   caption,
-  onStep: (i, api, user) => { if (i === 0 || i === 7 && user) { if (i === 0) resetAcq(); } },
+  onStep: (i) => { if (i === 0) resetAcq(); for (const kd in clocks) if (PACE[i][kd] > 0) clocks[kd] = Math.max(clocks[kd], .98); },
   onFrame,
   readout: (api) => "Tc-99m · 140 keV · " + (tech.win === "open" ? "window open" : tech.win + " % window") + " · " + (tech.medium === "water" ? "phantom in water" : "phantom in air"),
   busy: () => true,

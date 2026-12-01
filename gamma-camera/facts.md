@@ -146,4 +146,5 @@ page (53.3 × 38.7 cm FOV, 3/8" crystal); ICRP 128 (dose coefficient); ARSAC Not
 - Tracer shown glowing through the skin; uptake time (≈ 20 min) and SPECT (≈ 15–25 min) compressed.
 - Images are simulated from a simple model of a normal thyroid, not patient data.
 - Clinical heads, end-on view and SPECT counts use a 30 cm orbit radius; real systems often use non-circular (body-contour) orbits.
+- Detector mode PMTs drawn ≈ 36 mm (about half a typical 3-inch tube), so more tubes than a real head; light spread length 19 mm (≈ crystal + light-guide thickness).
 - Detector mode drawn events only light the cut row of tubes; the PMT map and the fast acquisition use the whole array.

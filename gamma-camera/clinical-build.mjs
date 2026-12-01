@@ -18,11 +18,7 @@ const overlay = `<div class="console" aria-label="Acquisition console">
   <p class="c-note" data-c-note></p>
 </div>`;
 
-const controls = `
-<div class="ctl"><span class="lab">Distance</span><div class="seg" role="group" aria-label="Collimator to neck distance for the planar view"><button type="button" data-dist="20" aria-pressed="true">≈ 2 cm</button><button type="button" data-dist="100" aria-pressed="false">10 cm</button><button type="button" data-dist="200" aria-pressed="false">20 cm</button></div></div>
-<div class="ctl"><span class="lab">Counts</span><div class="seg" role="group" aria-label="Counts in the planar image"><button type="button" data-cnt="30000" aria-pressed="false">30 k</button><button type="button" data-cnt="150000" aria-pressed="true">150 k</button><button type="button" data-cnt="600000" aria-pressed="false">600 k</button></div></div>
-<div class="ctl"><span class="lab">Views</span><div class="seg" role="group" aria-label="Number of SPECT views"><button type="button" data-views="32" aria-pressed="false">32</button><button type="button" data-views="64" aria-pressed="false">64</button><button type="button" data-views="120" aria-pressed="true">120</button></div></div>
-<p class="note">Distance and counts change the planar image; views change the SPECT slices.</p>`;
+const controls = ""; // concept view: no acquisition settings
 
 const S = 0.24; // end-on view scale (px per mm)
 const neck = `<ellipse class="eo-neck" cx="0" cy="${13}" rx="58" ry="75"/>`;
@@ -56,7 +52,7 @@ export const CSS = CLIN_CSS + `
 .console .c-pane[hidden]{display:none}
 .fx .tr{fill:var(--hot);stroke:#c97a10;stroke-width:.4;vector-effect:non-scaling-stroke}
 .fx .hitflash{fill:url(#g-flash-c)}
-.endon{width:100%;height:auto;display:block;max-height:230px;background:var(--bg);border-radius:4px}
+.endon{width:100%;height:auto;display:block;max-height:340px;background:var(--bg);border-radius:4px}
 .endon text{font:19px var(--font-mono);fill:var(--muted);letter-spacing:.04em}
 .eo-shoulder{fill:none;stroke:var(--muted);stroke-dasharray:8 6;stroke-width:1.5}
 .eo-neck{fill:#f1e2d6;stroke:#c9ad98;stroke-width:1.5}
@@ -68,7 +64,7 @@ export const CSS = CLIN_CSS + `
 .eo-arc1{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;opacity:.8}.eo-arc2{fill:none;stroke:var(--heat);stroke-width:8;stroke-linecap:round;opacity:.8}
 /* the near head is drawn see-through so the neck stays visible */
 .heads-front .hd{fill-opacity:.42;stroke-opacity:.42}.heads-front .hd.col{fill-opacity:.55}.heads-front .iso-edge{opacity:.8}
-@media (max-height:760px){.console{width:min(250px,30%)}.endon{max-height:170px}}
+@media (max-height:760px){.console{width:min(250px,30%)}.endon{max-height:230px}}
 `;
 
 export const DATA = { X: CG.extras(), PARTS: CLIN_PARTS, STEPS: CLIN_STEPS, ACTS, W: CG.WIDTH, H: CG.HEIGHT, MODELS: CG.models(), K: G.scaleOf(CG.P), VIEW: G.viewOf(CG.P) };

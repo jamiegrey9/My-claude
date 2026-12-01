@@ -29,7 +29,7 @@ export const DET_PARTS = {
     name: "Photomultiplier array", group: "Photomultipliers",
     role: "A honeycomb of light detectors that together locate each flash.",
     body: "About fifty to ninety photomultiplier tubes are packed in a hexagonal pattern over the light guide, so there are no big gaps between them. Each one gives a pulse whose size depends on how much of the flash it saw: the tube right above the flash gives the biggest pulse, its neighbours smaller ones. The tubes are matched and their gains balanced automatically, because a drifting tube shows up as a cold or hot patch in the image.",
-    facts: [["Tubes", "≈ 50–90"], ["Diameter", "≈ 50–76 mm"], ["Packing", "Hexagonal"]],
+    facts: [["Tubes", "≈ 50–90 (more drawn here)"], ["Diameter", "≈ 50–76 mm (drawn ≈ 36 mm)"], ["Packing", "Hexagonal"]],
   },
   pmt: {
     name: "Photomultiplier tube", group: "Photomultipliers",
@@ -103,10 +103,10 @@ export const DET_PARTS = {
 
 export const DET_STEPS = [
   { title: "Photons leave the source", body: "The Tc-99m in the phantom gives off 140 keV gamma rays in every direction. Most fly off sideways or downwards and are never seen. Only those heading up toward the head can be counted." },
-  { title: "The collimator picks a direction", body: "Photons travelling straight up a hole pass through. Any photon arriving at an angle meets a lead septum and is absorbed. This is what turns a spray of photons into an image, at the cost of throwing away almost all of them. Holes are drawn about four times wider than real." },
+  { title: "The collimator picks a direction", body: "Photons travelling straight up a hole pass through. Any photon arriving at an angle runs into a lead septum and stops there, absorbed (red burst). This is what turns a spray of photons into an image, at the cost of throwing away almost all of them. Holes are drawn about four times wider than real." },
   { title: "A flash in the crystal", body: "The photon is absorbed in the 9.5 mm sodium-iodide crystal, usually by the photoelectric effect. Its 140 keV becomes a flash of about 5000 blue light photons, spreading out in all directions from that point and lasting less than a microsecond." },
-  { title: "Light is shared between tubes", body: "The flash spreads through the light guide and reaches several photomultipliers at once. The tube directly above gets the most light; tubes further away get less. The pattern of brightness across the tubes holds the position of the flash." },
-  { title: "Each tube multiplies", body: "Inside each tube, light frees a few electrons from the photocathode. They are pulled from dynode to dynode, each stage releasing three or four times as many, until about a million arrive at the anode. Every tube that saw light sends out a pulse sized by how much it saw." },
+  { title: "Light is shared between tubes", body: "The flash spreads through the light guide and reaches several photomultipliers at once. The tube directly above gets most of the light and its neighbours a little; tubes further away see almost none. The pattern of brightness across the tubes holds the position of the flash." },
+  { title: "Each tube multiplies", body: "Inside each tube, light frees a few electrons from the photocathode. They are pulled from dynode to dynode, each stage releasing three or four times as many, until about a million arrive at the anode. Every tube that saw light does this at once: the brighter, denser cascade is in the tube that got the most light, and its pulse is the biggest." },
   { title: "Anger logic finds the position", body: "The electronics take the signal-weighted average of the tube positions to get X and Y, and add all the signals to get Z, the energy. The map shows each tube's signal: the cross is the calculated position, the ring is where the photon really landed." },
   { title: "The energy window", body: "Z is compared with a window around the 140 keV photopeak. Photons that scattered on the way lost energy, so their Z is low and they are rejected, because their position would be wrong. Events inside the window are accepted." },
   { title: "The image builds up", body: "Each accepted event adds one count to the pixel at its X, Y. Count by count the two lobes appear. With few counts the image is grainy (quantum mottle); it smooths out as counts build up." },

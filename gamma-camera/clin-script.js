@@ -137,7 +137,7 @@ function drawPhoton(e){
   if (s > tot + 60) return false;
   let acc = 0;
   for (let k = 0; k < segs.length; k++){ const [a, b, c] = segs[k]; if (s > acc){ const f = Math.min(1, (s - acc) / lens[k]), f0 = Math.max(0, (s - acc - 40) / lens[k]); if (f0 < 1){ const l = grab(lines, e.items); if (l) setLine(l.el, lerp3(a, b, f0), lerp3(a, b, f), e.kind === "miss" ? (.7 * (1 - s / tot)).toFixed(2) : .95, c); } } acc += lens[k]; }
-  if (s > tot && e.kind !== "miss"){ const age = (s - tot) / 60; const h = grab(hits, e.items); if (h){ const q = proj(e.end); h.el.setAttribute("cx", q[0].toFixed(1)); h.el.setAttribute("cy", q[1].toFixed(1)); h.el.setAttribute("r", (2 + age * 6).toFixed(1)); h.el.setAttribute("class", e.kind === "col" ? "glint" : "hitflash"); h.el.setAttribute("opacity", (1 - age).toFixed(2)); } }
+  if (s > tot && e.kind !== "miss"){ const age = (s - tot) / 60; const h = grab(hits, e.items); if (h){ const q = proj(e.end); h.el.setAttribute("cx", q[0].toFixed(1)); h.el.setAttribute("cy", q[1].toFixed(1)); h.el.setAttribute("r", (2 + age * 6).toFixed(1)); h.el.setAttribute("class", e.kind === "col" ? "absorb-dot" : "hitflash"); h.el.setAttribute("opacity", (1 - age).toFixed(2)); } }
   return true;
 }
 

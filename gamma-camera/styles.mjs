@@ -34,6 +34,9 @@ export const CSS = `
 .fx .pulse{fill:var(--accent);stroke:var(--surface);stroke-width:.5;vector-effect:non-scaling-stroke}
 .fx .bad{fill:var(--bad)}
 .fx .glint{fill:none;stroke:var(--gam);stroke-width:1;vector-effect:non-scaling-stroke}
+.fx .absorb{fill:none;stroke:var(--bad);stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.fx .absorb-dot{fill:var(--bad);stroke:var(--surface);stroke-width:.6;vector-effect:non-scaling-stroke}
+.hp-lead{fill:var(--pb)}.hp-hole{fill:var(--anatomy-shade-0);stroke:#5d626c;stroke-width:.25;vector-effect:non-scaling-stroke}
 .fx .faceglow{fill:url(#g-pc)}
 /* result views */
 .rv{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
