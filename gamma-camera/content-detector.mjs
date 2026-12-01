@@ -1,0 +1,113 @@
+// Detector mode: part cards and step captions. Every claim is in facts.md.
+export const DET_PARTS = {
+  collimator: {
+    name: "LEHR collimator", group: "Front end",
+    role: "Acts as the lens: lets through only photons travelling straight up its holes.",
+    body: "Gamma rays cannot be focused like light, so the camera uses a thick lead plate drilled with tens of thousands of parallel hexagonal holes. A photon travelling along a hole reaches the crystal; one arriving at an angle hits a thin lead wall (septum) and is absorbed. That is how each point on the crystal ends up looking at the patient directly below it. It is wasteful: only about 1 photon in 10,000 leaving the patient gets through. Low-energy high-resolution (LEHR) collimators have small holes and thin septa, suited to 140 keV.",
+    facts: [["Holes", "≈ 1–1.5 mm, hexagonal"], ["Septa", "≈ 0.15–0.2 mm lead"], ["Length", "≈ 24–35 mm"]],
+  },
+  window: {
+    fixed: true,
+    name: "Crystal can and reflector", group: "Front end",
+    role: "Seals the crystal from moisture and light, and sends its light toward the tubes.",
+    body: "Sodium iodide absorbs water from the air and is fragile, so the crystal sits in a hermetically sealed aluminium can. The thin aluminium face lets 140 keV photons in almost unhindered. The crystal's other faces are coated with a white reflector, a titanium compound, so light heading the wrong way is bounced back toward the photomultipliers.",
+    facts: [["Entrance face", "Thin aluminium"], ["Reflector", "White (titanium oxide)"]],
+  },
+  crystal: {
+    name: "NaI(Tl) crystal", group: "Front end",
+    role: "Turns each absorbed gamma photon into a flash of light.",
+    body: "One large slab of sodium iodide with a trace of thallium covers the whole face of the head. Iodine's high atomic number (53) means about 90 % of 140 keV photons are stopped, mostly by the photoelectric effect. Each absorbed photon gives a flash of about 5000 blue light photons lasting less than a microsecond. A thicker crystal would catch more high-energy photons, but the light would spread more before reaching the tubes and blur the position.",
+    facts: [["Thickness", "9.5 mm (3/8 in)"], ["Size", "≈ 59 × 45 cm"], ["Light", "≈ 5000 photons at 140 keV"]],
+  },
+  "light-guide": {
+    name: "Light guide", group: "Front end",
+    role: "Carries the flash to the photomultipliers and spreads it across several of them.",
+    body: "A slab of glass, optically coupled to the crystal on one side and the tube faces on the other. Its thickness is chosen so that a flash is always shared between several tubes. That sharing is what lets the electronics work out where the flash happened to a few millimetres, even though each tube is several centimetres across.",
+    facts: [["Material", "Glass or acrylic"], ["Thickness", "≈ 1 cm (varies by design)"]],
+  },
+  "pmt-array": {
+    name: "Photomultiplier array", group: "Photomultipliers",
+    role: "A honeycomb of light detectors that together locate each flash.",
+    body: "About fifty to ninety photomultiplier tubes are packed in a hexagonal pattern over the light guide, so there are no big gaps between them. Each one gives a pulse whose size depends on how much of the flash it saw: the tube right above the flash gives the biggest pulse, its neighbours smaller ones. The tubes are matched and their gains balanced automatically, because a drifting tube shows up as a cold or hot patch in the image.",
+    facts: [["Tubes", "≈ 50–90"], ["Diameter", "≈ 50–76 mm"], ["Packing", "Hexagonal"]],
+  },
+  pmt: {
+    name: "Photomultiplier tube", group: "Photomultipliers",
+    role: "Turns a few hundred light photons into a measurable electrical pulse.",
+    body: "An evacuated glass tube. Light hits the photocathode on the inside of its face and knocks out about one electron for every 5–10 light photons. A focusing electrode steers these onto the first of about ten dynodes. Each dynode is held more positive than the last, so electrons accelerate into it and knock out three or four more each. After ten stages one electron has become about a million, arriving at the anode as a current pulse. The gain depends strongly on the high voltage (about 1 kV), which must be very stable.",
+    facts: [["Dynodes", "≈ 10"], ["Gain", "≈ 10⁶ (4¹⁰)"], ["Supply", "≈ 1 kV, stabilised"]],
+  },
+  "mu-metal": {
+    fixed: true,
+    name: "Mu-metal shields", group: "Photomultipliers",
+    role: "Stop stray magnetic fields from bending the electrons inside each tube.",
+    body: "Each tube sits in a thin sleeve of high-permeability alloy. The electrons between dynodes are slow enough that even the Earth's magnetic field can bend their paths and change the tube's gain. When the head turns round the patient for SPECT, the field direction relative to the tube changes, so without shielding the image uniformity would change with angle.",
+    facts: [["Material", "Nickel–iron alloy"]],
+  },
+  preamps: {
+    fixed: true,
+    name: "Tube bases and preamplifiers", group: "Electronics",
+    role: "Supply each tube's dynode voltages and amplify its pulse.",
+    body: "A resistor divider in each base shares the high voltage between the dynodes. Next to it a preamplifier shapes the small anode pulse, and in modern heads each tube's signal is digitised straight away so it can be corrected for that tube's gain before the position is worked out.",
+    facts: [["Per tube", "Divider + preamp (+ ADC)"]],
+  },
+  electronics: {
+    fixed: true,
+    name: "Position and energy electronics", group: "Electronics",
+    role: "Works out where each flash was (X, Y) and how much energy it carried (Z).",
+    body: "The Anger positioning logic adds up the signals from all the tubes. The sum (Z) is proportional to the energy deposited. X and Y are the signal-weighted average of the tubes' positions: if the tubes on the left saw more light, the flash was on the left. A pulse height analyser then keeps the event only if Z falls inside the energy window set for the radionuclide, and corrections for energy and linearity are applied.",
+    facts: [["X, Y", "Signal-weighted centroid"], ["Z", "Sum of all tubes"], ["Tc-99m window", "e.g. 126–154 keV (20 %)"]],
+  },
+  shielding: {
+    name: "Lead shielding", group: "Housing",
+    role: "Stops gamma rays from the room reaching the crystal from the sides and back.",
+    body: "The crystal and tubes are wrapped in lead on every side except the collimator face. Without it, photons from other patients, the injection area and the rest of the patient's body would reach the crystal from any direction and add a fog of counts. The shielding is a large part of why a detector head, with its collimator, weighs hundreds of kilograms.",
+    facts: [["Material", "Lead, inside a steel skin"]],
+  },
+  housing: {
+    fixed: true,
+    name: "Housing", group: "Housing",
+    role: "Light-tight steel case that holds the stack together.",
+    body: "The case keeps all light out, because the tubes would be flooded by room light, and holds the heavy stack rigidly in register. Touch-sensitive pads on real heads stop motion if they meet the patient. Here the near half and the top are cut away or drawn see-through so the inside can be seen.",
+    facts: [["Covers", "Shown see-through"]],
+  },
+  mount: {
+    fixed: true,
+    name: "Gantry arm", group: "Housing",
+    role: "Carries the head and moves it toward the patient or round them.",
+    body: "The head hangs from an arm on the gantry, which can move it in and out (to bring the collimator close to the patient) and rotate it round the patient for SPECT. The mounting must be rigid: a head that sags as it turns puts each projection in the wrong place.",
+    facts: [["Moves", "In–out, rotate"]],
+  },
+  cable: {
+    fixed: true,
+    name: "Data and power cable", group: "Housing",
+    role: "Brings power and high voltage in; sends X, Y, Z of each event out.",
+    body: "Accepted events leave the head as digital X, Y and energy values, together with timing, and go to the acquisition computer, which adds one count to the matching pixel of the image.",
+    facts: [["Out", "X, Y, Z per event"]],
+  },
+  phantom: {
+    fixed: true,
+    name: "Thyroid phantom", group: "Source",
+    role: "A test object: two lobes filled with Tc-99m solution.",
+    body: "Plastic with two lobe-shaped cavities joined by an isthmus, filled with a Tc-99m solution, used to test thyroid imaging without a patient. Tc-99m emits gamma rays of 140 keV in every direction. Moving it further from the collimator blurs the image, because each hole then sees a wider patch.",
+    facts: [["Nuclide", "Tc-99m, 140 keV"], ["Half-life", "≈ 6 h"]],
+  },
+  support: {
+    fixed: true,
+    name: "Support", group: "Source",
+    role: "Holds the phantom at a fixed distance below the collimator.",
+    body: "A low-attenuation plate. Keeping the source close to the collimator gives the sharpest image.",
+    facts: [["Distance here", "≈ 9 cm"]],
+  },
+};
+
+export const DET_STEPS = [
+  { title: "Photons leave the source", body: "The Tc-99m in the phantom gives off 140 keV gamma rays in every direction. Most fly off sideways or downwards and are never seen. Only those heading up toward the head can be counted." },
+  { title: "The collimator picks a direction", body: "Photons travelling straight up a hole pass through. Any photon arriving at an angle meets a lead septum and is absorbed. This is what turns a spray of photons into an image, at the cost of throwing away almost all of them. Holes are drawn about four times wider than real." },
+  { title: "A flash in the crystal", body: "The photon is absorbed in the 9.5 mm sodium-iodide crystal, usually by the photoelectric effect. Its 140 keV becomes a flash of about 5000 blue light photons, spreading out in all directions from that point and lasting less than a microsecond." },
+  { title: "Light is shared between tubes", body: "The flash spreads through the light guide and reaches several photomultipliers at once. The tube directly above gets the most light; tubes further away get less. The pattern of brightness across the tubes holds the position of the flash." },
+  { title: "Each tube multiplies", body: "Inside each tube, light frees a few electrons from the photocathode. They are pulled from dynode to dynode, each stage releasing three or four times as many, until about a million arrive at the anode. Every tube that saw light sends out a pulse sized by how much it saw." },
+  { title: "Anger logic finds the position", body: "The electronics take the signal-weighted average of the tube positions to get X and Y, and add all the signals to get Z, the energy. The map shows each tube's signal: the cross is the calculated position, the ring is where the photon really landed." },
+  { title: "The energy window", body: "Z is compared with a window around the 140 keV photopeak. Photons that scattered on the way lost energy, so their Z is low and they are rejected, because their position would be wrong. Events inside the window are accepted." },
+  { title: "The image builds up", body: "Each accepted event adds one count to the pixel at its X, Y. Count by count the two lobes appear. With few counts the image is grainy (quantum mottle); it smooths out as counts build up." },
+];
