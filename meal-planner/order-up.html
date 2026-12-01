@@ -1235,10 +1235,10 @@ const byAisle = list => {
   return Object.keys(groups).sort((a, b) => (order.indexOf(a) + 100 * (order.indexOf(a) < 0)) - (order.indexOf(b) + 100 * (order.indexOf(b) < 0)) || a.localeCompare(b))
     .map(a => [a, groups[a].sort((x, y) => x.name.localeCompare(y.name))]);
 };
-const AISLE_ORDER = {'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Household': 8, 'Other': 9, 'Added by you': 10};
+const AISLE_ORDER = {'Added by you': 0, 'Fruit & veg': 1, 'Meat & fish': 2, 'Dairy & chilled': 3, 'Bakery': 4, 'Cupboard': 5, 'Spices & sauces': 6, 'Frozen': 7, 'Household': 8, 'Other': 9};
 const HOME_GROUPS = [
   {g: 'Drinks', aisle: 'Cupboard', items: ['tea', 'coffee', 'decaf coffee', 'hot chocolate', 'squash', 'fruit juice', 'sparkling water']},
-  {g: 'Fridge', aisle: 'Dairy & chilled', items: ['milk', 'oat milk', 'butter', 'yoghurt', 'cheese', 'eggs', 'ham', 'houmous', 'orange juice']},
+  {g: 'Fridge', aisle: 'Dairy & chilled', items: ['milk', 'oat milk', 'butter', 'yoghurt', 'cheese', 'eggs', 'houmous', 'orange juice']},
   {g: 'Bread and breakfast', aisle: 'Bakery', items: ['bread', 'bagels', 'crumpets']},
   {g: 'Cupboard and snacks', aisle: 'Cupboard', items: ['cereal', 'porridge oats', 'jam', 'peanut butter', 'biscuits', 'crisps', 'chocolate', 'nuts']},
   {g: 'Fruit and veg', aisle: 'Fruit & veg', items: ['bananas', 'apples', 'oranges', 'grapes', 'salad bag']},
@@ -1264,6 +1264,7 @@ function renderShop() {
     if (!hasPlan) html += `<div class="card"><p class="help" style="font-size:14px;margin:0">Nothing planned for this week yet. Plan it on the Plan tab and the meals' ingredients appear here. You can still add household items and anything else now.</p></div>`;
     html += `<div class="card"><div class="shopsum"><span class="big2">${left}</span><span style="font-size:14px;line-height:1.25">to buy<br><span class="count">${p && p.locked ? 'Week locked in' : hasPlan ? "Week isn't locked yet, so this may change" : 'Nothing planned yet'}</span></span>
       <span style="margin-left:auto" class="row"><button class="btn sm" id="copyList">${ICON.copy} Copy</button><button class="btn sm" id="manageIng">Ingredients</button></span></div></div>`;
+    html += `<div class="addrow"><input type="text" id="shopAdd" placeholder="Add something to the list" maxlength="60" aria-label="Add an item to the list"><button class="btn" id="shopAddBtn" style="flex:none">${ICON.plus} Add</button></div>`;
     const needy = (p ? p.days : []).map((e, k) => needsSides(e) ? DAYS[k] : null).filter(Boolean);
     if (needy.length) html += `<div class="card" style="border-color:var(--tomato)"><b>${needy.length} night${needy.length === 1 ? '' : 's'} still need${needy.length === 1 ? 's' : ''} sides (${needy.join(', ')})</b><p class="help" style="margin:4px 0 0">Tap "Pick sides" on those tickets in the Plan tab so the carbs and veg are on this list.</p></div>`;
     const row = r => {
@@ -1278,7 +1279,6 @@ function renderShop() {
     for (const [aisle, list] of groups) {
       html += `<div class="sgroup">${esc(aisle)}</div>` + list.map(row).join('');
     }
-    html += `<div class="addrow"><input type="text" id="shopAdd" placeholder="Add something else" maxlength="60" aria-label="Add an item to the list"><button class="btn" id="shopAddBtn" style="flex:none">${ICON.plus} Add</button></div>`;
     html += homeBlock(sh);
     if (check.length) {
       html += `<div class="sgroup">Quick check: do you have these?</div>` + check.map(r => `<div class="qrow"><div style="min-width:0"><div class="sn">${esc(r.name)}${r.meals.length > 1 ? `<span class="x2">×${r.meals.length}</span>` : ''}</div><div class="ss">${esc(usedBy(r))}</div></div>
@@ -1302,7 +1302,8 @@ function renderShop() {
 }
 const homeKey = n => 'h-' + slug(n);
 function homeCatalog() {
-  const groups = HOME_GROUPS.map(g => ({g: g.g, aisle: g.aisle, items: [...g.items], custom: new Set()}));
+  const hidden = new Set((S.settings.hiddenRegulars || []).map(x => String(x).toLowerCase()));
+  const groups = HOME_GROUPS.map(g => ({g: g.g, aisle: g.aisle, items: g.items.filter(x => !hidden.has(x)), custom: new Set()}));
   const find = name => groups.find(x => x.g.toLowerCase() === String(name || '').toLowerCase());
   for (const cg of (S.settings.regularGroups || [])) if (cg && cg.g && !find(cg.g)) groups.push({g: cg.g, aisle: cg.aisle || 'Household', items: [], custom: new Set()});
   const known = new Set(groups.flatMap(g => g.items.map(x => x.toLowerCase())));
@@ -1331,7 +1332,7 @@ function homeBlock(sh) {
   const count = cat.flatMap(g => g.items).filter(n => homeOn(sh, n)).length;
   const chip = (g, n) => {
     const b = `<button class="fchip" data-home="${esc(n)}" aria-pressed="${mode ? weekly.includes(n) : homeOn(sh, n)}">${weekly.includes(n) && !mode ? '↻ ' : ''}${esc(n)}</button>`;
-    return g.custom.has(n) ? `<span class="chipwrap">${b}<button class="chipx" data-homedel="${esc(n)}" aria-label="Remove ${esc(n)} from your regulars">×</button></span>` : b;
+    return `<span class="chipwrap">${b}<button class="chipx" data-homedel="${esc(n)}" aria-label="Remove ${esc(n)} from your regulars">×</button></span>`;
   };
   const aisleOpts = sel => Object.keys(AISLE_ORDER).filter(a => a !== 'Added by you').map(a => `<option ${a === sel ? 'selected' : ''}>${esc(a)}</option>`).join('');
   return `<details class="sd" id="dHome"><summary>Regulars and household${count ? ` (${count} on the list)` : ''}</summary>
@@ -1342,7 +1343,7 @@ function homeBlock(sh) {
     <div class="addrow"><input type="text" id="homeNew" placeholder="e.g. wine, cat litter" maxlength="40" aria-label="Name of your own item"></div>
     <div class="addrow" style="margin-top:8px"><select id="homeGroup" aria-label="Category" style="flex:1;min-width:0">${cat.map(g => `<option>${esc(g.g)}</option>`).join('')}<option value="__new__">New category…</option></select><button class="btn sm" id="homeAddBtn" style="flex:none">${ICON.plus} Add</button></div>
     <div id="homeNewWrap" hidden style="margin-top:8px"><div class="addrow"><input type="text" id="homeNewGroup" placeholder="New category name, e.g. Pets" maxlength="30" aria-label="New category name"><select id="homeAisle" aria-label="Aisle for the new category" style="width:auto;max-width:130px;padding:6px 8px;font-size:13px">${aisleOpts('Household')}</select></div><p class="help" style="margin:4px 0 0">The aisle is where its items show on your list.</p></div>
-    <p class="help" style="margin:6px 0 0">Your items are kept here for next time. Tap the × beside one to remove it.</p></details>`;
+    <p class="help" style="margin:6px 0 0">Your items are kept here for next time. Tap the × beside any item to remove it. You can undo straight after.</p></details>`;
 }
 function toggleHome(name) {
   const key = homeKey(name), sh = S.shop[S.week] || {}, on = homeOn(sh, name), aisle = homeAisle(name);
@@ -1373,10 +1374,20 @@ function addHomeCustom() {
   toast(exists ? `${name} is already in your regulars, added to the list` : `${name} added to ${group}`);
 }
 function removeHomeCustom(name) {
-  const lc = name.toLowerCase();
-  saveSettings({regularItems: (S.settings.regularItems || []).filter(i => !(i && String(i.name).toLowerCase() === lc)), householdExtra: (S.settings.householdExtra || []).filter(n => String(n).toLowerCase() !== lc), weeklyItems: (S.settings.weeklyItems || []).filter(n => String(n).toLowerCase() !== lc)});
-  shopPatch(S.week, {manual: {[homeKey(name)]: {removed: true}}, checked: {[homeKey(name)]: false}});
-  toast(`${name} removed from your regulars`);
+  const lc = name.toLowerCase(), key = homeKey(name), builtin = HOME_GROUPS.some(g => g.items.includes(lc));
+  const before = {regularItems: S.settings.regularItems || [], householdExtra: S.settings.householdExtra || [], weeklyItems: S.settings.weeklyItems || [], hiddenRegulars: S.settings.hiddenRegulars || []};
+  const wasOn = homeOn(S.shop[S.week] || {}, name);
+  saveSettings({
+    regularItems: before.regularItems.filter(i => !(i && String(i.name).toLowerCase() === lc)),
+    householdExtra: before.householdExtra.filter(n => String(n).toLowerCase() !== lc),
+    weeklyItems: before.weeklyItems.filter(n => String(n).toLowerCase() !== lc),
+    ...(builtin ? {hiddenRegulars: [...new Set([...before.hiddenRegulars.map(x => String(x).toLowerCase()), lc])]} : {})
+  });
+  shopPatch(S.week, {manual: {[key]: {removed: true}}, checked: {[key]: false}});
+  toast(`${name} removed from your regulars`, 'Undo', () => {
+    saveSettings(before);
+    if (wasOn) shopPatch(S.week, {manual: {[key]: {name, removed: false, home: true, aisle: homeAisle(name)}}});
+  });
 }
 function addManual() {
   const el = $('#shopAdd'); if (!el) return; const name = el.value.trim(); if (!name) return;
