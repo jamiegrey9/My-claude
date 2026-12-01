@@ -93,6 +93,7 @@ const SWITCH = `
 const html = pagesHtml({
   title: "Dual-Head Gamma Camera",
   eyebrow: "Nuclear medicine · SPECT gamma camera · Tc-99m",
+  credit: { name: "Jamie Farshadi", email: "jamie.farshadi@nhs.net" },
   modes,
   css: CSS + DET_CSS + (clin ? clin.CSS : "") + SHORT_CSS,
   kitCss: k.ISO_CSS,

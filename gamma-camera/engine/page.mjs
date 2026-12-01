@@ -152,6 +152,10 @@ const MODE_CSS = `
 .modesw button small{font:500 10px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .modesw button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .modesw button[aria-pressed="true"] small{color:var(--surface);opacity:.7}
+.eyebar{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;width:100%}
+.eyebar .eyebrow{width:auto}
+.credit{font:500 10.5px/1.2 var(--font-mono);letter-spacing:.04em;color:var(--ink-2)}
+.credit-mail{user-select:all;color:var(--accent)}
 .mode{min-height:0;display:grid}
 .mode[hidden]{display:none!important}
 .mode>.main{min-height:0}
@@ -199,7 +203,7 @@ export function modeHtml({ id, title, figLabel = "", svg, parts, steps, controls
 }
 
 // modes: [{ id, label, sub, lede, html }]; script runs after the engine and DATA_* consts.
-export function pagesHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap", title, eyebrow = "", modes, css = "", kitCss = "", data = {}, script }) {
+export function pagesHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap", title, eyebrow = "", credit = null, modes, css = "", kitCss = "", data = {}, script }) {
   return `<title>${esc(title)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,7 +211,7 @@ export function pagesHtml({ fonts = "https://fonts.googleapis.com/css2?family=IB
 <style>${kitCss}${BASE_CSS}${MODE_CSS}${css}</style>
 <div class="app iso">
   <header class="top">
-    ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
+    <div class="eyebar">${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}${credit ? `<span class="credit">Created by ${esc(credit.name)} · <span class="credit-mail">${esc(credit.email)}</span></span>` : ""}</div>
     <div class="title"><h1>${esc(title)}</h1><p data-lede>${esc(modes[0].lede)}</p></div>
     <div class="modesw" role="group" aria-label="Mode">${modes.map((m, i) => `<button type="button" data-modesw="${m.id}" aria-pressed="${i === 0}">${esc(m.label)} <small>${esc(m.sub)}</small></button>`).join("")}</div>
   </header>
