@@ -46,6 +46,7 @@ const html = pageHtml({
   css, kitCss: k.ISO_CSS,
   data: { X, PARTS, STEPS: STEPS_TEXT, ACTS, W, H, MODELS: models(), K: G.scaleOf(P), VIEW: G.viewOf(P), processName },
   script: SCRIPT,                           // device script; must call SimEngine({ data: DATA, ... })
+  // credit: defaults to CREDIT (Jamie Farshadi, jamie.farshadi@nhs.net), shown in the header; keep it
 });
 writeFileSync("device.html", html); writeFileSync("device-standalone.html", standalone(html));
 ```

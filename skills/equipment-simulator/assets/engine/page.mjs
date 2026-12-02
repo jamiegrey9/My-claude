@@ -1,5 +1,5 @@
 // One-screen page builder for equipment simulators (Node). Pairs with engine.js.
-// pageHtml({ title, eyebrow, lede, figLabel, svg, parts, groups, steps, controls, result, css, data, script, kitCss })
+// pageHtml({ credit, title, eyebrow, lede, figLabel, svg, parts, groups, steps, controls, result, css, data, script, kitCss })
 // - svg: the figure <svg> string (kit figureSvg output, effect layers already in place)
 // - parts: { id: { name, group, ... } } in display order; groups come from part.group
 // - steps: [{ title, body }]
@@ -33,6 +33,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-bod
 .top .eyebrow{font:500 10.5px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);width:100%}
 .top h1{font:600 clamp(20px,2.2vw,28px)/1.1 var(--font-display);margin:0;letter-spacing:-.01em}
 .top p{margin:0;color:var(--ink-2);font-size:13px;min-width:0;flex:1 1 320px}
+.top .credit{flex:none;margin-left:auto;font:500 10.5px/1.3 var(--font-mono);letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.top .credit a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+.top .credit a:hover{color:var(--ink-2)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:12px;min-height:0}
 .figure-card{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--anatomy-card,var(--surface));border:1px solid var(--rule);border-radius:6px;overflow:hidden;--anatomy-paper:var(--anatomy-card)}
 .stage{position:relative;min-height:0;outline:none;overflow:hidden}
@@ -141,7 +144,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 }
 `;
 
-export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap", title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "" }) {
+// Author credit shown on every simulator page (header, right) and as <meta name="author">.
+export const CREDIT = { name: "Jamie Farshadi", email: "jamie.farshadi@nhs.net" };
+
+export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap", title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "", credit = CREDIT }) {
   const groups = [];
   for (const [id, p] of Object.entries(parts)) {
     let g = groups.find((x) => x.name === p.group);
@@ -151,6 +157,7 @@ export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM
   const dock = groups.map((g) => `<span class="grp">${esc(g.name)}</span>` + g.ids.map((id) => `<button class="chip" type="button" data-pick="${id}"${parts[id].fixed ? " data-fixed" : ""} aria-pressed="false">${esc(parts[id].name)}</button>`).join("")).join("");
   const body = `<title>${esc(title)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+${credit ? `<meta name="author" content="${esc(credit.name)} <${esc(credit.email)}>">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${fonts}">
 <style>${kitCss}${BASE_CSS}${css}</style>
@@ -159,6 +166,7 @@ export function pageHtml({ fonts = "https://fonts.googleapis.com/css2?family=IBM
     ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
     <h1>${esc(title)}</h1>
     <p>${esc(lede)}</p>
+    ${credit ? `<span class="credit">Made by ${esc(credit.name)} · <a href="mailto:${esc(credit.email)}">${esc(credit.email)}</a></span>` : ""}
   </header>
   <div class="main">
     <section class="figure-card" aria-label="${esc(title)} figure">

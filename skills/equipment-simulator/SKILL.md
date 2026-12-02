@@ -167,6 +167,14 @@ Other looks are welcome when asked for (a flat-vector explainer, a blueprint, a 
 keep the same parts, words, physics and interactions and change only the drawing and the page
 styling (`references/engine.md`, "Restyling"; `examples/xray-flat/`).
 
+## Credit
+
+Every simulator carries its author credit: "Made by Jamie Farshadi · jamie.farshadi@nhs.net",
+small and quiet at the right of the header, with the address as a `mailto:` link, plus
+`<meta name="author">`. `pageHtml()` adds both by default (`CREDIT` in `assets/engine/page.mjs`).
+Keep it on every build and every restyle; never pass `credit: null` or hide `.credit` unless the
+author asks. In a restyle, restyle the credit to suit the look rather than removing it.
+
 ## Publishing
 
 Publish the page as an Artifact (HTML, no doctype; the template is already in that form) and keep

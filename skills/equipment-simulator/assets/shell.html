@@ -23,6 +23,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-bod
 .top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0}
 .top h1{font:600 clamp(20px,2.2vw,28px)/1.1 var(--font-display);margin:0}
 .top p{margin:0;color:var(--ink-2);font-size:13px;min-width:0;flex:1 1 300px}
+.top .credit{flex:none;margin-left:auto;font:500 10.5px/1.3 var(--font-mono);letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.top .credit a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:12px;min-height:0}
 .figure-card{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .stage{position:relative;min-height:0;outline:none}
@@ -65,6 +67,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
   <header class="top">
     <h1>[Device name]</h1>
     <p>[One line: what the learner can do here. Click a part to pull it out; play the process to follow it.]</p>
+    <span class="credit">Made by Jamie Farshadi · <a href="mailto:jamie.farshadi@nhs.net">jamie.farshadi@nhs.net</a></span>
   </header>
   <div class="main">
     <section class="figure-card" aria-label="[Device] figure">
