@@ -31,6 +31,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-bod
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1640px;margin:0 auto;background:var(--bg)}
 .top{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;min-width:0}
 .top .eyebrow{font:500 10.5px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);width:100%}
+.top .credit{text-transform:none;letter-spacing:.04em;color:var(--ink-2)}.top .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .top h1{font:600 clamp(20px,2.2vw,28px)/1.1 var(--font-display);margin:0;letter-spacing:-.01em}
 .top p{margin:0;color:var(--ink-2);font-size:13px;min-width:0;flex:1 1 320px}
 .main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:12px;min-height:0}
@@ -133,7 +134,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 }
 `;
 
-export function pageHtml({ title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "" }) {
+export function pageHtml({ author = null, title, eyebrow = "", lede, figLabel = "", svg, parts, steps, controls, controlsTitle = "Controls", controlsNote = "", result, resultTitle = "Result", resultNote = "", css = "", data, script, kitCss = "" }) {
   const groups = [];
   for (const [id, p] of Object.entries(parts)) {
     let g = groups.find((x) => x.name === p.group);
@@ -148,7 +149,7 @@ export function pageHtml({ title, eyebrow = "", lede, figLabel = "", svg, parts,
 <style>${kitCss}${BASE_CSS}${css}</style>
 <div class="app iso">
   <header class="top">
-    ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
+    ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}${author ? ` · <span class="credit">Created by ${esc(author.name)} · <a href="mailto:${esc(author.email)}">${esc(author.email)}</a></span>` : ""}</span>` : ""}
     <h1>${esc(title)}</h1>
     <p>${esc(lede)}</p>
   </header>

@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== Console: the scanner's screen, one view per step (canvas) ===== */
 const CON = (() => {
   const box = $(".console"), cv = $(".con-cv"), ctx = cv.getContext("2d");

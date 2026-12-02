@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 // Small polygon-mesh renderer in the Anatomy kit's style: back-face culling, painter's sort,
 // four-band tone from the kit's light, and feature lines (boundaries, silhouettes, creases).
 // Used at build time for the static drawing; the same algorithm runs in the page for the rotor.

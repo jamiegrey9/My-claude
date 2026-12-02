@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 // The mock patient: one shape description shared by the drawing (mannequin) and the phantom (CT data).
 // Patient coordinates: u (mm) from the top of the head toward the feet, y lateral (+y = patient's left),
 // h height above the tabletop. Adult, supine, head first, arms raised above the head.

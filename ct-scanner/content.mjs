@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 // Words for the CT simulator: part cards and step captions. Checked against facts.md.
 export const PARTS = {
   gantry: {

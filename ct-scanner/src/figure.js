@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== Figure: rotating drum, beam, couch and patient motion, helix trace, lasers, slice stack ===== */
 const X = DATA.X;
 const NS = "http://www.w3.org/2000/svg";

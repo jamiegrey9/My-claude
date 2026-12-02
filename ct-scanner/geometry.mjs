@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 // CT scanner geometry (millimetres). World axes: x along the couch (the scanner's z-axis; +x is into
 // the gantry, the patient goes in head first), y lateral, z up. Isocentre at (0, 0, ZI).
 // The viewer is on the +y side, so y < 0 is the far half of the gantry (drawn solid) and y > 0 the

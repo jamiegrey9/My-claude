@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== End-on inset: the gantry seen from the patient's feet ===== */
 const INSET = (() => {
   const host = $(".inset"), svg = $("svg", host);

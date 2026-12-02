@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 // Builds the CT scanner simulator: node build.mjs → ct-scanner.html (Artifact body) + ct-scanner-standalone.html
 import { readFileSync, writeFileSync } from "node:fs";
 import * as k from "./kit/iso-kit.mjs";
@@ -110,7 +111,9 @@ const result = `
 
 const SCRIPT = [`const WORKER_SRC = ${JSON.stringify(WORKER_SRC)};`, src("model.js"), src("figure.js"), src("console.js"), src("inset.js"), src("main.js")].join("\n");
 
+const AUTHOR = { name: "Jamie Farshadi", email: "jamie.farshadi@nhs.net" };
 const html = pageHtml({
+  author: AUTHOR,
   title: "CT Scanner Anatomy",
   eyebrow: "Computed tomography · helical multislice scanner",
   lede: "A CT gantry cut open with its near half see-through. Press Play to follow one chest–abdomen–pelvis scan from set-up to 3D images, or click any part to pull it out and turn it in 3D. Motion is slowed or speeded up so it can be followed.",

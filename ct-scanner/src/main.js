@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== Main: worker data, controls, dose, the step timeline and the engine ===== */
 const S = { scout: null, scoutId: 0, feat: null, featId: 0, art: null, artId: 0, volTab: "axial", artTab: "metal", userTab: false };
 const FEAT_U = 690;                                   // featured slice: upper abdomen (liver, kidneys, spine)

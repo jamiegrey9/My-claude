@@ -1,5 +1,7 @@
 # Facts: multislice helical CT scanner (third generation)
 
+Created by Jamie Farshadi (jamie.farshadi@nhs.net)
+
 Main source: Farr's Physics for Medical Imaging, 2nd ed. (2008), Chapter 7 "Computed tomography" (cited
 as **Farr §x**). Supporting sources: Bushberg et al., *The Essential Physics of Medical Imaging*, 3rd ed.,
 ch. 10–11 (**Bushberg**); IEC 60601-2-44 / AAPM Report 96 for CTDI definitions (**AAPM 96**); ImPACT /

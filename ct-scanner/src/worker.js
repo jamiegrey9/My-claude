@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== Reconstruction worker: scout, featured slice, artefact slices and the whole volume =====
    Runs model.js off the main thread so the animation never stutters. */
 let job = 0;

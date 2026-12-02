@@ -1,3 +1,4 @@
+// Created by Jamie Farshadi (jamie.farshadi@nhs.net)
 /* ===== CT model: technique, dose, phantom patient, scout, smart mA, projections and FBP =====
    Everything the page shows comes from here, so captions, animation and images agree. */
 const PAT = DATA.PAT, Wd = DATA.X.world;

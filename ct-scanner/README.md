@@ -1,5 +1,7 @@
 # CT scanner simulator
 
+Created by Jamie Farshadi (jamie.farshadi@nhs.net)
+
 An interactive teaching simulator of a helical multislice CT scanner, built in the Anatomy style:
 the gantry is cut in half with the near half see-through, the patient rides the couch through the
 bore, and a nine-step scan plays from patient set-up to 3D images and artefacts.
