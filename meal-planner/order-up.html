@@ -700,7 +700,7 @@ function uniqueId(base, coll) { let id = slug(base), n = 2; while (coll[id]) id 
 function promote(i) {
   const p0 = planOf(S.week), e = p0 && p0.days[i]; if (!e || !isWild(e)) return;
   const id = uniqueId(e.name, S.meals);
-  const doc = {name: e.name, cat: e.cat, days: ALL_DAYS, weekend: false, fav: false, link: safeUrl(e.link) || '', notes: e.blurb || '', createdAt: Date.now()};
+  const wr = docForRef(e.ref), doc = {name: e.name, cat: e.cat, days: ALL_DAYS, weekend: false, fav: false, link: safeUrl(e.link) || '', notes: e.blurb || '', ing: (wr && wr.d.ing) || [], createdAt: Date.now()};
   S.meals[id] = doc; Store.set('meals/' + id, doc);
   const p = clone(p0); p.days[i] = {...e, ref: 'm:' + id, src: 'meal'}; delete p.days[i].blurb; savePlan(p);
   toast(`${e.name} added to your meals`); openDay(i);
@@ -990,7 +990,7 @@ function openDay(i) {
   const lockedTbd = locked && e && e.src === 'tbd';
   const dmeal = e && !isBlank(e) && docForRef(e.ref);
   let sidesBlock = '';
-  if (dmeal && dmeal.src === 'meal') {
+  if (dmeal && (dmeal.src === 'meal' || dmeal.src === 'wild')) {
     const skip = new Set(e.skip || []), base = [...new Set(baseIngredients(e))];
     const sidesNow = e.sides || [], flagged = !!dmeal.d.needsSides;
     sidesBlock = (flagged || sidesNow.length ? `<div style="margin-top:12px"><button class="btn ${needsSides(e) ? 'go' : 'alt'}" data-a="sides">${needsSides(e) ? 'Pick sides' : sidesNow.length ? `With ${esc(sidesNow.join(', '))}. Change` : 'No sides. Change'}</button></div>` : '') +
@@ -1142,13 +1142,13 @@ const needsSides = e => {
   const r = docForRef(e.ref); return !!(r && r.src === 'meal' && r.d.needsSides);
 };
 function baseIngredients(e) {
-  const r = e && docForRef(e.ref); if (!r || r.src !== 'meal') return [];
+  const r = e && docForRef(e.ref); if (!r) return [];
   const d = r.d, base = Array.isArray(d.ing) ? d.ing : [], keys = [e.style, e.variant].filter(Boolean).map(x => String(x).toLowerCase()), extra = [];
   for (const [k, v] of Object.entries(d.extras || {})) if (keys.includes(k.toLowerCase()) && Array.isArray(v)) extra.push(...v);
   return [...base, ...extra];
 }
 function mealIngredients(e) {
-  const r = e && docForRef(e.ref); if (!r || r.src !== 'meal') return null;
+  const r = e && docForRef(e.ref); if (!r) return null;
   const skip = new Set(e.skip || []);
   const all = [...baseIngredients(e).filter(n => !skip.has(slug(n))), ...(e.sides || [])];
   return all.length ? all : null;
@@ -1561,7 +1561,7 @@ function renderMeals() {
     if (d.flex && (d.flex.meat || d.flex.veg)) subs.push([d.flex.meat, d.flex.veg].filter(Boolean).join(' or '));
     if (Array.isArray(d.styles) && d.styles.length) subs.push(`${d.styles.length} options`);
     if (d.fav) subs.push('Favourite');
-    if (it.src === 'meal' && !(Array.isArray(d.ing) && d.ing.length)) subs.push('no ingredients yet');
+    if (!(Array.isArray(d.ing) && d.ing.length)) subs.push('no ingredients yet');
     if (d.needsSides) subs.push('pick sides');
     subs.push(info.last ? `last had ${dayDiff(todayKey(), info.last)}d ago` : 'not had yet');
     return `<button class="mrow" data-edit="${esc(it.ref)}" style="--cat:${esc(catColor(d.cat))}"><span class="bar"></span>
@@ -1597,6 +1597,8 @@ function openMealForm(r, wild, opts = {}) {
       <label class="f">Ingredients, comma separated<textarea id="f-ing" rows="3" placeholder="beef mince, onion, garlic, tinned tomatoes">${esc((d.ing || []).join(', '))}</textarea></label>
       <label class="f">Extras for an option, one per line<textarea id="f-extras" rows="2" placeholder="Jerk: jerk paste, lime">${esc(extrasText(d.extras))}</textarea></label>
       <p class="help" style="margin-top:-6px">List things to buy once, like "garlic" or "paprika". Whether each shows on the shopping list depends on its Buy, Check or Pantry tag. Extras are added only when you pick that glaze or meat/veggie version.</p>`}
+      ${wild ? `<label class="f">Ingredients, comma separated<textarea id="f-ing" rows="3" placeholder="chicken thighs, onion, garlic, tinned tomatoes">${esc((d.ing || []).join(', '))}</textarea></label>
+      <p class="help" style="margin-top:-6px">List things to buy once, like "garlic". They go on the shopping list when this recipe is on your plan.</p>` : ''}
       <div class="row" style="flex-wrap:wrap">
         <button class="btn go" type="submit">${r ? 'Save changes' : esc(opts.submitLabel || 'Add to menu')}</button>
         ${r && fat > 0.03 ? '<button class="btn" type="button" data-cool>Clear cooldown</button>' : ''}
@@ -1614,7 +1616,7 @@ function openMealForm(r, wild, opts = {}) {
       if (link && !safeUrl(link)) { toast('Links need to start with https://'); return; }
       const coll = wild ? S.wild : S.meals, base = wild ? 'wild/' : 'meals/';
       let doc;
-      if (wild) doc = {...(r ? r.d : {}), name, cat: $('#f-cat', s).value, url: link};
+      if (wild) { doc = {...(r ? r.d : {}), name, cat: $('#f-cat', s).value, url: link, ing: parseList($('#f-ing', s).value)}; ensureIngredients(doc.ing); }
       else {
         const styles = $('#f-styles', s).value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12);
         const fm = $('#f-fm', s).value.trim(), fv = $('#f-fv', s).value.trim();
@@ -1637,7 +1639,7 @@ function openMealForm(r, wild, opts = {}) {
       if (ev.target.closest('[data-x]')) { if (opts.onCancel) opts.onCancel(); else closeSheet(); }
       if (ev.target.closest('[data-cool]')) { const patch = {fatigue: 0, fatigueAt: Date.now()}; r.coll[r.id] = {...r.d, ...patch}; Store.update(r.path, patch); closeSheet(); scheduleRender(); toast('Cooldown cleared'); }
       if (ev.target.closest('[data-promote]')) {
-        const id = uniqueId(r.d.name, S.meals), doc = {name: r.d.name, cat: r.d.cat, link: safeUrl(r.d.url) || '', days: ALL_DAYS, weekend: false, fav: false, notes: '', createdAt: Date.now()};
+        const id = uniqueId(r.d.name, S.meals), doc = {name: r.d.name, cat: r.d.cat, link: safeUrl(r.d.url) || '', days: ALL_DAYS, weekend: false, fav: false, notes: '', ing: r.d.ing || [], createdAt: Date.now()};
         S.meals[id] = doc; Store.set('meals/' + id, doc); closeSheet(); scheduleRender(); toast(`${r.d.name} added to your meals`);
       }
       const del = ev.target.closest('[data-del]');
