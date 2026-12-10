@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
-/* VOICE  calm, exact, a household ledger read like a timetable
+/* VOICE  calm, exact, a household ledger; soft pastel colour per part of your wealth
    IDEA   a Swiss railway timetable: hard left edge, big hanging figures, thick top rules
    PICTURE the net-worth projection band, large, in the first screen
    COLOUR white, black, signal red for the active tab only; charts use the validated palette
@@ -19,7 +19,11 @@
  --mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e2e2e2,#2e2e2e);--axis:light-dark(#c2c2c2,#474747);
  --red:light-dark(#e4002b,#ff4d61);--ok:light-dark(#006c10,#53c556);--warn:#fbb315;--crit:#dc3c3d;
  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
- --s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+ --s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);
+ --p-home:light-dark(#dbeafe,#1b2b40);--p-mtg:light-dark(#fde2e8,#3b1f28);--p-sav:light-dark(#ffe6d2,#3b2a1b);--p-shr:light-dark(#d4f2e5,#16332a);
+ --p-cmp:light-dark(#ebe4fb,#2a2440);--p-pen:light-dark(#fff0bf,#363015);--p-oth:light-dark(#fbe1f0,#3a1e31);--p-asm:light-dark(#e4edf2,#1f272c);--p-hdr:light-dark(#f1ecfc,#1d1a29);
+ --tint:var(--p-cmp)}
+#t-dashboard{--tint:var(--p-cmp)}#t-mortgage{--tint:var(--p-mtg)}#t-property{--tint:var(--p-home)}#t-savings{--tint:var(--p-sav)}#t-shares{--tint:var(--p-shr)}#t-compare{--tint:var(--p-cmp)}#t-pensions{--tint:var(--p-pen)}#t-assumptions{--tint:var(--p-asm)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -27,22 +31,27 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-
 h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0}
 h2{font-size:22px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
 h3{font-size:17px;margin:0 0 6px}
-.top{border-top:6px solid var(--ink);padding:18px max(4vw,16px) 0}
+.top{background:var(--p-hdr);padding:22px max(4vw,16px) 6px}
 .top p{color:var(--mut);margin:4px 0 0;font-size:14px}
-nav{display:flex;gap:4px;overflow-x:auto;padding:12px max(4vw,16px) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:9}
+nav{display:flex;gap:4px;overflow-x:auto;padding:12px max(4vw,16px) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--p-hdr);z-index:9}
 nav a{flex:none;padding:10px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
-nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+nav a::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0;background:var(--c,#b39cf0)}
+nav a[href="#mortgage"]{--c:#f48fb1}nav a[href="#property"]{--c:#7fb3f5}nav a[href="#savings"]{--c:#ffaf73}nav a[href="#shares"]{--c:#5fd3a4}nav a[href="#pensions"]{--c:#f0c94a}nav a[href="#assumptions"]{--c:#9fb6c4}
 main{padding:20px max(4vw,16px) 80px;max-width:1240px}
 section.tab{display:none}section.tab.on{display:block}
 .lede{color:var(--mut);max-width:70ch;margin:0 0 16px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-top:3px solid var(--ink);margin:0 0 24px}
-.fg{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:0 0 20px}
+.fg{padding:12px 16px;background:var(--tint);border-radius:14px}
+.fg.c-home{background:var(--p-home)}.fg.c-sav{background:var(--p-sav)}.fg.c-shr{background:var(--p-shr)}.fg.c-pen{background:var(--p-pen)}.fg.c-mtg{background:var(--p-mtg)}.fg.c-oth{background:var(--p-oth)}
 .fg .l{font-size:13px;color:var(--mut)}
 .fg .fig-n{font-size:clamp(22px,3vw,30px);line-height:1.1;white-space:nowrap}
 .fg .d{font-size:13px;color:var(--mut)}
 .hero{grid-column:1/-1}.hero .fig-n{font-size:clamp(44px,7vw,64px)}
-.card{border-top:1px solid var(--ink);padding:14px 0 18px;margin:0 0 18px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 32px}
+.card{background:color-mix(in srgb,var(--tint) 40%,var(--bg));border-radius:16px;padding:18px 20px;margin:0 0 16px}
+.card .figs .fg{background:var(--bg)}
+.grid2{gap:0 16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px}
 .fig{position:relative;height:340px;margin:8px 0}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:3;min-width:150px}
@@ -59,6 +68,7 @@ textarea{min-height:88px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button.pri{background:var(--ink);color:var(--bg)}
+button:not(.pri):not(.x){background:var(--bg)}
 button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--ink);padding:6px 6px 6px 0}
@@ -498,7 +508,7 @@ function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,nu
  // dashboard
  const snaps=S.snapshots.list;const last=snaps.at(-1);
  $("dashFigs").innerHTML=fig("Net worth today",gbp(T.net),last?`${T.net-last.net>=0?"+":""}${gbp(T.net-last.net)} since ${dLabel(last.date)}`:"Save a snapshot to track change","hero")+
-  fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`)+fig("Savings",gbp(T.sav))+fig("Stocks & shares",gbp(T.isa))+fig("Pensions",gbp(T.pen))+
+  fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`,"c-home")+fig("Savings",gbp(T.sav),"","c-sav")+fig("Stocks & shares",gbp(T.isa),"","c-shr")+fig("Pensions",gbp(T.pen),"","c-pen")+
   fig(`In ${H} years (middle)`,gbp(nMid.at(-1)),`range ${gbpK(nLo.at(-1))} to ${gbpK(nHi.at(-1))}${real?" in today's money":""}`);
  $("projTitle").textContent=`Net worth over the next ${H} years`;
  legend("projLegend",[{name:"Middle estimate",col:"--s1"},{name:"Cautious to optimistic",col:"--s1",box:1}]);
