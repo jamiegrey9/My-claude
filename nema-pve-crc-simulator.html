@@ -56,7 +56,7 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px so
 
 /* grid */
 main.grid{flex:1;min-height:0;display:grid;gap:8px;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(270px,.62fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(240px,.5fr);
   grid-template-rows:minmax(0,1.38fr) minmax(0,1fr);
   grid-template-areas:"f1 f2 side" "f3 f4 side"}
 #fig1{grid-area:f1}#fig2{grid-area:f2}#fig3{grid-area:f3}#fig4{grid-area:f4}.side{grid-area:side}
@@ -160,6 +160,28 @@ footer.bar2{background:var(--card);border:1px solid var(--line);border-radius:10
 .ctl .v{font:500 11.5px var(--f-mono);min-width:44px;color:var(--ink)}
 .ctl .seg button{padding:2px 7px;font-size:11.5px}
 
+/* layers bar */
+footer.bar2 .row1{gap:8px}
+.steps{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.steps .arr{color:var(--muted);font-size:14px}
+.step{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:3px 10px 3px 4px;background:var(--card2);color:var(--muted);cursor:pointer;font-size:12.5px;white-space:nowrap}
+.step i{font:600 10.5px/18px var(--f-mono);font-style:normal;width:18px;height:18px;border-radius:50%;text-align:center;background:var(--line);color:var(--ink2)}
+.step.done{color:var(--ink2);background:var(--card)}
+.step.done i{background:color-mix(in srgb,var(--c-slice) 35%,var(--card));color:var(--ink)}
+.step.on{color:var(--selink);background:var(--sel);border-color:var(--sel)}
+.step.on i{background:var(--c-slice);color:#fff}
+.stepnav{border:1px solid var(--line);background:var(--card);border-radius:7px;height:28px;padding:0 10px;cursor:pointer;color:var(--ink2);font-size:12.5px;white-space:nowrap}
+.stepnav.next{background:var(--c-slice);border-color:var(--c-slice);color:#fff;font-weight:500;margin-left:4px}
+.stepnav:disabled{opacity:.45;cursor:default}
+footer.bar2 .row2 .now{flex:1;min-width:0;white-space:normal;line-height:1.3;font-size:12.5px}
+#f2snap{pointer-events:none;opacity:0}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both;transform-box:fill-box;transform-origin:center}
+polyline.pop{animation:fadein .6s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#crccard,#cntcard{flex:0 0 auto}
+#crccard .sbody p{font-size:12.2px}
+
 /* sources dialog */
 dialog{max-width:680px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:16px 20px;font-size:12.5px;line-height:1.45}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -208,17 +230,6 @@ dialog .maker{font-weight:500;user-select:text}
     <span class="maker">Made by Jamie Farshadi · jamie.farshadi@nhs.net</span>
   </div>
   <div class="pick">
-    <span class="lbl">Sphere statistic</span>
-    <div class="seg" id="metricSeg">
-      <button data-m="max" aria-pressed="true">CRC<sub>max</sub></button>
-      <button data-m="peak" aria-pressed="false">CRC<sub>peak</sub></button>
-      <button data-m="mean" aria-pressed="false">CRC<sub>mean</sub></button>
-    </div>
-    <span class="lbl">PSF recon</span>
-    <div class="seg" id="psfSeg">
-      <button data-p="0" aria-pressed="true">Off</button>
-      <button data-p="1" aria-pressed="false">On</button>
-    </div>
     <button class="iconbtn" id="srcBtn" title="Sources and simplifications">Sources</button>
     <button class="iconbtn" id="themeBtn" title="Toggle light/dark theme">Theme</button>
   </div>
@@ -235,14 +246,13 @@ dialog .maker{font-weight:500;user-select:text}
     <div class="chead"><span>Fig 2</span><span class="t">Reconstructed transverse slice</span></div>
     <div class="cbody" id="f2body">
       <div class="tools">
-        <button class="chip" id="chipVox" aria-pressed="false" title="Show the voxel grid without display smoothing">Show voxels</button>
         <button class="chip" id="chipTrue" aria-pressed="true">True outline</button>
-        <button class="chip" id="chipRoi" aria-pressed="true">ROIs</button>
       </div>
       <div class="lut"><span>0</span><i></i><span>16 kBq/mL</span></div>
       <div class="imgwrap" id="imgwrap">
         <div class="imgbox" id="imgbox">
           <canvas id="f2can"></canvas>
+          <canvas id="f2snap"></canvas>
           <svg id="f2svg" viewBox="-160 -165 320 260" preserveAspectRatio="none"></svg>
         </div>
       </div>
@@ -261,20 +271,20 @@ dialog .maker{font-weight:500;user-select:text}
   <section class="card" id="fig4">
     <div class="chead"><span>Fig 4</span><span class="t">Contrast recovery vs sphere size</span></div>
     <div class="cbody">
-      <div class="tools" style="left:auto;right:8px">
-        <div class="seg" id="xSeg"><button data-x="d" aria-pressed="true" style="padding:1px 7px;font-size:11px">Diameter</button><button data-x="r" aria-pressed="false" style="padding:1px 7px;font-size:11px">Diameter ÷ FWHM</button></div>
-      </div>
       <svg id="f4svg" viewBox="0 0 600 250" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
-    <div class="cfoot"><span class="hint">Green bars: CRC<sub>max</sub> pass limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
+    <div class="cfoot"><span class="hint">Green bars: EARL 2 CRC<sub>max</sub> limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
   </section>
 
   <aside class="side">
-    <section class="card" id="note">
-      <div class="chead"><span>Note</span><span class="t" id="noteFig"></span></div>
-      <div class="notebody"><h3 id="noteH"></h3><p id="noteA"></p><p id="noteB"></p></div>
-      <div class="tabs" role="tablist" id="tabs"></div>
-      <div class="parts" id="parts"></div>
+    <section class="card" id="crccard">
+      <div class="chead"><span>CRC</span><span class="t">Contrast recovery coefficient</span></div>
+      <div class="sbody">
+        <div class="formula"><span>CRC =</span><span class="frac"><span>C<sub>sphere</sub>/C<sub>bkg</sub> − 1</span><span>A<sub>sphere</sub>/A<sub>bkg</sub> − 1</span></span></div>
+        <p><b>C</b>: measured in the image (hottest voxel in each sphere; mean of the background ROIs).<br><b>A</b>: known from filling, here 16 and 2 kBq/mL (8 : 1).</p>
+        <p>Both C values come from the same image, so the CRC is <b>insensitive to calibration bias</b>.</p>
+        <p class="extra">EARL 2 lower limits sit above 1 for the larger spheres. That allows for edge overshoot from PSF reconstruction, and for noise lifting the hottest voxel in real scans.</p>
+      </div>
     </section>
     <section class="card" id="cntcard">
       <div class="chead"><span>Counts</span><span class="t" id="cntT">Where the sphere's counts go</span></div>
@@ -284,34 +294,20 @@ dialog .maker{font-weight:500;user-select:text}
         <p id="cntP"></p>
       </div>
     </section>
-    <section class="card" id="crccard">
-      <div class="chead"><span>Why CRC</span><span class="t">Contrast recovery, not recovery</span></div>
-      <div class="sbody">
-        <div class="formula"><span>CRC =</span><span class="frac"><span>C<sub>sphere</sub>/C<sub>bkg</sub> − 1</span><span>A<sub>sphere</sub>/A<sub>bkg</sub> − 1</span></span></div>
-        <p class="extra"><b>C</b> = measured in the image, <b>A</b> = known from filling (8 : 1). An RC is just C<sub>sphere</sub>/A<sub>sphere</sub>.</p>
-        <p class="extra">Sunderland et al. 2025 give two reasons to use the CRC: it is <b>insensitive to calibration bias</b>, because C<sub>sphere</sub> and C<sub>bkg</sub> scale together, and it is <b>consistent with NEMA</b>. The catch is that the CRC shifts with contrast, so the fill ratio is fixed at 8 : 1.</p>
-        <div class="calrow"><span class="lbl">Calibration error</span><div class="seg" id="calSeg"><button data-c="-0.1" aria-pressed="false">−10%</button><button data-c="0" aria-pressed="true">0</button><button data-c="0.1" aria-pressed="false">+10%</button></div></div>
-        <div class="rcro"><span id="rcLab">RC</span><b id="rcV"></b><span id="crcLab">CRC</span><b id="crcV"></b></div>
-        <p style="font-size:11px;color:var(--muted)">EARL is moving from RCs to CRCs in 2026 (EARL manual v4.5). <button class="linkbtn" id="srcBtn2">Sources &amp; simplifications</button></p>
-      </div>
-    </section>
   </aside>
 </main>
 
 <footer class="bar2">
   <div class="row1">
-    <div class="flow" id="flow"></div>
-    <div class="now" id="now"></div>
+    <span class="lbl">Layers</span>
+    <button class="stepnav" id="prevStep" aria-label="Previous layer">◀</button>
+    <div class="steps" id="steps"></div>
+    <button class="stepnav next" id="nextStep">Add next layer ▶</button>
   </div>
   <div class="row2">
-    <button class="play" id="playBtn" aria-label="Play">▶</button>
-    <div class="scrub" id="scrub">
-      <div class="track" id="track"><div class="fill" id="tfill"></div></div>
-      <div class="knob" id="knob"></div>
-      <input type="range" id="tRange" min="0" max="1000" value="1000" aria-label="Stage">
-      <div class="slabels" id="slabels"></div>
-    </div>
-    <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7.5"><span class="v" id="fwhmV"></span></div>
+    <div class="now" id="now"></div>
+    <div class="ctl"><span class="lbl">PSF recon</span><div class="seg" id="psfSeg"><button data-p="0" aria-pressed="false">Off</button><button data-p="1" aria-pressed="true">On</button></div></div>
+    <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7"><span class="v" id="fwhmV"></span></div>
     <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
   </div>
 </footer>
@@ -321,19 +317,19 @@ dialog .maker{font-weight:500;user-select:text}
   <p class="maker">Made by Jamie Farshadi · jamie.farshadi@nhs.net</p>
   <h4>Sources</h4>
   <ul>
-    <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order clockwise or anticlockwise; about 2 kBq/mL background; 8 : 1 sphere-to-background (±5%); 2 beds × 5 min; the 2026 move from SUV recovery coefficients to contrast recovery coefficients.</li>
-    <li><b>Supplied limits</b> (CRC<sub>max</sub> min–max for 37/28/22/17/13/10 mm: 0.95–1.16, 0.90–1.15, 0.81–1.10, 0.69–1.01, 0.53–0.83, 0.25–0.51), supplied by J. Farshadi.</li>
-    <li><b>Sunderland JJ, Boellaard R, Dickson JC, Graves SA, Bailey DL.</b> Standardization of PET/CT performance requirements for whole-body quantitative imaging: an international proposal. J Nucl Med 2025;66(10):1506–15. Used for: the CRC (Eq. 2) and RC (Eq. 3) definitions; the two reasons for preferring CRC (insensitive to calibration bias; consistent with NEMA); CRC shifting with contrast, hence a fixed 8 : 1; about 16 kBq/mL spheres for a 2 kBq/mL background; acceptance on maximum-voxel CRC only, using VOIs of the physical sphere size; peak including background for spheres of 13 mm and below; recommended 1.5–2.75 mm in-plane voxels.</li>
-    <li><b>Phantom geometry</b> (approximate): interior D-shape about 294 × 224 mm; spheres 10, 13, 17, 22, 28, 37 mm inner diameter, centres on a 57.2 mm radius ring around a central lung insert (about 45 mm inner, cold). Vendor sheets give about 290 × 221 mm interior and a 51 mm outer-diameter lung insert.</li>
-    <li><b>Sphere-blur maths</b>: the exact result for a uniform sphere convolved with an isotropic 3D Gaussian. The total counts it holds are conserved; the page checks this numerically.</li>
+    <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order; about 2 kBq/mL background; 8 : 1 sphere-to-background; 2 beds × 5 min; the 2026 move to contrast recovery coefficients.</li>
+    <li><b>EARL 2 CRC<sub>max</sub> acceptance limits</b> (EARL), 37/28/22/17/13/10 mm: 1.06–1.33, 1.01–1.30, 1.01–1.37, 1.00–1.43, 0.83–1.25, 0.45–0.86.</li>
+    <li><b>Sunderland JJ, Boellaard R, Dickson JC, Graves SA, Bailey DL.</b> Standardization of PET/CT performance requirements for whole-body quantitative imaging: an international proposal. J Nucl Med 2025;66(10):1506–15. Used for: the CRC definition (Eq. 2); its insensitivity to calibration bias; about 16 kBq/mL spheres for a 2 kBq/mL background; acceptance on maximum-voxel CRC using VOIs of the physical sphere size; lower limits above 1 attributed to voxel noise and PSF Gibbs effects; 1.5–2.75 mm in-plane voxels.</li>
+    <li><b>Phantom geometry</b> (approximate): interior D-shape about 294 × 224 mm; spheres 10, 13, 17, 22, 28, 37 mm inner diameter on a 57.2 mm radius ring around a central lung insert (cold).</li>
+    <li><b>Sphere-blur maths</b>: the exact result for a uniform sphere convolved with an isotropic 3D Gaussian. The total counts it holds are conserved.</li>
   </ul>
   <h4>Simplifications</h4>
   <ul>
-    <li>Noise-free. Real images add noise, which pushes CRC<sub>max</sub> upwards, most of all for small spheres.</li>
+    <li>Noise-free. Real images add noise, which pushes CRC<sub>max</sub> upwards.</li>
     <li>System resolution is a single shift-invariant 3D Gaussian (the FWHM slider) standing in for detector, positron range, reconstruction and post-filter together.</li>
-    <li>"PSF recon" is illustrated with a difference-of-Gaussians kernel that sharpens and overshoots at edges (Gibbs-like). The size of the overshoot is illustrative, not taken from any vendor.</li>
-    <li>Sphere glass walls (about 1 mm, cold) and the lung-insert wall are ignored. Attenuation, scatter and calibration are perfect unless the calibration-error switch is used.</li>
-    <li>Sphere 16 kBq/mL, background 2 kBq/mL. Slices are centred on the sphere plane. CRC<sub>max</sub> and CRC<sub>peak</sub> use 3D VOIs. CRC<sub>peak</sub> is a 1 mL sphere at the sphere centre. CRC<sub>mean</sub> is a 2D ROI of the sphere's diameter on the central slice. Background is the mean of 37 mm ROIs on the central slice.</li>
+    <li>"PSF recon" is illustrated with a difference-of-Gaussians kernel that sharpens and overshoots at edges. The size of the overshoot is illustrative, not taken from any vendor.</li>
+    <li>Sphere glass walls (about 1 mm, cold) and the lung-insert wall are ignored. Attenuation, scatter and calibration are perfect.</li>
+    <li>Slices are centred on the sphere plane. Sphere VOIs are 3D, at the true sphere positions. Background is the mean of 37 mm ROIs on the central slice.</li>
   </ul>
   <p style="margin-top:12px"><button class="chip" id="srcClose">Close</button></p>
 </dialog>
@@ -342,11 +338,11 @@ dialog .maker{font-weight:500;user-select:text}
 "use strict";
 /* ---------------- constants & physics ---------------- */
 const D_LIST=[10,13,17,22,28,37];
-const LIMITS={37:[0.95,1.16],28:[0.90,1.15],22:[0.81,1.10],17:[0.69,1.01],13:[0.53,0.83],10:[0.25,0.51]}; /* CRCmax */
+const LIMITS={37:[1.06,1.33],28:[1.01,1.30],22:[1.01,1.37],17:[1.00,1.43],13:[0.83,1.25],10:[0.45,0.86]}; /* EARL 2, CRCmax */
 const A_SPH=16, A_BKG=2;              /* kBq/mL, 8:1 */
 const RING=57.2, LUNG_R=22.5, BODY_R=147, LOW_H=77, LOW_X=70;
 const Z_LID=-70, Z_BACK=110;          /* interior z extent, sphere plane at z=0 */
-const PSF_A=0.3, PSF_K=2;             /* difference-of-Gaussians overshoot */
+const PSF_A=0.4, PSF_K=2;             /* difference-of-Gaussians overshoot */
 const FWHM2SIG=1/2.3548;
 /* sphere positions: clockwise on screen from 3 o'clock, smallest to largest */
 const SPH=D_LIST.map((d,i)=>{const a=-i*Math.PI/3; return {d,R:d/2,x:RING*Math.cos(a),y:RING*Math.sin(a),i};});
@@ -375,11 +371,8 @@ function sphK(r,R,K){let v=0;for(const [w,s] of K)v+=w*sphG(r,R,s);return v;}
 function edgeK(d,K){let v=0;for(const [w,s] of K)v+=w*edgeG(d,s);return v;}
 
 /* ---------------- state ---------------- */
-const S={fwhm:7.5,fwhmEff:7.5,vox:2,psf:false,metric:'max',xmode:'d',sel:2,slice:0,cal:0,
-  stage:3,t:1,playing:false,showVox:false,showTrue:true,showRoi:true,theme:null,part:null,tab:0};
+const S={fwhm:7,fwhmEff:0,vox:2,psf:true,metric:'max',sel:2,slice:0,cal:0,stage:0,enterT:0,showTrue:true};
 const STAGES=['True activity','Voxelise','Blur','Measure'];
-const SPOS=[0,0.2,0.42,0.82,1];   /* stage boundaries on the scrubber */
-const PLAY_T=[0,2.2,4.6,9.4,12];  /* seconds per stage during play */
 
 /* ---------------- image model ---------------- */
 /* voxel grid: boundaries at multiples of v, covering x -160..160, y -95..165 */
@@ -586,7 +579,7 @@ function drawFig2(){
     id.data[p]=LUT[q*3];id.data[p+1]=LUT[q*3+1];id.data[p+2]=LUT[q*3+2];id.data[p+3]=255;}
   offx.putImageData(id,0,0);
   const c=$('f2can'),cx=c.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,c.width,c.height);
-  const pix=S.stage===1||S.showVox; cx.imageSmoothingEnabled=!pix; cx.imageSmoothingQuality='high';
+  const pix=S.stage===1; cx.imageSmoothingEnabled=!pix; cx.imageSmoothingQuality='high';
   /* map grid extent (g.x0.., g.y0..) to window x -160..160, y -95..165 */
   const sx=c.width/320, sy=c.height/260;
   const X=(g.x0+160)*sx, Y=(165-(g.y0+g.ny*g.v))*sy;
@@ -607,9 +600,9 @@ function drawFig2Overlay(){
     el('circle',{cx:0,cy:0,r:LUNG_R,fill:'none',stroke:'rgba(140,200,255,.45)','stroke-width':1,'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke'},svg);
     for(const s of SPH){ if(Math.abs(z)<s.R){el('circle',{cx:s.x,cy:-s.y,r:Math.sqrt(s.R*s.R-z*z),fill:'none',stroke:'#7fd3ff','stroke-width':1.1,'stroke-dasharray':'3 2','vector-effect':'non-scaling-stroke','pointer-events':'none'},svg);} }
   }
-  if(S.showRoi && S.stage>=3 && z===0){
-    for(const [bx,by] of BKG_ROIS) el('circle',{cx:bx,cy:-by,r:18.5,fill:'none',stroke:'var(--c-bkg)','stroke-width':1.1,'vector-effect':'non-scaling-stroke',class:'hot','data-part':'bkgroi'},svg);
-    for(const s of SPH) el('circle',{cx:s.x,cy:-s.y,r:s.R,fill:'none',stroke:'var(--c-roi)','stroke-width':1.3,'vector-effect':'non-scaling-stroke','pointer-events':'none'},svg);
+  if(S.stage>=3 && z===0){ const pop=entering(3);
+    BKG_ROIS.forEach(([bx,by],q)=>el('circle',{cx:bx,cy:-by,r:18.5,fill:'none',stroke:'var(--c-bkg)','stroke-width':1.1,'vector-effect':'non-scaling-stroke','pointer-events':'none',class:pop?'pop':'',style:`animation-delay:${q*40}ms`},svg));
+    SPH.forEach((s,q)=>el('circle',{cx:s.x,cy:-s.y,r:s.R,fill:'none',stroke:'var(--c-roi)','stroke-width':1.4,'vector-effect':'non-scaling-stroke','pointer-events':'none',class:pop?'pop':'',style:`animation-delay:${400+q*60}ms`},svg));
   }
   for(const s of SPH){
     const a=Math.atan2(s.y,s.x);const lx=s.x+Math.cos(a)*(s.R+9),ly=s.y+Math.sin(a)*(s.R+9);
@@ -617,7 +610,7 @@ function drawFig2Overlay(){
     el('circle',{cx:s.x,cy:-s.y,r:s.R+5,fill:'transparent',stroke:s.i===S.sel?'var(--c-slice)':'none','stroke-width':1.6,'vector-effect':'non-scaling-stroke'},g);
     const t=el('text',{x:lx,y:-ly+3,'text-anchor':Math.cos(a)>0.3?'start':(Math.cos(a)<-0.3?'end':'middle'),fill:s.i===S.sel?'#fff':'rgba(255,255,255,.6)','font-size':9,'font-family':'IBM Plex Mono, monospace'},g);t.textContent=s.d;
   }
-  if(S.showRoi && S.stage>=3 && z!==0){const t=el('text',{x:0,y:88,'text-anchor':'middle',fill:'rgba(255,255,255,.55)','font-size':8.5,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent='ROIs are drawn on the central slice';}
+  if(S.stage>=3 && z!==0){const t=el('text',{x:0,y:88,'text-anchor':'middle',fill:'rgba(255,255,255,.55)','font-size':8.5,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent='ROIs are drawn on the central slice';}
 }
 
 /* ---------------- Fig 3: profile ---------------- */
@@ -667,39 +660,32 @@ function drawFig3(){
 
 /* ---------------- Fig 4: CRC ---------------- */
 function drawFig4(){
-  const svg=$('f4svg');svg.innerHTML='';const K=curKernel();const fw=S.fwhmEff;
-  const L=46,R=588,T=30,B=212; const rmode=S.xmode==='r';
-  const xmax=rmode?Math.max(6,40/Math.max(fw,1)):40, xmin=rmode?0:5;
-  const xv=d=>rmode?d/Math.max(S.fwhm,0.5):d;
-  const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L), Y=v=>B-v/1.3*(B-T); const isMax=S.metric==='max';
-  for(const v of [0,0.25,0.5,0.75,1,1.25]){el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:v===1?'ax':'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v.toFixed(2);}
+  const svg=$('f4svg');svg.innerHTML='';const K=curKernel();
+  const L=46,R=588,T=30,B=212, xmin=5, xmax=40;
+  const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L), Y=v=>B-v/1.5*(B-T);
+  for(const v of [0,0.25,0.5,0.75,1,1.25,1.5]){el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:v===1?'ax':'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v.toFixed(2);}
   el('line',{x1:L,x2:R,y1:B,y2:B,class:'ax'},svg);
-  const ticks=rmode?[0,1,2,3,4,5,6].filter(x=>x<=xmax):[10,13,17,22,28,37];
-  for(const x of ticks){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
-  const xl=el('text',{x:(L+R)/2,y:B+27,'text-anchor':'middle',class:'axl'},svg);xl.textContent=rmode?'sphere diameter ÷ FWHM':'sphere diameter (mm)';
-  const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='CRC';
-  /* pass bands */
-  if(isMax) for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(xv(d));
-    el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'var(--band)',opacity:.16,class:'hot','data-part':'band'},svg);
+  for(const x of D_LIST){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
+  const xl=el('text',{x:(L+R)/2,y:B+27,'text-anchor':'middle',class:'axl'},svg);xl.textContent='sphere diameter (mm)';
+  const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='CRC (max)';
+  for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(d);
+    el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'var(--band)',opacity:.16},svg);
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'none',stroke:'var(--band)','stroke-width':1,opacity:.7,'pointer-events':'none'},svg);}
-  /* theory curve (continuous, no voxels) */
-  if(S.stage>=2){const pts=[];for(let d=5;d<=40;d+=0.5){const x=xv(d);if(x>xmax)break;if(x<xmin)continue;pts.push([X(x),Y(Math.min(1.3,theory(d,S.metric,K)))]);}
-    el('polyline',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),class:'curve hot','data-part':'theory',stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},svg);}
-  /* measured points */
-  MEAS.res.forEach((r,i)=>{const v=r.crc[S.metric];const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
-    const g=el('g',{class:'pt','data-sph':i,'data-part':'point'},svg);
-    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:i===S.sel?7:5.2,fill:!isMax?'var(--ink2)':(ok?'var(--ok)':'var(--warn)'),stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
-    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:12,fill:'transparent'},g);});
-  /* legend */
-  const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);
-  let t;
-  if(isMax){el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='Pass limits';
-  el('circle',{cx:92,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:100,y:4,class:'leg'},lg);t.textContent='pass';
-  el('circle',{cx:138,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:146,y:4,class:'leg'},lg);t.textContent='fail';}
-  else{t=el('text',{x:0,y:4,class:'leg'},lg);t.textContent='Limits are set for CRCmax only';}
-  if(S.stage>=2){el('line',{x1:180,x2:198,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:203,y:4,class:'leg'},lg);t.textContent='same blur, no voxels';}
-  const r=MEAS.res[S.sel],v=r.crc[S.metric],[lo,hi]=LIMITS[r.d];
-  $('ro4').textContent=isMax?`CRCmax ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`:`CRC${S.metric} ${r.d} mm = ${fmt(v)}`;
+  const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);let t;
+  el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='EARL 2 limits';
+  if(S.stage<3){const m=el('text',{x:(L+R)/2,y:Y(0.3),'text-anchor':'middle',class:'leg',fill:'var(--muted)'},svg);m.textContent='Add the Measure layer to calculate the CRCs';$('ro4').textContent='';return;}
+  const pop=entering(3);
+  const pts=[];for(let d=5;d<=40;d+=0.5)pts.push([X(d),Y(Math.min(1.5,theory(d,'max',K)))]);
+  el('polyline',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),class:'curve'+(pop?' pop':''),stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4',style:'animation-delay:900ms'},svg);
+  MEAS.res.forEach((r,i)=>{const v=r.crc.max;const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
+    const g=el('g',{class:'pt'+(pop?' pop':''),'data-sph':i,style:`animation-delay:${450+i*80}ms`},svg);
+    el('circle',{cx:X(r.d),cy:Y(Math.min(1.49,v)),r:i===S.sel?7:5.2,fill:ok?'var(--ok)':'var(--warn)',stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
+    el('circle',{cx:X(r.d),cy:Y(Math.min(1.49,v)),r:12,fill:'transparent'},g);});
+  el('circle',{cx:118,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:126,y:4,class:'leg'},lg);t.textContent='pass';
+  el('circle',{cx:164,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:172,y:4,class:'leg'},lg);t.textContent='fail';
+  el('line',{x1:206,x2:224,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:229,y:4,class:'leg'},lg);t.textContent='same blur, no voxels';
+  const r=MEAS.res[S.sel],v=r.crc.max,[lo,hi]=LIMITS[r.d];
+  $('ro4').textContent=`CRCmax ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`;
 }
 
 /* ---------------- side panels ---------------- */
@@ -709,81 +695,43 @@ function drawCounts(){
   $('cntIn').style.width=(f*100)+'%';$('cntOut').style.width=((1-f)*100)+'%';
   $('cntInV').textContent=Math.round(f*100)+'%';$('cntOutV').textContent=Math.round((1-f)*100)+'%';
   $('cntT').textContent=`${s.d} mm sphere: where its counts go`;
-  $('cntP').innerHTML=S.stage<2?'<b>Before blurring</b>, all of the sphere\'s counts sit inside its true edge. Press play or choose <b>Blur</b>.'
+  $('cntP').innerHTML=S.stage<2?'<b>Before blurring</b>, all of the sphere\'s counts sit inside its true edge. '
     :`<b>No counts are lost.</b> Blurring moves ${Math.round((1-f)*100)}% of them outside the true edge, so the same total covers a bigger volume and the peak falls. Small spheres lose the biggest share.`;
 }
-function drawRC(){
-  const r=MEAS.res[S.sel],m=S.metric;
-  $('rcLab').innerHTML=`RC<sub>${m}</sub>`;$('crcLab').innerHTML=`CRC<sub>${m}</sub>`;
-  $('rcV').textContent=fmt(r.rc[m]);$('crcV').textContent=fmt(r.crc[m]);
-}
-
-/* ---------------- notes ---------------- */
-const NOTES={
-  sphere:{fig:0,h:'Hot spheres',a:'Six fillable glass spheres (10–37 mm inner diameter) filled with the same stock solution, so every sphere has the <b>same known activity concentration</b>: here 16 kBq/mL.',
-    b:'They sit in one transverse plane, smallest to largest. Same true concentration but different sizes, so any difference in the image comes from the scanner.'},
-  body:{fig:0,h:'Background compartment',a:'About 9.7 L of water with about 2 kBq/mL of <sup>18</sup>F, the "patient" around the lesions. Spheres are 8 : 1 hotter.',
-    b:'Background counts blur into the spheres (spill-in) just as sphere counts blur out. That is why the CRC is measured against the background.'},
-  lung:{fig:0,h:'Lung insert',a:'A central cylinder filled with low-density beads and no activity. EARL requires it to be in place.',
-    b:'It makes the phantom look like a thorax for attenuation and scatter. In the image it is a cold hole with a blurred edge.'},
-  slice:{fig:0,h:'Slice plane',a:'The transverse slice shown in Fig 2. Scroll on either figure, or use ▲▼, to move it through the spheres.',
-    b:'Move off the sphere plane and the 10 mm sphere vanishes within a couple of slices, while the 37 mm sphere stays visible. Small objects span few slices.'},
-  gantry:{fig:0,h:'Scanner',a:'The phantom is positioned centrally with the lasers so every sphere centre lies in one transverse plane, then scanned for 2 beds × 5 min (EARL).',
-    b:'The system resolution (FWHM) sums detector size, positron range, reconstruction and filtering. It is the one number that sets how much the spheres blur.'},
-  bed:{fig:0,h:'Scanner bed',a:'The phantom lies on its flat side, like a patient lying supine.',b:'Its orientation matches the reconstructed slice in Fig 2.'},
-  lid:{fig:0,h:'Lid and filling ports',a:'Spheres hang from the lid on stems and are filled through these ports.',b:'Stems and glass walls are cold. This page ignores the walls, which in reality cut recovery further for the smallest spheres.'},
-  trueline:{fig:1,h:'True boundaries',a:'Dashed outlines show where the activity really is in this slice.',b:'The image\'s glow spreads past them: the activity looks more spread out than it really is.'},
-  voxels:{fig:1,h:'Voxels',a:'The image stores one number per voxel. A voxel straddling an edge averages sphere and background: <b>sampling</b> partial volume.',
-    b:'Even with perfect resolution a 10 mm sphere in 4 mm voxels cannot reach full value. Blur adds the bigger <b>resolution</b> loss on top.'},
-  window:{fig:1,h:'Fixed display window',a:'0 to 16 kBq/mL: white means "as hot as the sphere really is".',
-    b:'Auto-windowing to each image\'s maximum would hide the effect. A fixed scale makes the smaller spheres visibly dimmer.'},
-  sphroi:{fig:1,h:'Sphere ROIs',a:'VOIs (teal) the physical size of each sphere. Sunderland 2025 recommends centring them on the PET-measured centroid rather than the CT, because 2 mm misregistration is common.',
-    b:'Max, peak and mean give different numbers from the same image. Acceptance uses max only. Peak includes background voxels for spheres of 13 mm and below.'},
-  bkgroi:{fig:1,h:'Background ROIs',a:'37 mm ROIs (purple) in uniform background give C<sub>bkg</sub>, the CRC denominator.',
-    b:'Measuring the background in the same image cancels any global calibration error, which an RC would keep.'},
-  trueprof:{fig:2,h:'True profile',a:'What was put in: a flat 16 kBq/mL inside each sphere, 2 kBq/mL in the background, 0 in the lung.',b:'Sharp edges are the "known" side of the comparison.'},
-  measprof:{fig:2,h:'Measured profile',a:'Voxel values along the same line. Edges become slopes, and small spheres never reach the 16 kBq/mL line.',b:'For big spheres the centre is far enough from the edges to keep its full value. That flat plateau is full recovery.'},
-  lost:{fig:2,h:'Missing from the sphere',a:'Counts that belong inside the sphere but are measured outside it.',b:'They have not gone anywhere: they are in the orange halo. Partial volume moves counts; it does not lose them.'},
-  spill:{fig:2,h:'Spread outside',a:'The halo: sphere counts spilled into the background (spill-out), plus background blurred into the cold lung.',b:'Area for area, the halo holds what the sphere is missing.'},
-  point:{fig:3,h:'Measured CRC',a:'Each dot is computed from this image with the formula in the Why CRC card. Acceptance uses CRC<sub>max</sub>: the hottest voxel in a VOI the size of the sphere. Mean and peak are worth recording but are not judged.',b:'Spheres several times larger than the FWHM reach about 1. Below about 2–3 × FWHM, recovery falls steeply.'},
-  band:{fig:3,h:'Pass limits (CRCmax)',a:'Each sphere\'s CRC<sub>max</sub> must fall inside its bar. Lower limits catch too much blur. Upper limits catch over-sharpening: PSF recon can overshoot past 1. Even a perfect image (True activity) fails the small-sphere upper limits, because the aim is harmonisation, not sharpness.',
-    b:'Try PSF recon: On to watch the mid-size spheres overshoot and fail the upper limits.'},
-  theory:{fig:3,h:'Same blur, no voxels',a:'The CRC for a continuous image with the same resolution: the pure resolution effect.',b:'The gap between this curve and the dots is the extra loss from voxel sampling.'}
-};
-const TABS=[['FIG 1',['sphere','body','lung','slice','gantry','lid']],['FIG 2',['trueline','voxels','window','sphroi','bkgroi']],['FIG 3',['trueprof','measprof','lost','spill']],['FIG 4',['point','band','theory']]];
-const FIGT=['Fig 1 · Phantom','Fig 2 · Slice','Fig 3 · Profile','Fig 4 · CRC'];
-function buildTabs(){const t=$('tabs');t.innerHTML='';TABS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);b.onclick=()=>{S.tab=i;buildTabs();};t.appendChild(b);});
-  const p=$('parts');p.innerHTML='';for(const k of TABS[S.tab][1]){const b=document.createElement('button');b.className='chip';b.textContent=NOTES[k].h;b.setAttribute('aria-pressed',S.part===k);b.onclick=()=>showNote(k);p.appendChild(b);}}
-function showNote(k){const n=NOTES[k];if(!n)return;S.part=k;S.tab=n.fig;$('noteH').textContent=n.h;$('noteA').innerHTML=n.a;$('noteB').innerHTML=typeof n.b==='function'?n.b():n.b;$('noteFig').textContent=FIGT[n.fig];buildTabs();
-  document.querySelectorAll('.hot.lit').forEach(e=>e.classList.remove('lit'));
-  document.querySelectorAll(`[data-part="${k}"]`).forEach(e=>{const tgt=e.tagName==='g'?e.querySelector('polygon,path,circle,polyline'):e;if(tgt&&e.classList.contains('hot'))tgt.classList.add('hot','lit');});
-  if(k==='voxels'&&!S.showVox){} }
-
-/* ---------------- stage / timeline ---------------- */
-function stageOfT(t){for(let i=STAGES.length-1;i>=0;i--)if(t>=SPOS[i]-1e-9)return Math.min(i,STAGES.length-1);return 0;}
-function blurFrac(){ /* fraction of FWHM applied during the blur stage */
-  if(S.stage<2) return 0; if(S.stage>2) return 1; const u=(S.t-SPOS[2])/(SPOS[3]-SPOS[2]); return Math.max(0,Math.min(1,u/0.8)); }
+/* ---------------- layers ---------------- */
 const NOW=[
-  ()=>`<b>Known:</b> every sphere holds the same ${A_SPH} kBq/mL, eight times the ${A_BKG} kBq/mL background. This is the truth the scan should recover.`,
-  ()=>`<b>Voxelise:</b> the image keeps one value per ${S.vox} mm voxel. Edge voxels average sphere and background, so small spheres already dim slightly.`,
-  ()=>`<b>Blur:</b> the system's ${fmt(S.fwhmEff,1)} mm FWHM spreads each sphere's counts outward. Same counts, bigger volume, lower peak, most of all for the small spheres.`,
-  ()=>{const r=MEAS.res[S.sel];return `<b>Measure:</b> ROIs on spheres and background give the CRC. The ${r.d} mm sphere recovers ${Math.round(r.crc[S.metric]*100)}% of its true contrast (CRC<sub>${S.metric}</sub> ${fmt(r.crc[S.metric])}).`;}
+  ()=>`<b>True activity:</b> every sphere holds the same ${A_SPH} kBq/mL, eight times the ${A_BKG} kBq/mL background. This is what we know we put in.`,
+  ()=>`<b>Voxelise:</b> the image keeps one value per ${S.vox} mm voxel. Voxels on an edge average sphere and background.`,
+  ()=>`<b>Blur:</b> the ${fmt(S.fwhm,1)} mm system resolution spreads each sphere's counts outward. Same counts over a bigger volume, so the peak falls, most of all for small spheres.`,
+  ()=>{const r=MEAS.res[S.sel];const [lo,hi]=LIMITS[r.d],v=r.crc.max;return `<b>Measure:</b> sphere and background ROIs give the CRC. The ${r.d} mm sphere has CRC<sub>max</sub> ${fmt(v)}, ${v>=lo&&v<=hi?'inside':'outside'} the EARL 2 limits (${lo.toFixed(2)}–${hi.toFixed(2)}).`;}
 ];
-function buildFlow(){const f=$('flow');f.innerHTML='';STAGES.forEach((n,i)=>{const b=document.createElement('button');b.className='fchip';b.innerHTML=`<i></i>${n}`;b.onclick=()=>jumpStage(i,true);f.appendChild(b);});
-  const sl=$('slabels');sl.innerHTML='';STAGES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=i;b.style.left=(SPOS[i]*100)+'%';b.onclick=()=>jumpStage(i,true);sl.appendChild(b);});
-  const tr=$('track');tr.querySelectorAll('.tick').forEach(e=>e.remove());for(let i=1;i<STAGES.length;i++){const d=document.createElement('div');d.className='tick';d.style.left=(SPOS[i]*100)+'%';tr.appendChild(d);}}
-function drawTimeline(){
-  $('tfill').style.width=(S.t*100)+'%';$('knob').style.left=(S.t*100)+'%';$('tRange').value=Math.round(S.t*1000);
-  document.querySelectorAll('#flow .fchip').forEach((c,i)=>{c.classList.toggle('on',i===S.stage);c.classList.toggle('done',i<S.stage);});
-  document.querySelectorAll('#slabels button').forEach((b,i)=>b.classList.toggle('cur',i===S.stage));
+function entering(i){return S.stage===i && performance.now()-S.enterT<1400;}
+function buildSteps(){const st=$('steps');st.innerHTML='';STAGES.forEach((n,i)=>{if(i){const a=document.createElement('span');a.className='arr';a.textContent='›';st.appendChild(a);}
+  const b=document.createElement('button');b.className='step';b.dataset.i=i;b.innerHTML=`<i>${i+1}</i>${n}`;b.onclick=()=>goStep(i);st.appendChild(b);});}
+function drawSteps(){
+  document.querySelectorAll('#steps .step').forEach((b,i)=>{b.classList.toggle('on',i===S.stage);b.classList.toggle('done',i<S.stage);});
+  $('prevStep').disabled=S.stage===0; $('nextStep').disabled=S.stage===STAGES.length-1;
+  $('nextStep').textContent=S.stage<STAGES.length-1?`Add: ${STAGES[S.stage+1]} ▶`:'All layers added';
   $('now').innerHTML=NOW[S.stage]();
-  $('playBtn').textContent=S.playing?'❚❚':'▶';
 }
-function jumpStage(i,play){S.t=SPOS[i]+(i===STAGES.length-1?0:0.0001);setT(S.t);if(play){S.playing=true;lastTs=null;}}
-let lastKey='';
-function setT(t){S.t=Math.max(0,Math.min(1,t));const st=stageOfT(S.t>=1?0.9999:S.t);S.stage=st;S.fwhmEff=S.fwhm*Math.max(0.0,blurFrac());update();}
+let ramp=null;
+function snapFade(){const c=$('f2can'),sn=$('f2snap');sn.width=c.width;sn.height=c.height;sn.getContext('2d').drawImage(c,0,0);
+  sn.style.transition='none';sn.style.opacity=1;void sn.offsetWidth;sn.style.transition='opacity .55s ease';sn.style.opacity=0;}
+function goStep(i){
+  i=Math.max(0,Math.min(STAGES.length-1,i)); if(i===S.stage) return;
+  const prev=S.stage; if(ramp){cancelAnimationFrame(ramp);ramp=null;}
+  S.stage=i; S.enterT=performance.now();
+  if(i===2 && prev<2){ /* the blur grows in */
+    const t0=performance.now(), dur=1100;
+    const f=now=>{const u=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-u,3); S.fwhmEff=S.fwhm*e; update(); ramp=u<1?requestAnimationFrame(f):null;};
+    S.fwhmEff=0; snapFade(); update(); ramp=requestAnimationFrame(f); return;
+  }
+  snapFade(); S.fwhmEff=i>=2?S.fwhm:0; update();
+  if(i===3) setTimeout(()=>{if(S.stage===3){drawFig2Overlay();drawFig4();}},1500);
+}
 
 /* ---------------- master update ---------------- */
+let lastKey="";
 function update(force){
   const key=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.slice,S.cal].join('|');
   if(force||key!==lastKey){
@@ -792,58 +740,36 @@ function update(force){
     if(force||mkey!==update.mk){measure();update.mk=mkey;}
     lastKey=key;
   }
-  drawFig1();drawFig2();drawFig3();drawFig4();drawCounts();drawRC();drawTimeline();
-  $('fwhmV').textContent=fmt(S.fwhm,1)+' mm';
+  drawFig1();drawFig2();drawFig3();drawFig4();drawCounts();drawSteps();
 }
-
-/* ---------------- animation ---------------- */
-let lastTs=null;
-function tick(ts){
-  if(S.playing){ if(lastTs==null) lastTs=ts; const dt=Math.min(0.1,(ts-lastTs)/1000); lastTs=ts;
-    /* convert scrubber fraction <-> seconds piecewise */
-    const sec=fracToSec(S.t)+dt; if(sec>=PLAY_T[PLAY_T.length-1]){S.playing=false;setT(1);} else setT(secToFrac(sec)); }
-  requestAnimationFrame(tick);
-}
-function fracToSec(f){for(let i=0;i<SPOS.length-1;i++)if(f<=SPOS[i+1])return PLAY_T[i]+(f-SPOS[i])/(SPOS[i+1]-SPOS[i])*(PLAY_T[i+1]-PLAY_T[i]);return PLAY_T[PLAY_T.length-1];}
-function secToFrac(s){for(let i=0;i<PLAY_T.length-1;i++)if(s<=PLAY_T[i+1])return SPOS[i]+(s-PLAY_T[i])/(PLAY_T[i+1]-PLAY_T[i])*(SPOS[i+1]-SPOS[i]);return 1;}
 
 /* ---------------- events ---------------- */
-function selSphere(i){S.sel=i;update();showNote(NOTES[S.part]?S.part:'sphere');}
+function selSphere(i){S.sel=i;update();}
 function setSlice(k){const K=Math.round(32/S.vox);S.slice=Math.max(-K,Math.min(K,k));update();}
-function goMeasureIfEarly(){ if(S.stage<2){S.playing=false;setT(1);} }
+function settingsChanged(){ if(S.stage<2){S.stage=3;S.enterT=performance.now();} S.fwhmEff=S.fwhm; update(true); }
 function seg(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);});}
-seg('metricSeg','m',m=>{S.metric=m;update();});
-seg('psfSeg','p',p=>{S.psf=p==='1';goMeasureIfEarly();update(true);});
+seg('psfSeg','p',p=>{S.psf=p==='1';settingsChanged();});
 seg('voxSeg','v',v=>{const z=S.slice*S.vox;S.vox=+v;S.slice=Math.round(z/S.vox);update(true);});
-seg('xSeg','x',x=>{S.xmode=x;update();});
-seg('calSeg','c',c=>{S.cal=+c;goMeasureIfEarly();update(true);});
-$('fwhm').addEventListener('input',e=>{S.fwhm=+e.target.value;goMeasureIfEarly();S.fwhmEff=S.fwhm*blurFrac();update();});
-$('tRange').addEventListener('input',e=>{S.playing=false;setT(+e.target.value/1000);});
-$('playBtn').onclick=()=>{if(S.playing){S.playing=false;}else{if(S.t>=0.999)S.t=0;S.playing=true;lastTs=null;}drawTimeline();};
+$('fwhm').addEventListener('input',e=>{S.fwhm=+e.target.value;$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';if(ramp){cancelAnimationFrame(ramp);ramp=null;}settingsChanged();});
+$('prevStep').onclick=()=>goStep(S.stage-1);$('nextStep').onclick=()=>goStep(S.stage+1);
 $('slUp').onclick=()=>setSlice(S.slice+1);$('slDn').onclick=()=>setSlice(S.slice-1);
 for(const id of ['f1svg','f2body']) $(id).addEventListener('wheel',e=>{e.preventDefault();setSlice(S.slice+(e.deltaY<0?1:-1));},{passive:false});
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='range'&&e.target.id!=='tRange')return;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   if(e.key==='ArrowUp'){e.preventDefault();setSlice(S.slice+1);} else if(e.key==='ArrowDown'){e.preventDefault();setSlice(S.slice-1);}
-  else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('playBtn').click();}});
-$('chipVox').onclick=e=>{S.showVox=!S.showVox;e.currentTarget.setAttribute('aria-pressed',S.showVox);showNote('voxels');update();};
+  else if(e.key==='ArrowRight'){e.preventDefault();goStep(S.stage+1);} else if(e.key==='ArrowLeft'){e.preventDefault();goStep(S.stage-1);}});
 $('chipTrue').onclick=e=>{S.showTrue=!S.showTrue;e.currentTarget.setAttribute('aria-pressed',S.showTrue);update();};
-$('chipRoi').onclick=e=>{S.showRoi=!S.showRoi;e.currentTarget.setAttribute('aria-pressed',S.showRoi);if(S.showRoi)showNote('sphroi');update();};
-/* figure clicks: delegate on pointerdown (svg elements are rebuilt each update) */
-function partClick(e){const sp=e.target.closest('[data-sph]');if(sp){selSphere(+sp.dataset.sph);if(sp.dataset.part==='point')showNote('point');return;}
-  const p=e.target.closest('[data-part]');if(p)showNote(p.dataset.part);}
-for(const id of ['f1svg','f2svg','f3svg','f4svg']) $(id).addEventListener('pointerdown',partClick);
-$('srcBtn').onclick=$('srcBtn2').onclick=()=>$('srcDlg').showModal();$('srcClose').onclick=()=>$('srcDlg').close();
+/* figure clicks select spheres (svg is rebuilt each update, so delegate on pointerdown) */
+for(const id of ['f1svg','f2svg','f4svg']) $(id).addEventListener('pointerdown',e=>{const sp=e.target.closest('[data-sph]');if(sp)selSphere(+sp.dataset.sph);});
+$('srcBtn').onclick=()=>$('srcDlg').showModal();$('srcClose').onclick=()=>$('srcDlg').close();
 $('themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';update();};
 new ResizeObserver(()=>{fitImg();if(IMG)drawFig2();}).observe($('imgwrap'));
 
 /* ---------------- init ---------------- */
-buildFig1();buildFlow();fitImg();
-S.t=1;S.stage=3;S.fwhmEff=S.fwhm;
-update(true);showNote('sphere');
-if(matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing=false;
-requestAnimationFrame(tick);
+buildFig1();buildSteps();fitImg();
+$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';
+update(true);
 /* exposed for checks */
-window.__pve={S,measure:()=>{measure();return MEAS;},theory,insideFrac,sphG,kernel,setT,update};
+window.__pve={S,measure:()=>{measure();return MEAS;},theory,insideFrac,sphG,kernel,goStep,update};
 </script>
 </body>
 </html>
