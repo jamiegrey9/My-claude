@@ -786,7 +786,7 @@ const NOW=[
   ()=>`<b>True activity:</b> every sphere holds the same ${A_SPH} kBq/mL, eight times the ${A_BKG} kBq/mL background. This is what we know we put in.`,
   ()=>`<b>Voxelise:</b> the image keeps one value per ${S.vox} mm voxel. Voxels on an edge average sphere and background.`,
   ()=>`<b>Blur:</b> the ${fmt(S.fwhm,1)} mm system resolution spreads each sphere's counts outward. Same counts over a bigger volume, so the peak falls, most of all for small spheres.`,
-  ()=>S.psf?`<b>PSF recon:</b> the recon knows the scanner's blur. Each iteration it blurs its guess with the PSF, compares that with the measured data, and corrects the guess. Iteration ${S.itShow} of ${S.iters}: edges sharpen, small spheres brighten, and edges start to overshoot.`
+  ()=>S.psf?`<b>PSF recon:</b> the recon is given a model of the scanner's blur (its PSF, measured with point sources). Each iteration it blurs its guess with the PSF, compares that with the measured data, and corrects the guess. Iteration ${S.itShow} of ${S.iters}: edges sharpen, small spheres brighten, and edges start to overshoot.`
           :`<b>PSF recon is off:</b> the recon does not model the blur, so the image stays as measured. Turn PSF recon on to see it undo some of the blur.`,
   ()=>{const r=MEAS.res[S.sel];const [lo,hi]=LIMITS[r.d],v=r.crc.max;return `<b>Measure:</b> sphere and background ROIs give the CRC. The ${r.d} mm sphere has CRC<sub>max</sub> ${fmt(v)}, ${v>=lo&&v<=hi?'inside':'outside'} the EARL 2 limits (${lo.toFixed(2)}–${hi.toFixed(2)}).`;}
 ];
