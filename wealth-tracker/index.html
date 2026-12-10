@@ -260,10 +260,19 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     </div>
   </div>
   <div class="card">
-    <h2>Stocks and shares projected</h2>
-    <div class="form" style="max-width:520px"><label class="f">Planned monthly contribution (£)<input type="number" id="isaMonthly" min="0" step="10"></label></div>
-    <div class="legend" id="isaLegend"></div>
-    <div class="fig" id="isaFig"></div>
+    <h2>Paid in and what it's worth</h2>
+    <div class="legend" id="trackLegend"></div>
+    <div class="fig" id="trackFig"></div>
+    <p class="note" id="trackNote"></p>
+    <details><summary>Show as table</summary><div class="scroll" id="trackTable"></div></details>
+  </div>
+  <div class="card">
+    <h2 id="goalTitle">Saving towards a goal</h2>
+    <div class="form" id="goalForm"></div>
+    <div class="scroll" style="margin-top:12px"><table id="goalTable"></table></div>
+    <div class="legend" id="goalLegend" style="margin-top:14px"></div>
+    <div class="fig" id="goalFig"></div>
+    <p class="note" id="goalNote"></p>
   </div>
 </section>
 
@@ -350,7 +359,7 @@ const DEF={
  mortgage:{price:"",deposit:"",rate:"",fixEnd:"",follow:"",remo:"",termYears:30,firstPay:"",planned:0,effect:"payment",allowPct:20,overpays:[]},
  property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
- isa:{tx:[],prices:{},monthly:0,reviews:[
+ isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[
   {d:"2026-12-31",t:"Buy VWRP £1,400",done:false},{d:"2027-01-04",t:"Buy Smart Grid ETF (FGRD) £300",done:false},
   {d:"2027-02-01",t:"Buy cyber ETF £150 + RELX or Experian £150",done:false},{d:"2027-12-04",t:"Annual review: ranges, triggers, policy",done:false},
   {d:"2029-12-01",t:"Start moving the house deposit to cash or gilts",done:false}]},
@@ -452,7 +461,7 @@ function chart(id,cfg){const host=$(id);host.innerHTML='<svg role="img"></svg><d
   for(const m of c.marks||[]){if(m.x<x0||m.x>x1)continue;g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${P.t}" y2="${H-P.b}" stroke="${css("--axis")}" stroke-width="1"/>`}
   for(const b of c.bands||[])g+=`<path d="M${b.lo.map((v,i)=>X(xs[i])+","+Y(v)).join("L")}L${b.hi.map((v,i)=>X(xs[i])+","+Y(v)).reverse().join("L")}Z" fill="${css(b.col)}" opacity=".14"/>`;
   for(const q of c.series){const cut=q.dashFrom==null?q.vals.length:Math.max(0,Math.min(q.vals.length,q.dashFrom+1));
-   const seg=(a,b)=>q.vals.slice(a,b).map((v,i)=>(i?"L":"M")+X(xs[a+i])+","+Y(v)).join("");
+   const seg=(a,b)=>q.vals.slice(a,b).map((v,i)=>i?(q.step?"H"+X(xs[a+i])+"V"+Y(v):"L"+X(xs[a+i])+","+Y(v)):"M"+X(xs[a+i])+","+Y(v)).join("");
    if(cut>1)g+=`<path d="${seg(0,cut)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
    if(cut<q.vals.length)g+=`<path d="${seg(Math.max(0,cut-1),q.vals.length)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-dasharray="5 4"/>`}
   for(const d of c.dots||[])g+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="5" fill="${css("--ink")}" stroke="${css("--bg")}" stroke-width="2"/>`;
@@ -485,11 +494,12 @@ function renderForms(){
   field("property.leaseYears","Lease years left"),field("property.leaseAsOf","…as of","date"),field("property.groundRent","Ground rent (£ a year)"),field("property.insurance","Buildings insurance (£ a year)")].join("");
  listTable("accTable","savings.accounts",[{h:"Account",f:"name",type:"text",ph:"e.g. Jamie – easy access"},{h:"Type",f:"type",type:"select",opts:["Easy access","Cash ISA","Fixed term","Regular saver","Notice","Premium Bonds"]},
   {h:"Balance (£)",f:"balance"},{h:"Rate (%)",f:"rate"},{h:"Rate expires",f:"expiry",type:"date"},{h:"Rate after (%)",f:"after",ph:"same"},{h:"Monthly in (£)",f:"monthly"}],"No accounts yet. Add one for each of Jamie's and Leila's savings.");
+ $("goalForm").innerHTML=[field("isa.goal.name","Goal","text"),field("isa.goal.amount","Amount you want (£)"),field("isa.goal.date","By","date"),field("isa.monthly","You plan to add each month (£)")].join("");
  $("emForm").innerHTML=[field("savings.emergency","Held as emergency fund (£)"),field("savings.emergencyTarget","Target (£)"),field("savings.emergencyWhere","Held in","text")].join("");
  listTable("txTable","isa.tx",[{h:"Date bought",f:"date",type:"date"},{h:"Ticker",f:"ticker",type:"text",ph:"VWRP"},{h:"Name",f:"name",type:"text",ph:"Vanguard FTSE All-World"},
   {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
  listTable("revTable","isa.reviews",[{h:"Done",f:"done",type:"check"},{h:"Date",f:"d",type:"date"},{h:"What",f:"t",type:"text"}],"No dates.");
- $("isaMonthly").value=S.isa.monthly||"";$("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
+ $("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
  listTable("penTable","pensions.items",[{h:"Pension",f:"name",type:"text",ph:"Jamie – workplace"},{h:"Value (£)",f:"value"},{h:"Monthly in (£)",f:"monthly"},{h:"Value as of",f:"asOf",type:"date"}],"No pensions yet.");
  $("nhsForm").innerHTML=[field("pensions.nhs.person","Whose pension","text"),field("pensions.nhs.age","Current age"),field("pensions.nhs.accrued","Pension built up so far (£ a year, optional)","number",'placeholder="from your Total Reward Statement"'),
   field("pensions.nhs.retire","Retire at (age)"),field("pensions.nhs.npa","Normal pension age")].join("");
@@ -500,7 +510,7 @@ function renderForms(){
  $("asForm").innerHTML=[field("settings.lo","Investments: cautious (%)"),field("settings.mid","Investments: middle (%)"),field("settings.hi","Investments: optimistic (%)"),
   field("settings.pLo","Home: cautious (%)"),field("settings.pMid","Home: middle (%)"),field("settings.pHi","Home: optimistic (%)"),field("settings.infl","Inflation (%)"),
   field("settings.horizon","Projection length (years)"),field("settings.move","House move date","date"),field("settings.psa","Tax-free savings interest, both of you (£)"),field("settings.taxRate","Tax rate on interest above that (%)")].join("")}
-$("isaMonthly").oninput=e=>{S.isa.monthly=e.target.value;save("isa");renderCalc()};
+
 $("ovAmt").oninput=e=>{S.mortgage.compare=e.target.value;save("mortgage");renderCalc()};
 const add=(btn,path,row)=>$(btn).onclick=()=>{get(path).push(row());save(path.split(".")[0]);renderForms();renderCalc()};
 add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:""}));
@@ -625,9 +635,31 @@ function renderIsa(T,xs){const hs=T.hs,tot=T.isa,st=S.settings;const cost=hs.red
  $("holdTable").innerHTML=hs.length?`<thead><tr><th>Holding</th><th>Sleeve</th><th class="n">Units</th><th class="n">Avg cost</th><th class="n">Price</th><th class="n">Value</th><th class="n">Gain</th><th class="n">Share</th><th>Price date</th><th></th></tr></thead><tbody>${hs.map(h=>{const pr=S.isa.prices[h.k];
   return `<tr><td>${esc(h.name)} <span class="note">${esc(h.k)}</span></td><td>${esc(h.sleeve)}</td><td class="n">${esc(+h.units.toFixed(4))}</td><td class="n">£${esc(h.avg.toFixed(2))}</td><td class="n"><input type="number" step="any" style="width:7em" data-price="${esc(h.k)}" value="${esc(pr?pr.price:"")}" placeholder="£"></td><td class="n">${esc(gbp(h.value))}</td><td class="n">${esc(pct((h.value/h.cost-1)*100))}</td><td class="n">${esc(pct(h.value/tot*100))}</td><td class="note">${esc(pr?dLabel(pr.date)+(pr.source?" · "+pr.source:""):"")}</td><td></td></tr>`}).join("")}</tbody>`:'<tbody><tr><td class="note">Add trades below and your holdings appear here.</td></tr></tbody>';
  $("priceReq").value=`Please update the share prices in my "Household wealth tracker" artifact. Holdings: ${hs.map(h=>h.k+" ("+h.name+")").join(", ")||"none yet"}. Write each latest price per unit in GBP, with the date and source, and tell me anything you couldn't find.`;
- const isaB=k=>fv(tot,num(S.isa.monthly),num(st[k]),xs.length-1);const lo=isaB("lo"),mid=isaB("mid"),hi=isaB("hi");
- legend("isaLegend",[{name:"Middle",col:"--s3"},{name:"Cautious to optimistic",col:"--s3",box:1}]);
- chart("isaFig",{xs,label:"Stocks and shares projection",series:[{name:"Middle",col:"--s3",vals:mid}],bands:[{name:"Range",col:"--s3",lo,hi}],marks:[{x:(2029*12+11)/12,label:"Start moving the deposit to cash"},...(mIdx(st.move)?[{x:mIdx(st.move)/12,label:"House move"}]:[])]})}
+ renderTrack(hs,tot);renderGoal(tot)}
+function paidIn(){const by={};for(const t of S.isa.tx){const i=mIdx(t.date);if(i==null)continue;const u=num(t.units),p=num(t.price),f=num(t.fees);by[i]=(by[i]||0)+(u>=0?u*p+f:u*p+f)}return by}
+function renderTrack(hs,tot){const I=S.isa;I.hist=I.hist||[];const allPriced=hs.length&&hs.every(h=>h.priced);
+ // record a value point each time the set of prices changes (one per price update), so the history builds up by itself
+ if(allPriced&&ready){const sig=hs.map(h=>h.k+":"+I.prices[h.k].price+"@"+I.prices[h.k].date+"x"+h.units).join("|");
+  if(!I.hist.some(x=>x.sig===sig)){I.hist=I.hist.filter(x=>x.d!==todayStr);I.hist.push({d:todayStr,v:Math.round(tot*100)/100,sig});I.hist.sort((a,b)=>a.d<b.d?-1:1);save("isa")}}
+ const by=paidIn(),first=Math.min(...Object.keys(by).map(Number),NOW);const s0=first-1;const xs=[];for(let i=s0;i<=NOW+1;i++)xs.push(i/12);
+ let c=0;const paid=xs.map((_,k)=>{c+=by[s0+k]||0;return c});
+ const pts=[...I.hist.map(x=>({d:x.d,v:num(x.v),src:"price update"})),...S.snapshots.list.filter(x=>x.isa!=null&&num(x.isa)>0).map(x=>({d:x.date,v:num(x.isa),src:"snapshot"}))];
+ if(!I.hist.length&&hs.length)pts.push({d:todayStr,v:tot,src:allPriced?"today":"today, at cost (no prices)"});
+ const dot=d=>{const [y,m,dd]=d.split("-").map(Number);return y+(m-1)/12+(dd-1)/365};
+ legend("trackLegend",[{name:"Paid in (from your purchases)",col:"--s3"},{name:"Value (each dot is a recorded price update or snapshot)",col:"--ink",box:1}]);
+ chart("trackFig",{xs,offset:s0-NOW,label:"Stocks and shares: paid in and value",series:[{name:"Paid in",col:"--s3",vals:paid,step:1}],dots:pts.map(x=>({x:Math.min(dot(x.d),(NOW+1)/12),y:x.v}))});
+ const g=tot-c;$("trackNote").textContent=hs.length?`So far you've paid in ${gbp(c)} and it's worth ${gbp(tot)} (${g>=0?"up":"down"} ${gbp(Math.abs(g))}, ${pct(c?(tot/c-1)*100:0)}). This is a record, not a forecast. A new dot is added each time prices are updated, and when you save a snapshot on the Dashboard, so the gap between the line and the dots builds into your real track record. Over a few months it says very little about the long run.`:"Add your purchases above to start your record.";
+ $("trackTable").innerHTML=`<table><thead><tr><th>Date</th><th>Recorded from</th><th class="n">Value</th></tr></thead><tbody>${pts.sort((a,b)=>a.d<b.d?-1:1).map(x=>`<tr><td>${esc(dLabel(x.d))}</td><td>${esc(x.src)}</td><td class="n">${esc(gbp(x.v))}</td></tr>`).join("")||'<tr><td colspan="3" class="note">Nothing recorded yet.</td></tr>'}</tbody></table>`}
+function renderGoal(tot){const G=S.isa.goal||{},st=S.settings,amt=num(G.amount),end=mIdx(G.date||st.move),c=num(S.isa.monthly);
+ $("goalTitle").textContent=`Saving towards: ${G.name||"a goal"}`;
+ if(!amt||end==null||end<=NOW){$("goalTable").innerHTML="";$("goalFig").innerHTML="";$("goalLegend").innerHTML="";$("goalNote").textContent="Enter an amount and a date in the future to see what you'd need to add each month.";return}
+ const n=end-NOW,need=g=>{const r=g/1200,f=r?Math.pow(1+r,n):1;const x=r?(amt-tot*f)*r/(f-1):(amt-tot)/n;return Math.max(0,x)},reach=g=>fv(tot,c,g,n).at(-1);
+ const rows=[["No growth (0%)",0],[`Cautious (${st.lo}%)`,num(st.lo)],[`Middle (${st.mid}%)`,num(st.mid)],[`Optimistic (${st.hi}%)`,num(st.hi)]];
+ $("goalTable").innerHTML=`<thead><tr><th>Growth</th><th class="n">Needed a month</th><th class="n">${esc(gbp(c))} a month reaches</th></tr></thead><tbody>${rows.map(([l,g])=>{const r=reach(g);return `<tr><td>${esc(l)}</td><td class="n">${esc(gbp(need(g)))}</td><td class="n">${esc(gbp(r))}<div class="note">${r>=amt?"✓ goal met":`short by ${esc(gbp(amt-r))}`}</div></td></tr>`}).join("")}</tbody>`;
+ const xs=Array.from({length:n+1},(_,i)=>(NOW+i)/12),lo=fv(tot,c,num(st.lo),n),mid=fv(tot,c,num(st.mid),n),hi=fv(tot,c,num(st.hi),n);
+ legend("goalLegend",[{name:"Your plan: middle",col:"--s3"},{name:"Your plan: cautious to optimistic",col:"--s3",box:1},{name:`Goal: ${gbp(amt)}`,col:"--s2",dash:1}]);
+ chart("goalFig",{xs,label:"Progress towards goal",series:[{name:"Middle",col:"--s3",vals:mid},{name:"Goal",col:"--s2",vals:xs.map(()=>amt),dashFrom:0}],bands:[{name:"Range",col:"--s3",lo,hi}],marks:[{x:(2029*12+11)/12,label:"Start moving the deposit to cash"}]});
+ $("goalNote").textContent=`Starts from today's value, ${gbp(tot)}, and runs to ${mLabel(end)} (${(n/12).toFixed(1)} years). The rates are your Assumptions, not forecasts, and real returns go up and down year to year. Read the table as "how much do I need to put in under each assumption", not "what will I have". The 0% row is the safe floor: the amount you'd need if the investments just held their value. Your policy says to start moving the deposit into cash from December 2029. Money moved then stops earning investment returns, so the later rows are a little optimistic [my inference].`}
 document.addEventListener("change",e=>{const k=e.target.dataset.price;if(k==null)return;const v=e.target.value;if(v==="")delete S.isa.prices[k];else S.isa.prices[k]={price:v,date:todayStr,source:"entered by hand"};save("isa");renderCalc()});
 $("priceBtn").onclick=async()=>{$("priceHelp").style.display="block";const t=$("priceReq");t.style.display="block";
  try{await navigator.clipboard.writeText(t.value);$("priceStatus").textContent="Request copied: paste it into a chat with Claude."}catch(e){t.focus();t.select();$("priceStatus").textContent="Select the text below and copy it."}};
