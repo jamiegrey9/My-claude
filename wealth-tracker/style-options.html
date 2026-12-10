@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wealth tracker style options</title>
+<meta name="claude:search" content="Three design directions for a household wealth tracker dashboard, shown one after another with the same sample figures. A pink financial-newspaper style with an annotated chart and small multiples, an architect's monograph with a drawn building that fills as the home is paid off, and a weekly-magazine leader page with a red tab and serif headline. A style picker or design comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=Libre+Franklin:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a comparison sheet, three finished dashboard first screens
+   IDEA a printer's proof sheet: the same page set three ways, each labelled in the margin
+   PICTURE each option's own picture: annotated band chart, drawn maisonette, ruled panels
+   COLOUR each option keeps its own ground and accents; the sheet itself is plain grey-white
+   TYPE Libre Franklin / Hanken Grotesk / Source Serif 4 + Inter, one per option
+   LAYOUT stacked full-width options; each splits picture and figures on a laptop, stacks on a phone */
+:root{color-scheme:light dark;--sheet:light-dark(#efefed,#111);--sink:light-dark(#222,#e8e8e8);--smut:light-dark(#666,#9a9a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sheet);color:var(--sink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.intro{padding:28px max(5vw,16px) 8px;max-width:1240px}
+.intro h1{font:600 clamp(28px,4vw,40px)/1.05 Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.intro p{margin:0;color:var(--smut);max-width:70ch}
+.opt{margin:24px 0 0}
+.tagline{padding:10px max(5vw,16px);display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--smut)}
+.tagline b{color:var(--sink);font-size:16px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{paint-order:stroke;stroke-width:4px}
+.wrap{max-width:1240px}
+
+/* A: financial newspaper */
+.A{--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3e9e4);--mut:light-dark(#66605c,#b5a8a1);--teal:light-dark(#0d7680,#3fb6c0);--claret:light-dark(#990f3d,#ff6a8f);--rule:light-dark(#e9c6bd,#3a2d27);background:var(--bg);color:var(--ink);font-family:"Libre Franklin",sans-serif;padding:24px max(5vw,16px) 28px}
+.A nav{display:flex;gap:18px;overflow-x:auto;border-bottom:1px solid var(--rule);font-size:14px;font-weight:600;margin-bottom:18px}
+.A nav a{flex:none;padding:8px 0;color:var(--mut);text-decoration:none}
+.A nav a.on{color:var(--ink);box-shadow:inset 0 -3px var(--claret)}
+.A h2{font:800 clamp(28px,3.6vw,44px)/1.05 "Libre Franklin",sans-serif;letter-spacing:-.02em;margin:0 0 6px;max-width:22ch}
+.A .dek{color:var(--mut);margin:0 0 14px;max-width:60ch}
+.A .grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:28px}
+.A .num{border-top:1px solid var(--ink);padding:8px 0 10px}
+.A .num span{display:block;font-size:13px;color:var(--mut)}
+.A .num b{font-size:28px;font-weight:800;white-space:nowrap}
+.A .num i{font-style:normal;font-size:13px;color:var(--teal);font-weight:600}
+.A .smalls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:18px}
+.A .sm{border-top:1px solid var(--rule);padding-top:6px;font-size:13px;color:var(--mut)}
+.A .sm b{display:block;color:var(--ink);font-size:17px}
+.A .sm svg{width:100%;height:40px;display:block}
+.A .src{font-size:12px;color:var(--mut);margin-top:10px}
+
+/* B: architect monograph */
+.B{--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ededea);--mut:light-dark(#6b6b66,#a3a39d);--conc:light-dark(#d8d8d4,#33332f);--yel:#ffe600;--line:light-dark(#111,#d8d8d4);background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;padding:28px max(5vw,16px) 32px}
+.B .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:40px;align-items:stretch}
+.B .side{display:flex;flex-direction:column;justify-content:space-between}
+.B h2{font:500 clamp(24px,2.6vw,32px)/1.1 "Hanken Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 22px;max-width:16ch}
+.B .big{font-size:clamp(48px,6vw,76px);font-weight:700;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.B .big u{text-decoration:none;box-shadow:inset 0 -.18em var(--yel)}
+.B dl{margin:22px 0 0;display:grid;grid-template-columns:auto auto;gap:0}
+.B dt,.B dd{margin:0;padding:9px 0;border-top:1px solid var(--conc);font-size:15px}
+.B dd{text-align:right;font-weight:700;white-space:nowrap}
+.B nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.B nav a{padding:6px 12px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14px}
+.B nav a.on{background:var(--ink);color:var(--bg)}
+.B .plate{background:var(--conc);position:relative;min-height:420px}
+.B .cap{font-size:13px;color:var(--mut);margin-top:8px}
+.B .proj{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+
+/* C: weekly leader page */
+.C{--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b6670,#a3b0b8);--red:#e3120b;--slate:light-dark(#2e6f8e,#7cc0de);--pale:light-dark(#e3ecf0,#1b2a32);--rule:light-dark(#121212,#c9d3d8);background:var(--bg);color:var(--ink);font-family:Inter,sans-serif;padding:0 max(5vw,16px) 30px}
+.C .tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:6px 12px 7px}
+.C h2{font:600 clamp(30px,4.2vw,52px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:14px 0 8px;max-width:24ch}
+.C .dek{font-size:17px;color:var(--mut);margin:0 0 16px;max-width:62ch}
+.C .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--rule)}
+.C .row div{padding:10px 14px 12px 0;border-right:1px solid var(--pale)}
+.C .row div+div{padding-left:14px}
+.C .row span{display:block;font-size:13px;color:var(--mut)}
+.C .row b{font:600 26px/1.2 "Source Serif 4",Georgia,serif;white-space:nowrap}
+.C .panels{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.C .panel{background:var(--pale);padding:14px 16px}
+.C .panel h3{font:600 18px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 4px}
+.C .panel p{font-size:13px;color:var(--mut);margin:0}
+.C .bars .r{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 15%,transparent)}
+.C .bars .t{height:12px;background:color-mix(in srgb,var(--slate) 14%,transparent)}
+.C .bars .t i{display:block;height:100%;background:var(--slate)}
+.C .bars .r:first-child .t i{background:var(--red)}
+.C .bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.C nav{display:flex;gap:16px;overflow-x:auto;font-size:14px;margin:14px 0 0;border-bottom:1px solid var(--pale)}
+.C nav a{flex:none;color:var(--mut);text-decoration:none;padding:8px 0}
+.C nav a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--red)}
+
+@media(max-width:760px){.A .grid,.B .grid,.C .panels{grid-template-columns:minmax(0,1fr)}.A .smalls,.C .row{grid-template-columns:repeat(2,minmax(0,1fr))}.B .plate{min-height:340px}}
+</style>
+</head>
+<body>
+<div class="intro wrap">
+  <h1>Three looks for your tracker</h1>
+  <p>Each option shows the dashboard's first screen with the same sample figures (not your real ones). Tell me a letter, or mix parts, and I'll restyle every tab to match. Each also has a dark version that follows your device.</p>
+</div>
+
+<div class="opt">
+  <div class="tagline"><b>A · Financial pink</b><span>Like a financial newspaper's graphics desk: the headline states the finding, one wide annotated chart, small charts beneath for each part of your wealth.</span></div>
+  <section class="A">
+    <div class="wrap">
+      <nav><a class="on">Dashboard</a><a>Mortgage</a><a>Property</a><a>Savings</a><a>Stocks &amp; shares</a><a>Savings vs investing</a><a>Pensions</a></nav>
+      <h2>Net worth is £84,200, up £3,100 since September</h2>
+      <p class="dek">On the middle estimate it reaches about £310,000 in ten years; the cautious path still more than doubles it.</p>
+      <div class="grid">
+        <div><div class="fig" id="aFig"></div><p class="src">Shaded: cautious to optimistic growth. Sample figures.</p></div>
+        <div>
+          <div class="num"><span>Home equity</span><b>£69,100</b> <i>+£1,900</i></div>
+          <div class="num"><span>Savings</span><b>£12,400</b> <i>+£900</i></div>
+          <div class="num"><span>Stocks &amp; shares</span><b>£2,700</b> <i>+£300</i></div>
+          <div class="num"><span>Mortgage left</span><b>£462,500</b> <i>−£2,600</i></div>
+        </div>
+      </div>
+      <div class="smalls" id="aSmalls"></div>
+    </div>
+  </section>
+</div>
+
+<div class="opt">
+  <div class="tagline"><b>B · Monograph</b><span>Like an architect's book: white space, concrete grey, one yellow highlight. The picture is your maisonette, filling with colour as you own more of it.</span></div>
+  <section class="B">
+    <div class="wrap grid">
+      <div class="side">
+        <div>
+          <h2>Household wealth, December 2026</h2>
+          <div class="big"><u>£84,200</u></div>
+          <dl>
+            <dt>Home equity</dt><dd>£69,100</dd>
+            <dt>Savings</dt><dd>£12,400</dd>
+            <dt>Stocks &amp; shares</dt><dd>£2,700</dd>
+            <dt>Mortgage left</dt><dd>£462,500</dd>
+            <dt>Mortgage-free</dt><dd>Aug 2056</dd>
+          </dl>
+        </div>
+        <nav><a class="on">Dashboard</a><a>Mortgage</a><a>Property</a><a>Savings</a><a>Stocks &amp; shares</a><a>Pensions</a></nav>
+      </div>
+      <div>
+        <div class="plate"><div class="fig" id="bFig" style="position:absolute;inset:0"></div></div>
+        <p class="cap">Elevation, not to scale. The shaded part of your maisonette is the share you own: 13% today, about 31% by the 2031 move on your current plan. Sample figures.</p>
+      </div>
+      <div class="proj"><div class="fig" id="bProj" style="min-height:200px"></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="opt">
+  <div class="tagline"><b>C · Leader page</b><span>Like a weekly magazine's lead article: a red tab, a serif headline, figures on ruled lines, charts in pale panels.</span></div>
+  <section class="C">
+    <div class="wrap">
+      <span class="tab">Household wealth</span>
+      <h2>Your home holds most of the wealth, and the mortgage is the biggest lever</h2>
+      <p class="dek">Net worth £84,200. Overpaying £300 a month would save about £65,000 in interest; investing it could earn more, or less.</p>
+      <div class="row">
+        <div><span>Net worth</span><b>£84,200</b></div>
+        <div><span>Home equity</span><b>£69,100</b></div>
+        <div><span>Savings</span><b>£12,400</b></div>
+        <div><span>Stocks &amp; shares</span><b>£2,700</b></div>
+      </div>
+      <div class="panels">
+        <div class="panel"><h3>Net worth, next ten years</h3><p>Middle estimate, with the cautious to optimistic range</p><div class="fig" id="cFig" style="min-height:260px"></div></div>
+        <div class="panel"><h3>Where it sits</h3><p>Share of net worth</p><div class="bars" style="margin-top:10px">
+          <div class="r"><span>Home equity</span><div class="t"><i style="width:82%"></i></div><span class="v">82%</span></div>
+          <div class="r"><span>Savings</span><div class="t"><i style="width:15%"></i></div><span class="v">15%</span></div>
+          <div class="r"><span>Stocks &amp; shares</span><div class="t"><i style="width:3%"></i></div><span class="v">3%</span></div>
+          <div class="r"><span>Pensions</span><div class="t"><i style="width:0%"></i></div><span class="v">0%</span></div>
+        </div><p style="margin-top:12px">NHS pension: about £83,000 a year from 68, not counted above. Sample figures.</p></div>
+      </div>
+      <nav><a class="on">Dashboard</a><a>Mortgage</a><a>Property</a><a>Savings</a><a>Stocks &amp; shares</a><a>Savings vs investing</a><a>Pensions</a></nav>
+    </div>
+  </section>
+</div>
+<div style="height:40px"></div>
+
+<script>
+{
+const Y0=2026.95,N=11;
+const xs=Array.from({length:N},(_,i)=>Y0+i);
+const g=r=>xs.map((_,i)=>84200*Math.pow(1+r,i));
+const lo=g(.095),mid=g(.14),hi=g(.185);
+const k=v=>v>=1e6?"£"+(v/1e6).toFixed(1)+"M":"£"+Math.round(v/1e3)+"K";
+const cv=(el,n)=>getComputedStyle(el).getPropertyValue(n).trim();
+function band(id,opt){const host=document.getElementById(id);host.innerHTML="<svg></svg>";const s=host.firstChild;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const sec=host.closest("section");const c=n=>cv(sec,n);
+  const P={l:opt.left||48,r:opt.right||70,t:16,b:26};const max=500000,X=i=>P.l+i/(N-1)*(W-P.l-P.r),Y=v=>P.t+(1-v/max)*(H-P.t-P.b);
+  let h="";for(const v of [0,100000,200000,300000,400000,500000]){if(W<520&&v%200000)continue;h+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c(opt.grid)}" stroke-width="${v?1:1.5}"/><text x="${P.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${c("--mut")}" stroke="${c("--bg")}">${v?k(v):"£0"}</text>`}
+  xs.forEach((x,i)=>{if(i%(W<520?5:2))return;h+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="${c("--mut")}" stroke="${c("--bg")}">${Math.floor(x)}</text>`});
+  h+=`<path d="M${lo.map((v,i)=>X(i)+","+Y(v)).join("L")}L${hi.map((v,i)=>X(i)+","+Y(v)).reverse().join("L")}Z" fill="${c(opt.col)}" opacity=".16"/>`;
+  h+=`<path d="M${mid.map((v,i)=>X(i)+","+Y(v)).join("L")}" fill="none" stroke="${c(opt.col)}" stroke-width="${opt.w||2.5}"/>`;
+  h+=`<circle cx="${X(N-1)}" cy="${Y(mid[N-1])}" r="5" fill="${c(opt.col)}" stroke="${c("--bg")}" stroke-width="2"/><text x="${X(N-1)+10}" y="${Y(mid[N-1])+4}" font-size="14" font-weight="700" fill="${c("--ink")}" stroke="${c("--bg")}">${k(mid[N-1])}</text>`;
+  if(opt.note){const i=5,x=X(i),y=Y(mid[i]);h+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${P.t+10}" stroke="${c(opt.noteCol)}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="4" fill="${c(opt.noteCol)}"/><text x="${x-6}" y="${P.t+14}" text-anchor="end" font-size="13" fill="${c("--ink")}" stroke="${c("--bg")}">Dec 2031: house move</text>`}
+  s.innerHTML=h};
+ const ro=new ResizeObserver(draw);ro.observe(s);draw();obs.push(draw)}
+const obs=[];
+band("aFig",{col:"--teal",grid:"--rule",note:1,noteCol:"--claret"});
+band("bProj",{col:"--ink",grid:"--conc",w:2,right:60});
+band("cFig",{col:"--slate",grid:"--bg",note:1,noteCol:"--red",left:44,right:56});
+
+// A small multiples
+const sm=[["Home equity","£69,100",[60,62,63,65,66,67,69]],["Savings","£12,400",[9,9.5,10,10.6,11,11.8,12.4]],["Stocks & shares","£2,700",[0,0,.4,1.1,1.9,2.3,2.7]],["Pensions","£0",[0,0,0,0,0,0,0]]];
+const aS=document.getElementById("aSmalls");
+aS.innerHTML=sm.map((d,j)=>`<div class="sm">${d[0]}<b>${d[1]}</b><svg id="sp${j}" role="img" aria-label="${d[0]} trend"></svg></div>`).join("");
+const spark=()=>{const sec=aS.closest("section");sm.forEach((d,j)=>{const s=document.getElementById("sp"+j),W=s.clientWidth,H=40,v=d[2],mn=Math.min(...v),mx=(Math.max(...v)-mn)||1;
+ s.innerHTML=`<path d="M${v.map((y,i)=>(i/(v.length-1)*(W-6)+3)+","+(H-4-(y-mn)/mx*(H-10))).join("L")}" fill="none" stroke="${cv(sec,"--teal")}" stroke-width="2"/><circle cx="${W-3}" cy="${H-4-(v.at(-1)-mn)/mx*(H-10)}" r="3" fill="${cv(sec,"--teal")}"/>`})};
+const ro2=new ResizeObserver(spark);ro2.observe(aS);obs.push(spark);
+
+// B maisonette elevation
+const bHost=document.getElementById("bFig");bHost.innerHTML="<svg></svg>";const bs=bHost.firstChild;
+let own=0;
+const house=()=>{const W=bs.clientWidth,H=bs.clientHeight;if(!W)return;const sec=bHost.closest("section");const c=n=>cv(sec,n);
+ const bw=Math.min(W*.62,360),bx=(W-bw)/2,fl=Math.min((H-90)/4,92),top=H-30-fl*4,ink=c("--line"),bg=c("--bg");
+ let h=`<rect x="0" y="${H-30}" width="${W}" height="30" fill="${c("--bg")}" opacity=".5"/>`;
+ h+=`<polygon points="${bx-10},${top} ${bx+bw/2},${top-46} ${bx+bw+10},${top}" fill="${bg}" stroke="${ink}" stroke-width="1.5"/>`;
+ h+=`<rect x="${bx}" y="${top}" width="${bw}" height="${fl*4}" fill="${bg}" stroke="${ink}" stroke-width="1.5"/>`;
+ const my=top,mh=fl*2,fillH=mh*own;
+ h+=`<rect class="fill" x="${bx}" y="${my+mh-fillH}" width="${bw}" height="${fillH}" fill="#ffe600"/>`;
+ for(let f=1;f<4;f++)h+=`<line x1="${bx}" x2="${bx+bw}" y1="${top+f*fl}" y2="${top+f*fl}" stroke="${ink}" stroke-width="${f===2?2.5:.8}"/>`;
+ for(let f=0;f<4;f++)for(let w=0;w<3;w++){const ww=bw*.18,wx=bx+bw*(.1+w*.3),wy=top+f*fl+fl*.22,wh=fl*.56;
+  if(f===3&&w===1){h+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${fl*.78}" fill="none" stroke="${ink}" stroke-width="1.2"/>`;continue}
+  h+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="none" stroke="${ink}" stroke-width="1.2"/><line x1="${wx+ww/2}" x2="${wx+ww/2}" y1="${wy}" y2="${wy+wh}" stroke="${ink}" stroke-width=".8"/>`}
+ h+=`<line x1="${bx+bw+18}" x2="${bx+bw+18}" y1="${my}" y2="${my+mh}" stroke="${ink}" stroke-width="1"/><line x1="${bx+bw+12}" x2="${bx+bw+24}" y1="${my}" y2="${my}" stroke="${ink}"/><line x1="${bx+bw+12}" x2="${bx+bw+24}" y1="${my+mh}" y2="${my+mh}" stroke="${ink}"/>`;
+ const lx=bx+bw+30,anchor=lx+120>W?"end":"start",tx=anchor==="end"?bx+bw-8:lx;
+ h+=`<text x="${tx}" y="${my+mh/2-4}" text-anchor="${anchor}" font-size="14" font-weight="700" fill="${c("--ink")}" stroke="${bg}">Your maisonette</text><text x="${tx}" y="${my+mh/2+14}" text-anchor="${anchor}" font-size="13" fill="${c("--ink")}" stroke="${bg}">13% yours</text>`;
+ bs.innerHTML=h};
+const ro3=new ResizeObserver(house);ro3.observe(bs);house();obs.push(house);
+requestAnimationFrame(()=>setTimeout(()=>{own=.13;house()},250));
+
+new MutationObserver(()=>obs.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>obs.forEach(f=>f()));
+}
+</script>
+</body>
+</html>
