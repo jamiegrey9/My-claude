@@ -629,11 +629,17 @@ route();renderForms();renderCalc();
 (async()=>{const lim=setTimeout(()=>{if(!ready)setSave("Still loading your figures… If this persists, reload the page.")},10000);
  try{db=await claude.use("db")}catch(e){db=null}
  if(!db){clearTimeout(lim);setSave("Preview only: changes won't be saved here. Open the tracker on claude.ai to save.");return}
- try{const snaps=await Promise.all(KEYS.map(k=>db.doc("household/"+k).get()));
-  snaps.forEach((s,i)=>{if(s.exists){const k=KEYS[i];S[k]={...JSON.parse(JSON.stringify(DEF[k])),...JSON.parse(JSON.stringify(s.data()))}}});
-  if(snaps.every(s=>s.exists||!s.metadata?.fromCache)){ready=true;setSave("All changes saved automatically · reload to see Leila's latest edits")}
-  else setSave("Showing saved copy; couldn't confirm it's the latest, so editing won't save until you reload.");
-  clearTimeout(lim);renderForms();renderCalc()}
+ const seen=new Set();let deferred=false;
+ const merged=(k,d)=>({...JSON.parse(JSON.stringify(DEF[k])),...JSON.parse(JSON.stringify(d))});
+ const editing=()=>{const e=document.activeElement;return e&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)};
+ const rerender=()=>{if(editing()){deferred=true;return}deferred=false;renderForms();renderCalc()};
+ document.addEventListener("focusout",()=>setTimeout(()=>{if(deferred&&!editing())rerender()},0));
+ const onSnap=(k,snap)=>{
+  if(snap.metadata&&snap.metadata.hasPendingWrites)return;
+  const fresh=!(snap.metadata&&snap.metadata.fromCache);
+  if(snap.exists&&!dirty.has(k)&&!busy){const nv=merged(k,snap.data());if(JSON.stringify(nv)!==JSON.stringify(S[k])){S[k]=nv;rerender()}}
+  if((fresh||snap.exists)&&!seen.has(k)){seen.add(k);if(seen.size===KEYS.length){ready=true;clearTimeout(lim);setSave("All changes saved automatically · updates from Leila or Claude appear by themselves")}}};
+ try{for(const k of KEYS)db.doc("household/"+k).onSnapshot(sn=>onSnap(k,sn),()=>setSave("Lost touch with your saved figures. Reload the page; recent edits on screen may not be saved."))}
  catch(e){clearTimeout(lim);setSave("Couldn't load your saved figures. Reload to try again; nothing will be saved until they load.")}})();
 }
 </script>
