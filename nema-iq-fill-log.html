@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEMA IQ fill log</title>
+<meta name="claude:search" content="A phone-friendly log for filling and scanning a NEMA IEC body image quality phantom: record phantom weights, syringe activities, residuals and times, stock volume and scan start time. It decay-corrects to scan start and shows sphere and background concentrations and the sphere-to-background ratio. Undo and redo, saved fills, and a PDF that can be emailed. A QC worksheet or fill sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm hot-lab worksheet, quick to fill with gloves on
+   IDEA the paper QC fill sheet on the clipboard, one box per reading
+   PICTURE the live result strip: sphere and background kBq/mL and the ratio against 7.6–8.4
+   COLOUR white sheet, graphite ink, F-18 orange for activity, green/red for the ratio check
+   TYPE IBM Plex Sans + Plex Mono for readings
+   LAYOUT one column of sections; sticky undo/redo on top, result strip pinned to the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f6f7f8,#1b1e21);--ink:light-dark(#15181c,#eef0f2);--ink2:light-dark(#4a5058,#b4bac1);--line:light-dark(#d9dde2,#30353b);--acc:light-dark(#d9480f,#ff7b3d);--ok:light-dark(#2b8a3e,#51cf66);--bad:light-dark(#c92a2a,#ff6b6b);--bar:light-dark(#15181c,#e9ecef);--barink:light-dark(#ffffff,#15181c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px)) 10px}
+.top .in{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:8px}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:600;flex:1;letter-spacing:-.01em}
+.btn{font:500 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
+main{max-width:620px;margin:0 auto;padding:6px 16px 0}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 6px}
+.seg button{flex:1;min-height:44px;border:0;background:var(--card);color:var(--ink2);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+section{border-top:1px solid var(--line);padding:14px 0 8px}
+h2{font-size:17px;margin:0 0 8px;font-weight:600}
+h2 small{font-weight:400;color:var(--ink2);font-size:14px;margin-left:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px;margin-bottom:10px}
+label{display:block;font-size:14px;color:var(--ink2);margin-bottom:3px}
+.f{position:relative}
+input,textarea{width:100%;font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:8px 10px}
+input[inputmode=decimal]{font-family:"IBM Plex Mono",monospace;padding-right:52px}
+.u{position:absolute;right:10px;bottom:13px;font-size:14px;color:var(--ink2);pointer-events:none}
+.tm{display:flex;gap:6px}
+.tm input{flex:1;font-family:"IBM Plex Mono",monospace}
+.tm .btn{padding:0 9px;font-size:14px;flex:none}
+textarea{min-height:70px;resize:vertical}
+.calc{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:15px}
+.calc b{font:500 16px "IBM Plex Mono",monospace;white-space:nowrap}
+.hint{font-size:13.5px;color:var(--ink2);margin:-4px 0 10px}
+.res{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);color:var(--barink);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.res .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.res span{display:block;font-size:13px;opacity:.75}
+.res b{font:500 clamp(19px,6vw,26px) "IBM Plex Mono",monospace;white-space:nowrap}
+.res .ratio b{color:var(--barink)}
+.pill{display:inline-block;font:600 12px "IBM Plex Sans",sans-serif;padding:1px 7px;border-radius:20px;margin-left:4px;vertical-align:3px}
+.pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}
+.out{display:grid;gap:10px}
+.msg{font-size:14.5px;min-height:1.2em}
+.msg.err{color:var(--bad)}.msg.good{color:var(--ok)}
+.past{list-style:none;margin:0;padding:0}
+.past li{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+.past li span{color:var(--ink2);font-size:13.5px;display:block}
+.foot{font-size:13px;color:var(--ink2);padding:14px 0 20px}
+[hidden]{display:none!important}
+@media (max-width:380px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>NEMA IQ fill log</h1>
+  <button class="btn" id="undo" aria-label="Undo" disabled>↶ Undo</button>
+  <button class="btn" id="redo" aria-label="Redo" disabled>Redo ↷</button>
+</div></header>
+
+<main>
+  <div class="meta">
+    <div><label for="date">Date</label><input type="date" id="date" data-k="date"></div>
+    <div><label for="scanner">Scanner</label><input type="text" id="scanner" data-k="scanner" placeholder="e.g. PET/CT 1" autocomplete="off"></div>
+  </div>
+  <div class="seg" id="method" role="group" aria-label="Filling method">
+    <button data-m="2" aria-pressed="true">2 syringes (8 : 1)</button>
+    <button data-m="1" aria-pressed="false">1 syringe</button>
+  </div>
+
+  <section>
+    <h2>Background volume <small>spheres and lung insert in</small></h2>
+    <div class="row">
+      <div class="f"><label for="phE">Empty phantom</label><input id="phE" data-k="phE" inputmode="decimal" placeholder="blank if tared"><span class="u">g</span></div>
+      <div class="f"><label for="phF">Full of water</label><input id="phF" data-k="phF" inputmode="decimal"><span class="u">g</span></div>
+    </div>
+    <div class="calc"><span>Background volume</span><b id="vBkg">–</b></div>
+  </section>
+
+  <section data-only="2">
+    <h2>Sphere stock flask</h2>
+    <div class="row">
+      <div class="f"><label for="flW">Water in flask</label><input id="flW" data-k="flW" inputmode="decimal"><span class="u">g</span></div>
+      <div class="f"><label for="sVol">Stock syringe volume</label><input id="sVol" data-k="sVol" inputmode="decimal"><span class="u">mL</span></div>
+    </div>
+    <div class="calc"><span>Stock volume (water + syringe)</span><b id="vStock">–</b></div>
+  </section>
+
+  <section data-only="1">
+    <h2>Water weights</h2>
+    <div class="row">
+      <div class="f"><label for="w1">Before activity</label><input id="w1" data-k="w1" inputmode="decimal" placeholder="1200"><span class="u">g</span></div>
+      <div class="f"><label for="w2">Stock (after top-up)</label><input id="w2" data-k="w2" inputmode="decimal" placeholder="1270"><span class="u">g</span></div>
+    </div>
+  </section>
+
+  <section id="secA">
+    <h2 id="hA">Sphere syringe</h2>
+    <div class="row">
+      <div class="f"><label for="aA">Activity</label><input id="aA" data-k="aA" inputmode="decimal"><span class="u">MBq</span></div>
+      <div><label for="aT">Time</label><div class="tm"><input type="time" id="aT" data-k="aT"><button class="btn now" data-for="aT">Now</button></div></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="aR">Residual</label><input id="aR" data-k="aR" inputmode="decimal"><span class="u">MBq</span></div>
+      <div><label for="aRT">Time</label><div class="tm"><input type="time" id="aRT" data-k="aRT"><button class="btn now" data-for="aRT">Now</button></div></div>
+    </div>
+    <div class="calc"><span>Net at scan start</span><b id="nA">–</b></div>
+  </section>
+
+  <section data-only="2">
+    <h2>Background syringe</h2>
+    <div class="row">
+      <div class="f"><label for="bA">Activity</label><input id="bA" data-k="bA" inputmode="decimal"><span class="u">MBq</span></div>
+      <div><label for="bT">Time</label><div class="tm"><input type="time" id="bT" data-k="bT"><button class="btn now" data-for="bT">Now</button></div></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="bR">Residual</label><input id="bR" data-k="bR" inputmode="decimal"><span class="u">MBq</span></div>
+      <div><label for="bRT">Time</label><div class="tm"><input type="time" id="bRT" data-k="bRT"><button class="btn now" data-for="bRT">Now</button></div></div>
+    </div>
+    <div class="calc"><span>Net at scan start</span><b id="nB">–</b></div>
+  </section>
+
+  <section>
+    <h2>Scan</h2>
+    <div style="max-width:300px;margin-bottom:10px"><label for="scanT">PET start (console time)</label><div class="tm"><input type="time" id="scanT" data-k="scanT"><button class="btn now" data-for="scanT">Now</button></div></div>
+    <label for="notes">Notes</label><textarea id="notes" data-k="notes"></textarea>
+  </section>
+
+  <section>
+    <h2>Send</h2>
+    <div class="out">
+      <div><label for="mailTo">Email to</label><input type="email" id="mailTo" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="tm"><button class="btn pri" id="send" style="flex:1">Email PDF</button><button class="btn" id="save" hidden>Save PDF</button><button class="btn" id="copy">Copy text</button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fills</h2>
+    <button class="btn" id="newFill">Start a new fill</button>
+    <p class="hint" id="store" style="margin:8px 0 4px"></p>
+    <ul class="past" id="past"></ul>
+  </section>
+
+  <p class="foot">Decay-corrected to scan start with F-18 half-life 109.77 min. Times are taken as the same day. 1-syringe background excludes the activity in the spheres (47.8 mL nominal for 10–37 mm). Ratio limits: 8 : 1 ± 5% (7.6–8.4), EARL manual v4.5.</p>
+</main>
+
+<div class="res" aria-live="polite"><div class="in">
+  <div><span>Spheres, kBq/mL</span><b id="rS">–</b></div>
+  <div><span>Background, kBq/mL</span><b id="rB">–</b></div>
+  <div class="ratio"><span>Ratio</span><b id="rR">–</b></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const T_HALF=109.77, V_SPH=47.84, LS='nemaFill.v1';
+const KEYS=[...document.querySelectorAll('[data-k]')].map(e=>e.dataset.k);
+const LABELS={date:'Date',scanner:'Scanner',phE:'Empty phantom (g)',phF:'Full phantom (g)',flW:'Water in stock flask (g)',sVol:'Stock syringe volume (mL)',w1:'Water before activity (g)',w2:'Stock water after top-up (g)',aA:'Activity (MBq)',aT:'Time',aR:'Residual (MBq)',aRT:'Residual time',bA:'Activity (MBq)',bT:'Time',bR:'Residual (MBq)',bRT:'Residual time',scanT:'PET start (console)',notes:'Notes'};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const blank=()=>({id:'f'+Date.now().toString(36),method:'2',date:today(),updated:Date.now()});
+
+/* ---- storage: this device always; claude db when available ---- */
+let store={cur:null,fills:{},mailTo:''};
+try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.fills)store=s;}catch(e){}
+if(!store.cur||!store.fills[store.cur]){const f=blank();store.fills[f.id]=f;store.cur=f.id;}
+let S=store.fills[store.cur];
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}};
+let db=null,uid=null,dbT=null;
+const pushDb=f=>{if(!db||!uid)return;clearTimeout(dbT);dbT=setTimeout(()=>{db.collection('data/users/'+uid).doc(f.id).set(f).catch(()=>{});},1200);};
+
+/* ---- undo / redo ---- */
+const snap=()=>JSON.stringify({...S,updated:0});
+let hist=[snap()],pos=0;
+function commit(){const j=snap();if(j===hist[pos])return;hist=hist.slice(0,pos+1);hist.push(j);if(hist.length>200)hist.shift();pos=hist.length-1;persist();}
+function persist(){S.updated=Date.now();store.fills[S.id]=S;saveLocal();pushDb(S);syncBtns();renderPast();}
+function restore(j){S=JSON.parse(j);store.fills[S.id]=S;store.cur=S.id;fill();calc();persist();}
+function syncBtns(){$('undo').disabled=pos<=0;$('redo').disabled=pos>=hist.length-1;}
+$('undo').onclick=()=>{if(pos>0){pos--;restore(hist[pos]);}};
+$('redo').onclick=()=>{if(pos<hist.length-1){pos++;restore(hist[pos]);}};
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z'||e.target.matches('input,textarea'))return;e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();});
+
+/* ---- maths ---- */
+const num=k=>{const v=parseFloat(String(S[k]??'').replace(',','.'));return isFinite(v)?v:null;};
+const mins=t=>{if(!t)return null;const [h,m,s]=t.split(':').map(Number);return h*60+m+(s||0)/60;};
+function atScan(A,t){const a=num(A),tm=mins(S[t]),ts=mins(S.scanT);if(a===null||tm===null||ts===null)return null;let dt=ts-tm;if(dt<-720)dt+=1440;return a*Math.pow(2,-dt/T_HALF);}
+function net(p){const a=atScan(p+'A',p+'T');if(a===null)return null;const r=num(p+'R')===null?0:atScan(p+'R',p+'RT');return r===null?null:a-r;}
+function results(){
+  const e=num('phE')??0,f=num('phF'),vB=f===null?null:f-e;
+  const o={vB,nA:net('a'),nB:null,vS:null,cS:null,cB:null,ratio:null};
+  if(S.method==='2'){
+    const w=num('flW'),sv=num('sVol')??0;o.vS=w===null?null:w+sv;o.nB=net('b');
+    if(o.nA!==null&&o.vS)o.cS=o.nA/o.vS*1000;
+    if(o.nB!==null&&vB)o.cB=o.nB/vB*1000;
+  }else{
+    o.vS=num('w2');
+    if(o.nA!==null&&o.vS){o.cS=o.nA/o.vS*1000;if(vB)o.cB=(o.nA-o.cS/1000*V_SPH)/vB*1000;}
+  }
+  if(o.cS&&o.cB)o.ratio=o.cS/o.cB;
+  return o;
+}
+const fx=(v,d,u)=>v===null||!isFinite(v)?'–':v.toFixed(d)+(u?' '+u:'');
+
+/* ---- render ---- */
+function fill(){
+  for(const k of KEYS){const el=document.querySelector(`[data-k="${k}"]`);el.value=S[k]??'';}
+  document.querySelectorAll('#method button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.method));
+  document.querySelectorAll('[data-only]').forEach(s=>s.hidden=s.dataset.only!==S.method);
+  $('hA').textContent=S.method==='2'?'Sphere syringe':'Syringe';
+}
+function calc(){
+  const o=results();
+  $('vBkg').textContent=fx(o.vB,0,'mL');$('vStock').textContent=fx(o.vS,1,'mL');
+  $('nA').textContent=fx(o.nA,2,'MBq');$('nB').textContent=fx(o.nB,2,'MBq');
+  $('rS').textContent=fx(o.cS,2);$('rB').textContent=fx(o.cB,3);
+  const r=$('rR');r.textContent=fx(o.ratio,2);
+  if(o.ratio){const ok=o.ratio>=7.6&&o.ratio<=8.4,p=document.createElement('i');p.className='pill '+(ok?'ok':'bad');p.textContent=ok?'in 7.6–8.4':'outside';r.append(p);}
+}
+function renderPast(){
+  const ul=$('past');ul.textContent='';
+  Object.values(store.fills).sort((a,b)=>b.updated-a.updated).forEach(f=>{
+    const li=document.createElement('li'),d=document.createElement('div'),sp=document.createElement('span');
+    d.textContent=(f.date||'No date')+(f.scanner?' · '+f.scanner:'');sp.textContent=(f.method==='1'?'1 syringe':'2 syringes')+(f.id===S.id?' · open now':'');d.append(sp);li.append(d);
+    if(f.id!==S.id){const b=document.createElement('button');b.className='btn';b.textContent='Open';b.onclick=()=>{S=f;store.cur=f.id;hist=[snap()];pos=0;fill();calc();persist();scrollTo({top:0,behavior:'smooth'});};li.append(b);}
+    ul.append(li);});
+}
+
+/* ---- inputs ---- */
+document.querySelectorAll('[data-k]').forEach(el=>{
+  el.addEventListener('input',()=>{S[el.dataset.k]=el.value;calc();});
+  el.addEventListener('change',()=>{S[el.dataset.k]=el.value;calc();commit();});
+});
+document.querySelectorAll('.now').forEach(b=>b.onclick=()=>{const d=new Date();S[b.dataset.for]=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;fill();calc();commit();});
+$('method').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.method=b.dataset.m;fill();calc();commit();};
+$('newFill').onclick=()=>{const f=blank();if(S.scanner)f.scanner=S.scanner;store.fills[f.id]=f;store.cur=f.id;S=f;hist=[snap()];pos=0;fill();calc();persist();scrollTo({top:0,behavior:'smooth'});};
+
+/* ---- report text and PDF ---- */
+function lines(){
+  const o=results(),L=[];const add=(k)=>{if(S[k]!==undefined&&S[k]!=='')L.push([LABELS[k],String(S[k])]);};
+  L.push(['Method',S.method==='2'?'2 syringes (8:1)':'1 syringe']);['date','scanner','phE','phF'].forEach(add);L.push(['Background volume (mL)',fx(o.vB,0)]);
+  if(S.method==='2'){['flW','sVol'].forEach(add);L.push(['Stock volume (mL)',fx(o.vS,1)]);L.push(['— Sphere syringe','']);}else{['w1','w2'].forEach(add);L.push(['— Syringe','']);}
+  ['aA','aT','aR','aRT'].forEach(add);L.push(['Net at scan start (MBq)',fx(o.nA,2)]);
+  if(S.method==='2'){L.push(['— Background syringe','']);['bA','bT','bR','bRT'].forEach(add);L.push(['Net at scan start (MBq)',fx(o.nB,2)]);}
+  L.push(['— Scan','']);add('scanT');
+  L.push(['Sphere concentration at scan (kBq/mL)',fx(o.cS,2)]);L.push(['Background concentration at scan (kBq/mL)',fx(o.cB,3)]);
+  L.push(['Sphere : background ratio',o.ratio?fx(o.ratio,2)+(o.ratio>=7.6&&o.ratio<=8.4?' (within 7.6–8.4)':' (outside 7.6–8.4)'):'–']);
+  add('notes');return L;
+}
+const title=()=>`NEMA IQ phantom fill ${S.date||''}${S.scanner?' – '+S.scanner:''}`.trim();
+const plain=()=>title()+'\n\n'+lines().map(([a,b])=>b===''?'\n'+a.replace('— ',''):a+': '+b).join('\n')+'\n\nDecay-corrected with F-18 T1/2 109.77 min.';
+function pdf(){
+  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});let y=20;
+  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title().replace('–','-'),15,y);y+=10;d.setFontSize(10.5);
+  for(const [a,b] of lines()){
+    const clean=s=>s.replace(/[–—]/g,'-');
+    if(b===''){y+=3;d.setFont('helvetica','bold');d.text(clean(a).replace('- ',''),15,y);y+=6;continue;}
+    d.setFont('helvetica','normal');d.text(clean(a),15,y);d.setFont('courier','normal');const wrap=d.splitTextToSize(clean(b),92);d.text(wrap,100,y);y+=6*wrap.length;
+    if(y>275){d.addPage();y=20;}
+  }
+  d.setFont('helvetica','normal');d.setFontSize(9);y+=6;d.text('Decay-corrected to scan start, F-18 half-life 109.77 min. Generated '+new Date().toLocaleString(),15,y);
+  return d;
+}
+const fname=()=>`NEMA-IQ-fill-${S.date||today()}.pdf`;
+const msg=(t,c)=>{const m=$('msg');m.textContent=t;m.className='msg '+(c||'');};
+
+$('mailTo').value=store.mailTo||'';
+$('mailTo').addEventListener('change',e=>{store.mailTo=e.target.value.trim();saveLocal();});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(plain());msg('Copied.','good');}catch(e){msg('Copy was blocked here.','err');}};
+let mcp=null,dl=null;
+$('send').onclick=async()=>{
+  const to=$('mailTo').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){msg('Add the address to send to.','err');$('mailTo').focus();return;}
+  if(!window.jspdf){msg('The PDF maker did not load. Check the connection and reload.','err');return;}
+  if(!mcp){msg('Email needs the page open in Claude with Gmail connected. Use Save PDF or Copy text instead.','err');return;}
+  store.mailTo=to;saveLocal();$('send').disabled=true;msg('Sending…');
+  try{
+    const b64=pdf().output('datauristring').split(',')[1];
+    await mcp.callTool('Gmail','send_message',{to:[to],subject:title(),body:plain(),attachments:[{content:b64,filename:fname(),mimeType:'application/pdf'}]});
+    msg('Sent to '+to+'.','good');
+  }catch(e){
+    const c=e&&e.code;
+    const t={needs_reauth:'Gmail needs reconnecting: claude.ai Settings → Connectors.',server_not_connected:'Add Gmail in claude.ai Settings → Connectors, then try again.',selection_required:'Choose which Gmail connector to use, then try again.',approval_required:'Sending needs your approval. Open this page in claude.ai and try again.',not_in_manifest:'Gmail is not allowed for this page. Use Save PDF or Copy text.',blocked_by_policy:'Sending email is unavailable here. Use Save PDF or Copy text.',server_unavailable:'Gmail did not answer. Check your Sent folder before trying again.',upstream_error:'Gmail did not answer. Check your Sent folder before trying again.',tool_error:'Gmail refused the email: '+(e&&e.message||'')}[c];
+    msg(t||'Could not send ('+(c||'error')+').','err');
+  }finally{$('send').disabled=false;}
+};
+$('save').onclick=async()=>{try{const blob=pdf().output('blob');await dl.save({filename:fname(),data:blob});msg('PDF saved.','good');}catch(e){msg('The PDF was not saved.','err');}};
+
+fill();calc();syncBtns();renderPast();
+$('store').textContent='Saved on this device as you type.';
+
+/* ---- capabilities light up later ---- */
+const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('mcp').then(m=>{mcp=m;});
+use('downloads').then(d=>{dl=d;if(d)$('save').hidden=false;});
+Promise.all([use('db'),use('user')]).then(async([d,u])=>{
+  if(!d||!u)return;try{uid=await u.id();}catch(e){return;}if(!uid)return;db=d;
+  $('store').textContent='Saved to your Claude account and this device.';
+  try{const snap=await db.collection('data/users/'+uid).get();let changed=false;
+    for(const doc of snap.docs){const f=doc.data();if(f&&f.id&&(!store.fills[f.id]||store.fills[f.id].updated<f.updated)){store.fills[f.id]={...f};changed=true;}}
+    for(const f of Object.values(store.fills)){if(!snap.docs.some(x=>x.id===f.id))db.collection('data/users/'+uid).doc(f.id).set(f).catch(()=>{});}
+    if(changed){saveLocal();S=store.fills[store.cur];hist=[snap()];pos=0;fill();calc();syncBtns();renderPast();}
+  }catch(e){}
+});
+}
+</script>
+</body>
+</html>
