@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEMA IQ phantom: partial volume and contrast recovery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#e9ebec; --card:#f8f9f9; --card2:#f1f2f3; --ink:#16181a; --ink2:#4c5157; --muted:#80868c; --line:#d0d4d7; --line2:#e2e5e7;
+  --sel:#16181a; --selink:#f8f9f9; --img:#0b0c0d;
+  --c-slice:#2563eb; --c-true:#16181a; --c-meas:#e05a00; --c-out:#d98200; --c-lost:#d23b34; --c-roi:#0f8c96; --c-bkg:#7457cf;
+  --ok:#2f7d4a; --warn:#b4441c; --band:#2f7d4a;
+  --c-water:#f3e6dc; --c-glass:#9aa3ab; --c-gantry:#dfe2e4; --c-gantry2:#c9cdd1; --c-bed:#b9bec3;
+  --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b0c0d; --card:#141617; --card2:#1a1d1f; --ink:#e7e9ea; --ink2:#a6abb0; --muted:#6c7277; --line:#2b2f32; --line2:#202326;
+  --sel:#e7e9ea; --selink:#141617; --img:#000;
+  --c-slice:#5b9dff; --c-true:#e7e9ea; --c-meas:#ff8a3d; --c-out:#ffb224; --c-lost:#ff6a5c; --c-roi:#2fc6cf; --c-bkg:#a48cff;
+  --ok:#5fc283; --warn:#ff8a5c; --band:#5fc283;
+  --c-water:#2a2420; --c-glass:#6c747b; --c-gantry:#222528; --c-gantry2:#2d3134; --c-bed:#3a3f43; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b0c0d; --card:#141617; --card2:#1a1d1f; --ink:#e7e9ea; --ink2:#a6abb0; --muted:#6c7277; --line:#2b2f32; --line2:#202326;
+  --sel:#e7e9ea; --selink:#141617; --img:#000;
+  --c-slice:#5b9dff; --c-true:#e7e9ea; --c-meas:#ff8a3d; --c-out:#ffb224; --c-lost:#ff6a5c; --c-roi:#2fc6cf; --c-bkg:#a48cff;
+  --ok:#5fc283; --warn:#ff8a5c; --band:#5fc283;
+  --c-water:#2a2420; --c-glass:#6c747b; --c-gantry:#222528; --c-gantry2:#2d3134; --c-bed:#3a3f43; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--f-sans);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;box-sizing:border-box;
+  display:flex;flex-direction:column;gap:8px;overflow:hidden}
+button{font:inherit;color:inherit}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:38px}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.brandrow{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand .maker{font:500 11px/1.2 var(--f-sans);color:var(--ink2);white-space:nowrap;user-select:text}
+.brand h1{font:600 18px/1.1 var(--f-cond);letter-spacing:.01em;margin:0;white-space:nowrap}
+.brand .sub{color:var(--muted);font-size:12px;white-space:nowrap}
+.pick{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.lbl{font:500 10px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--card);gap:2px}
+.seg button{border:0;background:none;padding:4px 9px;border-radius:5px;cursor:pointer;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--selink)}
+.seg button:hover:not([aria-pressed="true"]){background:var(--card2);color:var(--ink)}
+.seg button sub{font-size:.75em}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:7px;height:28px;min-width:30px;padding:0 8px;cursor:pointer;display:grid;place-items:center;font-size:12px;color:var(--ink2)}
+
+/* grid */
+main.grid{flex:1;min-height:0;display:grid;gap:8px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(270px,.62fr);
+  grid-template-rows:minmax(0,1.38fr) minmax(0,1fr);
+  grid-template-areas:"f1 f2 side" "f3 f4 side"}
+#fig1{grid-area:f1}#fig2{grid-area:f2}#fig3{grid-area:f3}#fig4{grid-area:f4}.side{grid-area:side}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+.chead,.cfoot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 10px 0;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chead .t{color:var(--ink2);text-transform:none;letter-spacing:.01em;font:500 12.5px/1.2 var(--f-cond)}
+.cfoot{padding:2px 10px 6px;text-transform:none;letter-spacing:0;font-size:10.5px}
+.cfoot .hint{font-family:var(--f-sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cfoot .ro{color:var(--ink);white-space:nowrap}
+.cbody{flex:1;min-height:0;position:relative}
+.cbody>svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{position:absolute;left:8px;top:2px;display:flex;gap:5px;flex-wrap:wrap;z-index:2}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:2px 7px;font-size:11.5px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.chip:hover{color:var(--ink)}
+
+/* fig1 */
+#f1svg .sph{cursor:pointer}
+#f1svg .sph.on circle.body{stroke:var(--c-slice);stroke-width:2.4}
+.tiny{font:500 9.5px var(--f-mono);fill:var(--muted);letter-spacing:.03em}
+.tlab{font:500 10.5px var(--f-mono);fill:var(--ink2)}
+.tlab.on{fill:var(--ink);font-weight:600}
+.hot{cursor:pointer}
+.hot.lit{stroke:var(--ink)!important;stroke-width:1.6!important;stroke-dasharray:4 3}
+
+/* fig2 */
+.imgwrap{position:absolute;inset:26px 8px 0 8px}
+.imgbox{position:absolute;border-radius:6px;overflow:hidden;background:var(--img)}
+.imgbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.imgbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#f2svg .tg{cursor:pointer}
+.lut{position:absolute;right:10px;top:5px;display:flex;align-items:center;gap:5px;font:10px var(--f-mono);color:var(--muted);pointer-events:none;z-index:2}
+.lut i{display:block;width:70px;height:7px;border-radius:2px;background:linear-gradient(90deg,#000,#5a0d02 22%,#b5200b 45%,#f05a00 64%,#ffb000 82%,#fff6c8)}
+.slicer{position:absolute;right:8px;bottom:4px;display:flex;align-items:center;gap:4px;z-index:2}
+.slicer button{border:1px solid var(--line);background:var(--card);border-radius:6px;width:24px;height:22px;cursor:pointer;font-size:11px;color:var(--ink2);padding:0}
+.slicer span{font:500 10.5px var(--f-mono);color:var(--ink);min-width:92px;text-align:center}
+
+/* fig3 / fig4 */
+.ax{stroke:var(--line);stroke-width:1}
+.gridl{stroke:var(--line2);stroke-width:1}
+.axl{font:10px var(--f-mono);fill:var(--muted)}
+.axt{font:500 10px var(--f-mono);fill:var(--ink2)}
+.curve{fill:none;stroke-width:2;stroke-linejoin:round}
+.leg{font:10.5px var(--f-sans);fill:var(--ink2)}
+#f4svg .pt{cursor:pointer}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.notebody{padding:4px 12px 6px;display:flex;flex-direction:column;gap:4px}
+.notebody h3{margin:0;font:600 15px/1.2 var(--f-cond)}
+.notebody p{margin:0;color:var(--ink2);font-size:12.5px;line-height:1.38}
+.notebody p b{color:var(--ink);font-weight:500}
+.tabs{display:flex;gap:2px;padding:0 10px}
+.tabs button{border:0;background:none;font:500 10.5px var(--f-mono);color:var(--muted);padding:3px 6px;border-radius:4px;cursor:pointer;letter-spacing:.04em}
+.tabs button[aria-selected="true"]{background:var(--card2);color:var(--ink)}
+.parts{display:flex;flex-wrap:wrap;gap:4px;padding:5px 10px 9px}
+.sbody{padding:2px 12px 9px;display:flex;flex-direction:column;gap:6px}
+.sbody p{margin:0;color:var(--ink2);font-size:12px;line-height:1.36}
+.sbody p b{color:var(--ink);font-weight:500}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%}
+.barleg{display:flex;justify-content:space-between;font:10.5px var(--f-mono);color:var(--ink2)}
+.barleg b{font-weight:500}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.formula{font:12.5px/1.3 var(--f-mono);color:var(--ink);display:flex;align-items:center;gap:6px;justify-content:center;padding:3px 0}
+.frac{display:inline-flex;flex-direction:column;align-items:center}
+.frac>span:first-child{border-bottom:1px solid var(--ink);padding:0 3px 1px}
+.frac>span:last-child{padding:1px 3px 0}
+.calrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.calrow .seg button{padding:2px 7px;font-size:11.5px}
+.rcro{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 8px;font:11.5px var(--f-mono);color:var(--ink2);align-items:baseline}
+.rcro b{color:var(--ink);font-weight:500;font-size:13px}
+.linkbtn{border:0;background:none;padding:0;color:var(--ink2);text-decoration:underline;cursor:pointer;font-size:11px}
+#crccard{flex:1;min-height:0;overflow:auto}
+
+/* footer */
+footer.bar2{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
+.row1{display:flex;align-items:center;gap:10px;min-width:0}
+.flow{display:flex;gap:4px;flex:0 0 auto}
+.fchip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11.5px;color:var(--muted);background:var(--card2);white-space:nowrap;cursor:pointer}
+.fchip i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.fchip.on{color:var(--ink);border-color:var(--ink)}
+.fchip.on i{background:var(--c-slice)}
+.fchip.done{color:var(--ink2)}
+.fchip.done i{background:var(--ink2)}
+.now{flex:1;min-width:0;color:var(--ink);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now b{font-weight:600}
+.row2{display:flex;align-items:center;gap:12px;min-width:0}
+.play{width:32px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--sel);color:var(--selink);cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
+.scrub{position:relative;flex:1;min-width:160px;height:28px}
+.track{position:absolute;left:0;right:0;top:6px;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--c-slice);opacity:.75}
+.track .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--card)}
+.knob{position:absolute;top:2px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--c-slice);transform:translateX(-50%);pointer-events:none;box-sizing:border-box}
+.scrub input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;margin:0}
+.slabels{position:absolute;left:0;right:0;top:15px;height:13px}
+.slabels button{position:absolute;border:0;background:none;padding:0;font:500 10px var(--f-mono);color:var(--muted);cursor:pointer;white-space:nowrap;letter-spacing:.03em}
+.slabels button.cur{color:var(--ink)}
+.ctl{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.ctl input[type=range]{width:120px;accent-color:var(--c-slice)}
+.ctl .v{font:500 11.5px var(--f-mono);min-width:44px;color:var(--ink)}
+.ctl .seg button{padding:2px 7px;font-size:11.5px}
+
+/* sources dialog */
+dialog{max-width:680px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:16px 20px;font-size:12.5px;line-height:1.45}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font:600 16px var(--f-cond);margin:0 0 6px}
+dialog h4{font:600 13px var(--f-cond);margin:10px 0 3px}
+dialog ul{margin:0;padding-left:18px}
+dialog li{margin:2px 0;color:var(--ink2)}
+dialog .maker{font-weight:500;user-select:text}
+
+@media (max-height:820px){
+  .notebody p{font-size:11.8px}
+  .sbody p{font-size:11.4px}
+  .notebody h3{font-size:14px}
+  .brand h1{font-size:17px}
+  .ctl input[type=range]{width:96px}
+}
+@media (max-height:780px){
+  .sbody .extra,#cntP{display:none}
+  .notebody p{font-size:11.4px;line-height:1.3}
+  .parts{padding-bottom:6px}
+}
+@media (max-width:1360px){ .brand .sub{display:none} }
+@media (max-width:900px){
+  body{overflow:auto;height:auto;padding-block:8px}
+  html,body{height:auto}
+  main.grid{display:flex;flex-direction:column}
+  .card{min-height:0}
+  #fig1,#fig2{height:360px;flex:0 0 auto}
+  #fig3,#fig4{height:270px;flex:0 0 auto}
+  .side{flex:0 0 auto}
+  footer.bar2{order:-1}
+  .row1,.row2{flex-wrap:wrap}
+  .now{white-space:normal;flex:1 1 100%}
+  .flow{flex-wrap:wrap}
+  header.top{order:-2}
+  .scrub{flex:1 1 100%}
+  .slabels button:not(.cur){display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="brandrow"><h1>NEMA IQ phantom · partial volume &amp; CRC</h1><span class="sub">Known activity in, measured activity out</span></div>
+    <span class="maker">Made by Jamie Farshadi · jamie.farshadi@nhs.net</span>
+  </div>
+  <div class="pick">
+    <span class="lbl">Sphere statistic</span>
+    <div class="seg" id="metricSeg">
+      <button data-m="max" aria-pressed="true">CRC<sub>max</sub></button>
+      <button data-m="peak" aria-pressed="false">CRC<sub>peak</sub></button>
+      <button data-m="mean" aria-pressed="false">CRC<sub>mean</sub></button>
+    </div>
+    <span class="lbl">PSF recon</span>
+    <div class="seg" id="psfSeg">
+      <button data-p="0" aria-pressed="true">Off</button>
+      <button data-p="1" aria-pressed="false">On</button>
+    </div>
+    <button class="iconbtn" id="srcBtn" title="Sources and simplifications">Sources</button>
+    <button class="iconbtn" id="themeBtn" title="Toggle light/dark theme">Theme</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card" id="fig1">
+    <div class="chead"><span>Fig 1</span><span class="t">The filled phantom in the scanner</span></div>
+    <div class="cbody"><svg id="f1svg" viewBox="0 0 640 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="NEMA IEC body phantom on the scanner bed with the current slice plane"></svg></div>
+    <div class="cfoot"><span class="hint">Click a sphere to select it · scroll to move the slice</span><span class="ro mono" id="ro1"></span></div>
+  </section>
+
+  <section class="card" id="fig2">
+    <div class="chead"><span>Fig 2</span><span class="t">Reconstructed transverse slice</span></div>
+    <div class="cbody" id="f2body">
+      <div class="tools">
+        <button class="chip" id="chipVox" aria-pressed="false" title="Show the voxel grid without display smoothing">Show voxels</button>
+        <button class="chip" id="chipTrue" aria-pressed="true">True outline</button>
+        <button class="chip" id="chipRoi" aria-pressed="true">ROIs</button>
+      </div>
+      <div class="lut"><span>0</span><i></i><span>16 kBq/mL</span></div>
+      <div class="imgwrap" id="imgwrap">
+        <div class="imgbox" id="imgbox">
+          <canvas id="f2can"></canvas>
+          <svg id="f2svg" viewBox="-160 -165 320 260" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="cfoot"><span class="hint">Fixed window: white = true sphere concentration</span>
+      <span class="slicer"><button id="slDn" title="Previous slice (↓)">▼</button><span id="slLab" class="mono"></span><button id="slUp" title="Next slice (↑)">▲</button></span>
+    </div>
+  </section>
+
+  <section class="card" id="fig3">
+    <div class="chead"><span>Fig 3</span><span class="t">Profile across the slice through the selected sphere</span></div>
+    <div class="cbody"><svg id="f3svg" viewBox="0 0 600 250" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="cfoot"><span class="hint">True (known) vs measured (image voxels) along the dashed line in Fig 2</span><span class="ro mono" id="ro3"></span></div>
+  </section>
+
+  <section class="card" id="fig4">
+    <div class="chead"><span>Fig 4</span><span class="t">Contrast recovery vs sphere size</span></div>
+    <div class="cbody">
+      <div class="tools" style="left:auto;right:8px">
+        <div class="seg" id="xSeg"><button data-x="d" aria-pressed="true" style="padding:1px 7px;font-size:11px">Diameter</button><button data-x="r" aria-pressed="false" style="padding:1px 7px;font-size:11px">Diameter ÷ FWHM</button></div>
+      </div>
+      <svg id="f4svg" viewBox="0 0 600 250" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="cfoot"><span class="hint">Green bars: pass limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
+  </section>
+
+  <aside class="side">
+    <section class="card" id="note">
+      <div class="chead"><span>Note</span><span class="t" id="noteFig"></span></div>
+      <div class="notebody"><h3 id="noteH"></h3><p id="noteA"></p><p id="noteB"></p></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="parts" id="parts"></div>
+    </section>
+    <section class="card" id="cntcard">
+      <div class="chead"><span>Counts</span><span class="t" id="cntT">Where the sphere's counts go</span></div>
+      <div class="sbody">
+        <div class="bar" id="cntBar"><i id="cntIn" style="background:var(--c-meas)"></i><i id="cntOut" style="background:color-mix(in srgb,var(--c-out) 45%,var(--card2))"></i></div>
+        <div class="barleg"><span><span class="sw" style="background:var(--c-meas)"></span>inside true edge <b id="cntInV"></b></span><span><span class="sw" style="background:color-mix(in srgb,var(--c-out) 45%,var(--card2))"></span>spread outside <b id="cntOutV"></b></span></div>
+        <p id="cntP"></p>
+      </div>
+    </section>
+    <section class="card" id="crccard">
+      <div class="chead"><span>Why CRC</span><span class="t">Contrast recovery, not recovery</span></div>
+      <div class="sbody">
+        <div class="formula"><span>CRC =</span><span class="frac"><span>C<sub>sphere</sub>/C<sub>bkg</sub> − 1</span><span>A<sub>sphere</sub>/A<sub>bkg</sub> − 1</span></span></div>
+        <p><b>C</b> = measured in the image, <b>A</b> = known from filling (8 : 1). An RC is just C<sub>sphere</sub>/A<sub>sphere</sub>.</p>
+        <p class="extra">An RC carries every calibration error and never falls below the background level. A CRC uses the background <i>in the same image</i>, so global errors cancel and only the resolution loss is left. It is also the NEMA NU&nbsp;2 definition.</p>
+        <div class="calrow"><span class="lbl">Calibration error</span><div class="seg" id="calSeg"><button data-c="-0.1" aria-pressed="false">−10%</button><button data-c="0" aria-pressed="true">0</button><button data-c="0.1" aria-pressed="false">+10%</button></div></div>
+        <div class="rcro"><span id="rcLab">RC</span><b id="rcV"></b><span id="crcLab">CRC</span><b id="crcV"></b></div>
+        <p style="font-size:11px;color:var(--muted)">EARL is moving from RCs to CRCs in 2026 (EARL manual v4.5). <button class="linkbtn" id="srcBtn2">Sources &amp; simplifications</button></p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer class="bar2">
+  <div class="row1">
+    <div class="flow" id="flow"></div>
+    <div class="now" id="now"></div>
+  </div>
+  <div class="row2">
+    <button class="play" id="playBtn" aria-label="Play">▶</button>
+    <div class="scrub" id="scrub">
+      <div class="track" id="track"><div class="fill" id="tfill"></div></div>
+      <div class="knob" id="knob"></div>
+      <input type="range" id="tRange" min="0" max="1000" value="1000" aria-label="Stage">
+      <div class="slabels" id="slabels"></div>
+    </div>
+    <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7.5"><span class="v" id="fwhmV"></span></div>
+    <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
+  </div>
+</footer>
+
+<dialog id="srcDlg">
+  <h2>Sources &amp; simplifications</h2>
+  <p class="maker">Made by Jamie Farshadi · jamie.farshadi@nhs.net</p>
+  <h4>Sources</h4>
+  <ul>
+    <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order clockwise or anticlockwise; about 2 kBq/mL background; 8 : 1 sphere-to-background (±5%); 2 beds × 5 min; the 2026 move from SUV recovery coefficients to contrast recovery coefficients.</li>
+    <li><b>Pass limits</b> (CRC min–max for 37/28/22/17/13/10 mm: 0.95–1.16, 0.90–1.15, 0.81–1.10, 0.69–1.01, 0.53–0.83, 0.25–0.51) were supplied by J. Farshadi. Which sphere statistic they apply to (max, peak or mean) should be confirmed against the current EARL specification. The bars are drawn for every statistic.</li>
+    <li><b>CRC definition</b> as in NEMA NU 2: CRC = (C<sub>sphere</sub>/C<sub>bkg</sub> − 1)/(A<sub>sphere</sub>/A<sub>bkg</sub> − 1). EARL's CRC framework follows Sunderland et al., J Nucl Med 2025;66(10):1506–15. The paper itself was not read for this page.</li>
+    <li><b>Phantom geometry</b> (approximate): interior D-shape about 294 × 224 mm; spheres 10, 13, 17, 22, 28, 37 mm inner diameter, centres on a 57.2 mm radius ring around a central lung insert (about 45 mm inner, cold). Vendor sheets give about 290 × 221 mm interior and a 51 mm outer-diameter lung insert.</li>
+    <li><b>Sphere-blur maths</b>: the exact result for a uniform sphere convolved with an isotropic 3D Gaussian. The total counts it holds are conserved; the page checks this numerically.</li>
+  </ul>
+  <h4>Simplifications</h4>
+  <ul>
+    <li>Noise-free. Real images add noise, which pushes CRC<sub>max</sub> upwards, most of all for small spheres.</li>
+    <li>System resolution is a single shift-invariant 3D Gaussian (the FWHM slider) standing in for detector, positron range, reconstruction and post-filter together.</li>
+    <li>"PSF recon" is illustrated with a difference-of-Gaussians kernel that sharpens and overshoots at edges (Gibbs-like). The size of the overshoot is illustrative, not taken from any vendor.</li>
+    <li>Sphere glass walls (about 1 mm, cold) and the lung-insert wall are ignored. Attenuation, scatter and calibration are perfect unless the calibration-error switch is used.</li>
+    <li>Sphere 16 kBq/mL, background 2 kBq/mL. Slices are centred on the sphere plane. CRC<sub>max</sub> and CRC<sub>peak</sub> use 3D VOIs. CRC<sub>peak</sub> is a 1 mL sphere at the sphere centre. CRC<sub>mean</sub> is a 2D ROI of the sphere's diameter on the central slice. Background is the mean of 37 mm ROIs on the central slice.</li>
+  </ul>
+  <p style="margin-top:12px"><button class="chip" id="srcClose">Close</button></p>
+</dialog>
+
+<script>
+"use strict";
+/* ---------------- constants & physics ---------------- */
+const D_LIST=[10,13,17,22,28,37];
+const LIMITS={37:[0.95,1.16],28:[0.90,1.15],22:[0.81,1.10],17:[0.69,1.01],13:[0.53,0.83],10:[0.25,0.51]};
+const A_SPH=16, A_BKG=2;              /* kBq/mL, 8:1 */
+const RING=57.2, LUNG_R=22.5, BODY_R=147, LOW_H=77, LOW_X=70;
+const Z_LID=-70, Z_BACK=110;          /* interior z extent, sphere plane at z=0 */
+const PSF_A=0.3, PSF_K=2;             /* difference-of-Gaussians overshoot */
+const FWHM2SIG=1/2.3548;
+/* sphere positions: clockwise on screen from 3 o'clock, smallest to largest */
+const SPH=D_LIST.map((d,i)=>{const a=-i*Math.PI/3; return {d,R:d/2,x:RING*Math.cos(a),y:RING*Math.sin(a),i};});
+const BKG_ROIS=(()=>{const r=BODY_R-15-18.5,out=[];for(const deg of [0,30,60,90,120,150,180]){const a=deg*Math.PI/180;out.push([r*Math.cos(a),r*Math.sin(a)]);}
+  out.push([100,-42],[-100,-42]);return out;})();
+
+function erf(x){const t=1/(1+0.5*Math.abs(x));
+  const y=1-t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?y:-y;}
+const SQ2=Math.SQRT2, SQ2PI=Math.sqrt(2*Math.PI);
+/* uniform sphere radius R blurred by 3D Gaussian sigma s, value at distance r from centre */
+function sphG(r,R,s){
+  if(s<1e-4) return r<=R?1:0;
+  if(r>R+6*s) return 0;
+  if(r<1e-3*s){const u=R/s;return erf(u/SQ2)-Math.sqrt(2/Math.PI)*u*Math.exp(-u*u/2);}
+  const a=(R-r)/(SQ2*s), b=(R+r)/(SQ2*s);
+  return 0.5*(erf(a)+erf(b))-(s/(r*SQ2PI))*(Math.exp(-a*a)-Math.exp(-b*b));}
+/* 2D edge blur from a signed distance (negative inside) */
+function edgeG(d,s){ if(s<1e-4) return d<=0?1:0; const u=d/(SQ2*s); if(u>4)return 0; if(u<-4)return 1; return 0.5*(1-erf(u)); }
+function sdBody(x,y){const dDisc=Math.hypot(x,y)-BODY_R;const dx=Math.max(Math.abs(x)-LOW_X,0),dy=Math.max(-y,0);const dRR=Math.hypot(dx,dy)-LOW_H;return Math.max(dDisc,dRR);}
+function sdLung(x,y){return Math.hypot(x,y)-LUNG_R;}
+
+/* kernel-aware helpers: kernel = list of [weight, sigma] */
+function kernel(){const s=S.fwhmEff*FWHM2SIG; return S.psf? [[1+PSF_A,s],[-PSF_A,s*PSF_K]] : [[1,s]];}
+function sphK(r,R,K){let v=0;for(const [w,s] of K)v+=w*sphG(r,R,s);return v;}
+function edgeK(d,K){let v=0;for(const [w,s] of K)v+=w*edgeG(d,s);return v;}
+
+/* ---------------- state ---------------- */
+const S={fwhm:7.5,fwhmEff:7.5,vox:4,psf:false,metric:'max',xmode:'d',sel:2,slice:0,cal:0,
+  stage:3,t:1,playing:false,showVox:false,showTrue:true,showRoi:true,theme:null,part:null,tab:0};
+const STAGES=['True activity','Voxelise','Blur','Measure'];
+const SPOS=[0,0.2,0.42,0.82,1];   /* stage boundaries on the scrubber */
+const PLAY_T=[0,2.2,4.6,9.4,12];  /* seconds per stage during play */
+
+/* ---------------- image model ---------------- */
+/* voxel grid: boundaries at multiples of v, covering x -160..160, y -95..165 */
+function grid(v){const x0=Math.floor(-160/v)*v,x1=Math.ceil(160/v)*v,y0=Math.floor(-95/v)*v,y1=Math.ceil(165/v)*v;
+  return {v,x0,y0,nx:Math.round((x1-x0)/v),ny:Math.round((y1-y0)/v)};}
+function imgMode(){ return S.stage===0?'truth':(S.stage===1?'vox':'blur'); }
+function curKernel(){ const m=imgMode(); if(m==='blur') return kernel(); return [[1,0]]; }
+function curVox(){ return imgMode()==='truth'?1:S.vox; }
+
+function subN(K,v){const s=K[0][1]; if(v<=1.01) return 1; return s<v*0.6?5:3;}
+
+let IMG=null;   /* {g, data, k} */
+function computeSlice(){
+  const v=curVox(), g=grid(v), K=curKernel(), n=subN(K,v);
+  const zmm=S.slice*S.vox;
+  const data=new Float32Array(g.nx*g.ny);
+  for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++) data[j*g.nx+i]=voxValAt(g,i,j,zmm,K,n);
+  IMG={g,data,z:zmm,K,n};
+}
+function voxValAt(g,i,j,z,K,n){
+  const v=g.v, cx=g.x0+(i+0.5)*v, cy=g.y0+(j+0.5)*v;
+  const vz=(imgMode()==='truth')?1e-6:S.vox; /* truth: point sample in z */
+  let bg=0, sp=0; const h=v/n;
+  const smax=K.reduce((m,q)=>Math.max(m,q[1]),0), reach=4*smax+v;
+  const db=sdBody(cx,cy), dl=sdLung(cx,cy);
+  if(db< -reach && dl>reach) bg=1; else if(db>reach) bg=0;
+  else{ for(let a=0;a<n;a++)for(let b=0;b<n;b++){const x=cx-v/2+(a+0.5)*h,y=cy-v/2+(b+0.5)*h;bg+=edgeK(sdBody(x,y),K)-edgeK(sdLung(x,y),K);} bg/=n*n; }
+  const nz=vz<1e-3?1:n, hz=vz/nz;
+  for(const s of SPH){
+    const dc=Math.hypot(cx-s.x,cy-s.y,z);
+    if(dc>s.R+6*smax+v+vz) continue;
+    let acc=0;
+    for(let a=0;a<n;a++)for(let b=0;b<n;b++)for(let c=0;c<nz;c++){
+      const x=cx-v/2+(a+0.5)*h-s.x, y=cy-v/2+(b+0.5)*h-s.y, zz=(nz===1?z:z-vz/2+(c+0.5)*hz);
+      acc+=sphK(Math.hypot(x,y,zz),s.R,K);}
+    sp+=acc/(n*n*nz);
+  }
+  return (1+S.cal)*(A_BKG*bg+(A_SPH-A_BKG)*sp);
+}
+
+/* ---------------- measurement ---------------- */
+let MEAS=null;
+function measure(){
+  const mode=imgMode(), K=curKernel();
+  const v=mode==='truth'?1:S.vox, g=grid(v), n=subN(K,v);
+  const vz=mode==='truth'?1:S.vox;
+  const val=(i,j,kz)=>voxValAt(g,i,j,kz*vz,K,n);
+  /* background: 37 mm ROIs, central slice */
+  let bs=0,bn=0;
+  for(const [bx,by] of BKG_ROIS){
+    const i0=Math.floor((bx-18.5-g.x0)/v),i1=Math.ceil((bx+18.5-g.x0)/v),j0=Math.floor((by-18.5-g.y0)/v),j1=Math.ceil((by+18.5-g.y0)/v);
+    const st=Math.max(1,Math.round(4/v));
+    for(let j=j0;j<=j1;j+=st)for(let i=i0;i<=i1;i+=st){const x=g.x0+(i+0.5)*v,y=g.y0+(j+0.5)*v;if(Math.hypot(x-bx,y-by)<=18.5){bs+=val(i,j,0);bn++;}}
+  }
+  const Cb=bs/bn;
+  const res=SPH.map(s=>{
+    const kr=Math.ceil((s.R+v)/vz);
+    const i0=Math.floor((s.x-s.R-v-g.x0)/v),i1=Math.ceil((s.x+s.R+v-g.x0)/v),j0=Math.floor((s.y-s.R-v-g.y0)/v),j1=Math.ceil((s.y+s.R+v-g.y0)/v);
+    let mx=-1, pk=0,pn=0, mn=0,mnn=0, near=null, nd=1e9;
+    for(let kz=-kr;kz<=kr;kz++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const x=g.x0+(i+0.5)*v,y=g.y0+(j+0.5)*v,z=kz*vz; const d=Math.hypot(x-s.x,y-s.y,z);
+      if(d>s.R+v) continue;
+      const q=val(i,j,kz);
+      if(d<=s.R && q>mx) mx=q;
+      if(d<nd){nd=d;near=q;}
+      if(d<=6.2){pk+=q;pn++;}
+      if(kz===0 && Math.hypot(x-s.x,y-s.y)<=s.R){mn+=q;mnn++;}
+    }
+    if(mx<0) mx=near; const peak=pn?pk/pn:near, mean=mnn?mn/mnn:near;
+    const ratio=A_SPH/A_BKG-1;
+    const crc={max:(mx/Cb-1)/ratio,peak:(peak/Cb-1)/ratio,mean:(mean/Cb-1)/ratio};
+    const rc={max:mx/A_SPH,peak:peak/A_SPH,mean:mean/A_SPH};
+    return {d:s.d,crc,rc,C:{max:mx,peak,mean}};
+  });
+  MEAS={Cb,res};
+}
+
+/* continuous theory (no voxels), for the curve */
+function theory(D,metric,K){
+  const R=D/2;
+  if(metric==='max') return sphK(0,R,K);
+  if(metric==='peak'){const rp=6.2,N=40;let a=0;for(let q=0;q<N;q++){const r=(q+0.5)*rp/N;a+=sphK(r,R,K)*r*r;}return a*(rp/N)*3/(rp**3);}
+  const N=40;let a=0;for(let q=0;q<N;q++){const r=(q+0.5)*R/N;a+=sphK(Math.hypot(r,0),R,K)*r;}return a*(R/N)*2/(R*R);
+}
+function insideFrac(R,K){ if(K[0][1]<1e-4) return 1; const N=80;let a=0;for(let q=0;q<N;q++){const r=(q+0.5)*R/N;a+=sphK(r,R,K)*r*r;}return a*(R/N)*3/(R**3); }
+
+/* ---------------- colour ---------------- */
+const LUTS=[[0,0,0,0],[.22,90,13,2],[.45,181,32,11],[.64,240,90,0],[.82,255,176,0],[1,255,246,200]];
+const LUT=new Uint8ClampedArray(256*3);
+for(let q=0;q<256;q++){const t=q/255;let k=0;while(k<LUTS.length-2&&t>LUTS[k+1][0])k++;const A=LUTS[k],B=LUTS[k+1],u=(t-A[0])/(B[0]-A[0]);for(let c=0;c<3;c++)LUT[q*3+c]=A[c+1]+(B[c+1]-A[c+1])*u;}
+function lutCss(t){const q=Math.max(0,Math.min(255,Math.round(t*255)));return `rgb(${LUT[q*3]},${LUT[q*3+1]},${LUT[q*3+2]})`;}
+function css(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+
+/* ---------------- helpers ---------------- */
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function fmt(x,d=2){return (Math.round(x*10**d)/10**d).toFixed(d);}
+function selS(){return SPH[S.sel];}
+
+/* D-shape outline points (interior) */
+function dShape(n=72){const pts=[];
+  for(let q=0;q<=n;q++){const a=q/n*Math.PI;pts.push([BODY_R*Math.cos(a),BODY_R*Math.sin(a)]);}       /* top arc, right -> left */
+  for(let q=0;q<=n/4;q++){const a=Math.PI+q/(n/4)*Math.PI/2;pts.push([-LOW_X+LOW_H*Math.cos(a),LOW_H*Math.sin(a)]);} /* left lower corner */
+  for(let q=0;q<=n/4;q++){const a=1.5*Math.PI+q/(n/4)*Math.PI/2;pts.push([LOW_X+LOW_H*Math.cos(a),LOW_H*Math.sin(a)]);}
+  return pts;}
+const DPTS=dShape();
+
+/* ---------------- Fig 1: oblique phantom ---------------- */
+const P1={sc:1.2,ox:306,oy:268,cx:0.40,cy:0.30};
+function pr(x,y,z){return [P1.ox+P1.sc*(x+z*P1.cx), P1.oy-P1.sc*(y+z*P1.cy)];}
+function poly(pts){return pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');}
+function hull(points){const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  up.pop();lo.pop();return lo.concat(up);}
+function extrude(outline,z0,z1){return hull(outline.map(([x,y])=>pr(x,y,z0)).concat(outline.map(([x,y])=>pr(x,y,z1))));}
+function circ(cx,cy,r,n=40){const o=[];for(let q=0;q<n;q++){const a=q/n*2*Math.PI;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}
+
+let F1={};
+function buildFig1(){
+  const svg=$('f1svg'); svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  const gr=el('radialGradient',{id:'sphGrad',cx:'38%',cy:'34%',r:'70%'},defs);
+  el('stop',{offset:'0%','stop-color':'#fff6c8'},gr);el('stop',{offset:'45%','stop-color':'#ffb000'},gr);el('stop',{offset:'100%','stop-color':'#c43b0b'},gr);
+  const clip=el('clipPath',{id:'c1'},defs); el('rect',{x:0,y:0,width:640,height:450,rx:6},clip);
+  const root=el('g',{'clip-path':'url(#c1)'},svg);
+  /* gantry: axis at y=35 */
+  const AY=35, BORE=350, OUT=560, ZF=-260, ZB=240;
+  const ringBack=el('g',{class:'hot','data-part':'gantry'},root);
+  const ann=(z,op,cls)=>{const o=circ(0,AY,OUT,90).map(([x,y])=>pr(x,y,z)),i=circ(0,AY,BORE,90).map(([x,y])=>pr(x,y,z));
+    return el('path',{d:'M'+poly(o).replace(/ /g,' L')+' Z M'+poly(i.reverse()).replace(/ /g,' L')+' Z','fill-rule':'evenodd',fill:'var(--c-gantry)',stroke:'var(--c-gantry2)','stroke-width':1.2,opacity:op,class:cls||''},ringBack);};
+  ann(ZB,1);
+  /* bore tunnel shading: back bore edge visible inside */
+  el('path',{d:'M'+poly(circ(0,AY,BORE,90).map(([x,y])=>pr(x,y,ZB))).replace(/ /g,' L')+' Z',fill:'color-mix(in srgb,var(--c-gantry2) 35%,var(--card))',stroke:'var(--c-gantry2)','stroke-width':1},ringBack);
+  /* detector ring hint in the sphere plane region */
+  const det=el('g',{opacity:.55},ringBack);
+  for(let q=0;q<72;q++){const a=q/72*2*Math.PI;const [x1,y1]=pr(Math.cos(a)*(BORE+8),AY+Math.sin(a)*(BORE+8),0),[x2,y2]=pr(Math.cos(a)*(BORE+40),AY+Math.sin(a)*(BORE+40),0);el('line',{x1,y1,x2,y2,stroke:'var(--c-gantry2)','stroke-width':3.2},det);}
+  /* bed */
+  const bedY=-80, bedT=bedY-26;
+  const bed=el('g',{class:'hot','data-part':'bed'},root);
+  el('polygon',{points:poly([pr(-200,bedY,-600),pr(200,bedY,-600),pr(200,bedY,600),pr(-200,bedY,600)]),fill:'color-mix(in srgb,var(--c-bed) 55%,var(--card))',stroke:'var(--c-bed)','stroke-width':1},bed);
+  el('polygon',{points:poly([pr(-200,bedY,-600),pr(200,bedY,-600),pr(200,bedT,-600),pr(-200,bedT,-600)]),fill:'var(--c-bed)'},bed);
+  el('polygon',{points:poly([pr(200,bedY,-600),pr(200,bedY,600),pr(200,bedT,600),pr(200,bedT,-600)]),fill:'color-mix(in srgb,var(--c-bed) 80%,#000)'},bed);
+  /* phantom body (outer wall approx 3 mm) */
+  const W=3, outer=DPTS.map(([x,y])=>{const r=Math.hypot(x,y)||1;return [x,y];});
+  const body=el('g',{class:'hot','data-part':'body'},root);
+  el('polygon',{points:poly(extrude(DPTS,Z_LID-W,Z_BACK+W)),fill:'color-mix(in srgb,var(--c-water) 70%,transparent)',stroke:'var(--c-glass)','stroke-width':1.2},body);
+  el('polygon',{points:poly(DPTS.map(([x,y])=>pr(x,y,Z_BACK+W))),fill:'none',stroke:'var(--c-glass)','stroke-width':.8,'stroke-dasharray':'3 3'},body);
+  /* lung insert */
+  const lung=el('g',{class:'hot','data-part':'lung'},root);
+  el('polygon',{points:poly(extrude(circ(0,0,LUNG_R+3,40),Z_LID-W,Z_BACK+W)),fill:'color-mix(in srgb,var(--muted) 35%,var(--card))',stroke:'var(--c-glass)','stroke-width':1},lung);
+  /* stems */
+  const stems=el('g',{},root);
+  for(const s of SPH){const [x1,y1]=pr(s.x,s.y,Z_LID-W),[x2,y2]=pr(s.x,s.y,0);el('line',{x1,y1,x2,y2,stroke:'var(--c-glass)','stroke-width':2.2,'stroke-linecap':'round'},stems);}
+  /* slice plane layer goes behind spheres for z>0 and in front for z<0: draw spheres, then plane */
+  F1.spheres=el('g',{},root);
+  F1.sph=SPH.map(s=>{const g=el('g',{class:'sph','data-sph':s.i,'data-part':'sphere'},F1.spheres);const [cx,cy]=pr(s.x,s.y,0);
+    el('circle',{class:'body',cx,cy,r:s.R*P1.sc,fill:'url(#sphGrad)',stroke:'#8a2a06','stroke-width':.8},g);
+    el('circle',{cx,cy,r:Math.max(s.R*P1.sc+6,9),fill:'transparent'},g);
+    return g;});
+  F1.plane=el('g',{class:'hot','data-part':'slice',style:'pointer-events:none'},root);
+  /* front lid */
+  const lid=el('g',{class:'hot','data-part':'lid'},root);
+  el('polygon',{points:poly(DPTS.map(([x,y])=>pr(x,y,Z_LID-W))),fill:'color-mix(in srgb,var(--c-water) 18%,transparent)',stroke:'var(--c-glass)','stroke-width':1.4,'pointer-events':'stroke'},lid);
+  for(const s of SPH){const [cx,cy]=pr(s.x,s.y,Z_LID-W);el('circle',{cx,cy,r:4,fill:'var(--card)',stroke:'var(--c-glass)','stroke-width':1},lid);}
+  /* front gantry face, translucent */
+  const front=el('g',{style:'pointer-events:none'},root);
+  const o=circ(0,AY,OUT,90).map(([x,y])=>pr(x,y,ZF)),ii=circ(0,AY,BORE,90).map(([x,y])=>pr(x,y,ZF));
+  el('path',{d:'M'+poly(o).replace(/ /g,' L')+' Z M'+poly(ii.reverse()).replace(/ /g,' L')+' Z','fill-rule':'evenodd',fill:'var(--c-gantry)',stroke:'var(--c-gantry2)','stroke-width':1.2,opacity:.42},front);
+  /* labels */
+  F1.labs=el('g',{},svg);
+  SPH.forEach(s=>{const a=Math.atan2(s.y,s.x);const lx=s.x+Math.cos(a)*(s.R+11),ly=s.y+Math.sin(a)*(s.R+11);const [px,py]=pr(lx,ly,Z_LID-W-6);
+    const t=el('text',{x:px,y:py+3,'text-anchor':Math.cos(a)>0.3?'start':(Math.cos(a)<-0.3?'end':'middle'),class:'tlab','data-sph':s.i},F1.labs);t.textContent=s.d+' mm';
+    const [sx,sy]=pr(s.x+Math.cos(a)*s.R,s.y+Math.sin(a)*s.R,0); el('line',{x1:sx,y1:sy,x2:px-(Math.cos(a)*4),y2:py-(Math.sin(a)*-4),stroke:'var(--muted)','stroke-width':.6,'stroke-dasharray':'2 2'},F1.labs);});
+  const tl=(x,y,s,anchor='start')=>{const t=el('text',{x,y,class:'tiny','text-anchor':anchor},svg);t.textContent=s;return t;};
+  tl(14,22,'GANTRY (DETECTOR RING)'); tl(14,436,'BED');
+  tl(626,436,'SPHERES 16 kBq/mL · BACKGROUND 2 kBq/mL (8 : 1)','end');
+  F1.planeLab=el('text',{class:'tiny',fill:'var(--c-slice)'},svg);
+  const [cx0,cy0]=pr(0,0,Z_LID-W); const lt=el('text',{x:cx0,y:cy0+3,class:'tiny','text-anchor':'middle'},svg); lt.textContent='LUNG';
+}
+function drawFig1(){
+  const z=S.slice*S.vox; const g=F1.plane; g.innerHTML='';
+  el('polygon',{points:poly(DPTS.map(([x,y])=>pr(x,y,z))),fill:'color-mix(in srgb,var(--c-slice) 9%,transparent)',stroke:'var(--c-slice)','stroke-width':1.8},g);
+  for(const s of SPH){ if(Math.abs(z)<s.R){const r=Math.sqrt(s.R*s.R-z*z);el('polygon',{points:poly(circ(s.x,s.y,r,28).map(([x,y])=>pr(x,y,z))),fill:'none',stroke:'var(--c-slice)','stroke-width':1.6},g);} }
+  el('polygon',{points:poly(circ(0,0,LUNG_R,28).map(([x,y])=>pr(x,y,z))),fill:'none',stroke:'var(--c-slice)','stroke-width':.8,'stroke-dasharray':'2 2'},g);
+  /* plane order: if slice behind sphere plane (z>0) spheres should sit in front */
+  if(z>0) F1.spheres.parentNode.insertBefore(g,F1.spheres); else F1.spheres.parentNode.insertBefore(g,F1.spheres.nextSibling);
+  const [px,py]=pr(BODY_R,0,z); F1.planeLab.setAttribute('x',px+6);F1.planeLab.setAttribute('y',py+4);
+  F1.planeLab.textContent=z===0?'SLICE · sphere plane':`SLICE ${z>0?'+':''}${z} mm`;
+  F1.sph.forEach((g,i)=>g.classList.toggle('on',i===S.sel));
+  F1.labs.querySelectorAll('text').forEach(t=>t.classList.toggle('on',+t.dataset.sph===S.sel));
+  $('ro1').textContent=z===0?'Slice through sphere centres':`Slice ${z>0?'+':''}${z} mm from sphere plane`;
+}
+
+/* ---------------- Fig 2: slice image ---------------- */
+const off=document.createElement('canvas'); const offx=off.getContext('2d');
+function fitImg(){const w=$('imgwrap').clientWidth,h=$('imgwrap').clientHeight;const ar=320/260;let W=w,H=w/ar;if(H>h){H=h;W=h*ar;}
+  const b=$('imgbox');b.style.width=W+'px';b.style.height=H+'px';b.style.left=((w-W)/2)+'px';b.style.top=((h-H)/2)+'px';
+  const c=$('f2can'),dpr=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(W*dpr));c.height=Math.max(1,Math.round(H*dpr));}
+function drawFig2(){
+  const {g,data}=IMG; off.width=g.nx;off.height=g.ny; const id=offx.createImageData(g.nx,g.ny);
+  for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const val=data[j*g.nx+i]/A_SPH;const q=Math.max(0,Math.min(255,Math.round(val*255)));const p=((g.ny-1-j)*g.nx+i)*4;
+    id.data[p]=LUT[q*3];id.data[p+1]=LUT[q*3+1];id.data[p+2]=LUT[q*3+2];id.data[p+3]=255;}
+  offx.putImageData(id,0,0);
+  const c=$('f2can'),cx=c.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,c.width,c.height);
+  const pix=S.stage===1||S.showVox; cx.imageSmoothingEnabled=!pix; cx.imageSmoothingQuality='high';
+  /* map grid extent (g.x0.., g.y0..) to window x -160..160, y -95..165 */
+  const sx=c.width/320, sy=c.height/260;
+  const X=(g.x0+160)*sx, Y=(165-(g.y0+g.ny*g.v))*sy;
+  cx.drawImage(off,X,Y,g.nx*g.v*sx,g.ny*g.v*sy);
+  if(pix && g.v>1.5){cx.strokeStyle='rgba(255,255,255,.07)';cx.lineWidth=1;cx.beginPath();
+    for(let i=0;i<=g.nx;i++){const x=Math.round(X+i*g.v*sx)+.5;cx.moveTo(x,0);cx.lineTo(x,c.height);}
+    for(let j=0;j<=g.ny;j++){const y=Math.round(Y+j*g.v*sy)+.5;cx.moveTo(0,y);cx.lineTo(c.width,y);}cx.stroke();}
+  drawFig2Overlay();
+  const z=S.slice*S.vox;
+  $('slLab').textContent=(z===0?'0 mm · centre':`${z>0?'+':''}${z} mm`);
+}
+function drawFig2Overlay(){
+  const svg=$('f2svg');svg.innerHTML='';const z=S.slice*S.vox;const s0=selS();
+  /* profile line */
+  el('line',{x1:-160,x2:160,y1:-s0.y,y2:-s0.y,stroke:'var(--c-slice)','stroke-width':.9,'stroke-dasharray':'4 3',opacity:.85,'vector-effect':'non-scaling-stroke'},svg);
+  if(S.showTrue){
+    el('polygon',{points:DPTS.map(([x,y])=>`${x},${-y}`).join(' '),fill:'none',stroke:'rgba(140,200,255,.45)','stroke-width':1,'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke',class:'hot','data-part':'trueline'},svg);
+    el('circle',{cx:0,cy:0,r:LUNG_R,fill:'none',stroke:'rgba(140,200,255,.45)','stroke-width':1,'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke'},svg);
+    for(const s of SPH){ if(Math.abs(z)<s.R){el('circle',{cx:s.x,cy:-s.y,r:Math.sqrt(s.R*s.R-z*z),fill:'none',stroke:'#7fd3ff','stroke-width':1.1,'stroke-dasharray':'3 2','vector-effect':'non-scaling-stroke','pointer-events':'none'},svg);} }
+  }
+  if(S.showRoi && S.stage>=3 && z===0){
+    for(const [bx,by] of BKG_ROIS) el('circle',{cx:bx,cy:-by,r:18.5,fill:'none',stroke:'var(--c-bkg)','stroke-width':1.1,'vector-effect':'non-scaling-stroke',class:'hot','data-part':'bkgroi'},svg);
+    for(const s of SPH) el('circle',{cx:s.x,cy:-s.y,r:s.R,fill:'none',stroke:'var(--c-roi)','stroke-width':1.3,'vector-effect':'non-scaling-stroke','pointer-events':'none'},svg);
+  }
+  for(const s of SPH){
+    const a=Math.atan2(s.y,s.x);const lx=s.x+Math.cos(a)*(s.R+9),ly=s.y+Math.sin(a)*(s.R+9);
+    const g=el('g',{class:'tg','data-sph':s.i,'data-part':'sphere'},svg);
+    el('circle',{cx:s.x,cy:-s.y,r:s.R+5,fill:'transparent',stroke:s.i===S.sel?'var(--c-slice)':'none','stroke-width':1.6,'vector-effect':'non-scaling-stroke'},g);
+    const t=el('text',{x:lx,y:-ly+3,'text-anchor':Math.cos(a)>0.3?'start':(Math.cos(a)<-0.3?'end':'middle'),fill:s.i===S.sel?'#fff':'rgba(255,255,255,.6)','font-size':9,'font-family':'IBM Plex Mono, monospace'},g);t.textContent=s.d;
+  }
+  if(S.showRoi && S.stage>=3 && z!==0){const t=el('text',{x:0,y:88,'text-anchor':'middle',fill:'rgba(255,255,255,.55)','font-size':8.5,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent='ROIs are drawn on the central slice';}
+}
+
+/* ---------------- Fig 3: profile ---------------- */
+function drawFig3(){
+  const svg=$('f3svg');svg.innerHTML='';const s0=selS();const z=S.slice*S.vox;
+  const L=46,R=588,T=26,B=212, X=x=>L+(x+160)/320*(R-L), Y=v=>B-v/18*(B-T);
+  for(const v of [0,2,4,8,12,16]) {el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v;}
+  el('line',{x1:L,x2:R,y1:B,y2:B,class:'ax'},svg);
+  for(const x of [-150,-100,-50,0,50,100,150]){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
+  const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='kBq/mL';
+  const xl=el('text',{x:(L+R)/2,y:B+27,class:'axl','text-anchor':'middle'},svg);xl.textContent='x (mm) at y = '+fmt(s0.y,1)+' mm';
+  /* reference lines */
+  el('line',{x1:L,x2:R,y1:Y(A_SPH),y2:Y(A_SPH),stroke:'var(--c-true)','stroke-width':.8,'stroke-dasharray':'2 3',opacity:.6},svg);
+  el('line',{x1:L,x2:R,y1:Y(A_BKG),y2:Y(A_BKG),stroke:'var(--c-true)','stroke-width':.8,'stroke-dasharray':'2 3',opacity:.4},svg);
+  /* true profile: fine sampling */
+  const tr=[];for(let x=-160;x<=160;x+=0.5){let v=0;const inB=sdBody(x,s0.y)<=0,inL=sdLung(x,s0.y)<=0;v=inB&&!inL?A_BKG:0;
+    for(const s of SPH){if(Math.hypot(x-s.x,s0.y-s.y,z)<=s.R)v=A_SPH;} tr.push([x,v]);}
+  /* measured: voxel row containing s0.y */
+  const {g,data}=IMG; const j=Math.floor((s0.y-g.y0)/g.v); const ms=[];
+  for(let i=0;i<g.nx;i++){const x0=g.x0+i*g.v;ms.push([x0,data[j*g.nx+i]],[x0+g.v,data[j*g.nx+i]]);}
+  const msF=ms.filter(([x])=>x>=-160&&x<=160);
+  /* shading: lost from inside (true>meas inside spheres) and spread outside (meas>true) */
+  const measAt=x=>{const i=Math.floor((x-g.x0)/g.v);return (i>=0&&i<g.nx)?data[j*g.nx+i]:0;};
+  if(S.stage>=1){
+    let dLost='',dOut='';
+    for(let q=0;q<tr.length-1;q++){const [x,t]=tr[q],m=measAt(x+0.25);const x1=X(x),x2=X(x+0.5);
+      if(t===A_SPH && m<t-0.02) dLost+=`M${x1},${Y(t)}H${x2}V${Y(m)}H${x1}Z`;
+      else if(m>t+0.02) dOut+=`M${x1},${Y(m)}H${x2}V${Y(t)}H${x1}Z`;}
+    el('path',{d:dLost,fill:'var(--c-lost)',opacity:.22,class:'hot','data-part':'lost'},svg);
+    el('path',{d:dOut,fill:'var(--c-out)',opacity:.35,class:'hot','data-part':'spill'},svg);
+  }
+  el('polyline',{points:tr.map(([x,v])=>`${X(x).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),class:'curve hot','data-part':'trueprof',stroke:'var(--c-true)','stroke-width':1.6},svg);
+  if(S.stage>=1) el('polyline',{points:msF.map(([x,v])=>`${X(x).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),class:'curve hot','data-part':'measprof',stroke:'var(--c-meas)','stroke-width':2.2},svg);
+  /* sphere labels on this row */
+  for(const s of SPH){ if(Math.abs(s.y-s0.y)<1){const t=el('text',{x:X(s.x),y:Y(A_SPH)-4,'text-anchor':'middle',class:'axt',fill:s.i===S.sel?'var(--ink)':'var(--muted)'},svg);t.textContent=s.d+' mm';}}
+  /* legend */
+  const lg=el('g',{transform:`translate(${L+4},9)`},svg);
+  const li=(x,col,txt)=>{el('line',{x1:x,x2:x+16,y1:0,y2:0,stroke:col,'stroke-width':2},lg);const t=el('text',{x:x+21,y:3.5,class:'leg'},lg);t.textContent=txt;};
+  li(0,'var(--c-true)','True (known)');
+  if(S.stage>=1){li(100,'var(--c-meas)','Measured');
+    el('rect',{x:190,y:-5,width:12,height:9,fill:'var(--c-lost)',opacity:.3},lg);const a=el('text',{x:207,y:3.5,class:'leg'},lg);a.textContent='missing from sphere';
+    el('rect',{x:318,y:-5,width:12,height:9,fill:'var(--c-out)',opacity:.45},lg);const b=el('text',{x:335,y:3.5,class:'leg'},lg);b.textContent='spread outside';}
+  /* readout: peak of selected sphere along row */
+  let pk=0;for(const [x,v] of msF){if(Math.abs(x-s0.x)<=s0.R+g.v)pk=Math.max(pk,v);}
+  $('ro3').textContent=`${s0.d} mm: peak ${fmt(pk,1)} of ${A_SPH} kBq/mL`;
+}
+
+/* ---------------- Fig 4: CRC ---------------- */
+function drawFig4(){
+  const svg=$('f4svg');svg.innerHTML='';const K=curKernel();const fw=S.fwhmEff;
+  const L=46,R=588,T=30,B=212; const rmode=S.xmode==='r';
+  const xmax=rmode?Math.max(6,40/Math.max(fw,1)):40, xmin=rmode?0:5;
+  const xv=d=>rmode?d/Math.max(S.fwhm,0.5):d;
+  const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L), Y=v=>B-v/1.3*(B-T);
+  for(const v of [0,0.25,0.5,0.75,1,1.25]){el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:v===1?'ax':'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v.toFixed(2);}
+  el('line',{x1:L,x2:R,y1:B,y2:B,class:'ax'},svg);
+  const ticks=rmode?[0,1,2,3,4,5,6].filter(x=>x<=xmax):[10,13,17,22,28,37];
+  for(const x of ticks){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
+  const xl=el('text',{x:(L+R)/2,y:B+27,'text-anchor':'middle',class:'axl'},svg);xl.textContent=rmode?'sphere diameter ÷ FWHM':'sphere diameter (mm)';
+  const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='CRC';
+  /* pass bands */
+  for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(xv(d));
+    el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'var(--band)',opacity:.16,class:'hot','data-part':'band'},svg);
+    el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'none',stroke:'var(--band)','stroke-width':1,opacity:.7,'pointer-events':'none'},svg);}
+  /* theory curve (continuous, no voxels) */
+  if(S.stage>=2){const pts=[];for(let d=5;d<=40;d+=0.5){const x=xv(d);if(x>xmax)break;if(x<xmin)continue;pts.push([X(x),Y(Math.min(1.3,theory(d,S.metric,K)))]);}
+    el('polyline',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),class:'curve hot','data-part':'theory',stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},svg);}
+  /* measured points */
+  MEAS.res.forEach((r,i)=>{const v=r.crc[S.metric];const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
+    const g=el('g',{class:'pt','data-sph':i,'data-part':'point'},svg);
+    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:i===S.sel?7:5.2,fill:ok?'var(--ok)':'var(--warn)',stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
+    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:12,fill:'transparent'},g);});
+  /* legend */
+  const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);
+  el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);let t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='Pass limits';
+  el('circle',{cx:92,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:100,y:4,class:'leg'},lg);t.textContent='pass';
+  el('circle',{cx:138,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:146,y:4,class:'leg'},lg);t.textContent='fail';
+  if(S.stage>=2){el('line',{x1:180,x2:198,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:203,y:4,class:'leg'},lg);t.textContent='same blur, no voxels';}
+  const r=MEAS.res[S.sel],v=r.crc[S.metric],[lo,hi]=LIMITS[r.d];
+  $('ro4').textContent=`CRC${S.metric} ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`;
+}
+
+/* ---------------- side panels ---------------- */
+function drawCounts(){
+  const s=selS(), K=S.stage>=2?kernel():[[1,0]]; let f=insideFrac(s.R,K); if(S.stage<2) f=1;
+  f=Math.max(0,Math.min(1,f));
+  $('cntIn').style.width=(f*100)+'%';$('cntOut').style.width=((1-f)*100)+'%';
+  $('cntInV').textContent=Math.round(f*100)+'%';$('cntOutV').textContent=Math.round((1-f)*100)+'%';
+  $('cntT').textContent=`${s.d} mm sphere: where its counts go`;
+  $('cntP').innerHTML=S.stage<2?'<b>Before blurring</b>, all of the sphere\'s counts sit inside its true edge. Press play or choose <b>Blur</b>.'
+    :`<b>No counts are lost.</b> Blurring moves ${Math.round((1-f)*100)}% of them outside the true edge, so the same total covers a bigger volume and the peak falls. Small spheres lose the biggest share.`;
+}
+function drawRC(){
+  const r=MEAS.res[S.sel],m=S.metric;
+  $('rcLab').innerHTML=`RC<sub>${m}</sub>`;$('crcLab').innerHTML=`CRC<sub>${m}</sub>`;
+  $('rcV').textContent=fmt(r.rc[m]);$('crcV').textContent=fmt(r.crc[m]);
+}
+
+/* ---------------- notes ---------------- */
+const NOTES={
+  sphere:{fig:0,h:'Hot spheres',a:'Six fillable glass spheres (10–37 mm inner diameter) filled with the same stock solution, so every sphere has the <b>same known activity concentration</b>: here 16 kBq/mL.',
+    b:'They sit in one transverse plane, smallest to largest. Same true concentration but different sizes, so any difference in the image comes from the scanner.'},
+  body:{fig:0,h:'Background compartment',a:'About 9.7 L of water with about 2 kBq/mL of <sup>18</sup>F, the "patient" around the lesions. Spheres are 8 : 1 hotter.',
+    b:'Background counts blur into the spheres (spill-in) just as sphere counts blur out. That is why the CRC is measured against the background.'},
+  lung:{fig:0,h:'Lung insert',a:'A central cylinder filled with low-density beads and no activity. EARL requires it to be in place.',
+    b:'It makes the phantom look like a thorax for attenuation and scatter. In the image it is a cold hole with a blurred edge.'},
+  slice:{fig:0,h:'Slice plane',a:'The transverse slice shown in Fig 2. Scroll on either figure, or use ▲▼, to move it through the spheres.',
+    b:'Move off the sphere plane and the 10 mm sphere vanishes within a couple of slices, while the 37 mm sphere stays visible. Small objects span few slices.'},
+  gantry:{fig:0,h:'Scanner',a:'The phantom is positioned centrally with the lasers so every sphere centre lies in one transverse plane, then scanned for 2 beds × 5 min (EARL).',
+    b:'The system resolution (FWHM) sums detector size, positron range, reconstruction and filtering. It is the one number that sets how much the spheres blur.'},
+  bed:{fig:0,h:'Scanner bed',a:'The phantom lies on its flat side, like a patient lying supine.',b:'Its orientation matches the reconstructed slice in Fig 2.'},
+  lid:{fig:0,h:'Lid and filling ports',a:'Spheres hang from the lid on stems and are filled through these ports.',b:'Stems and glass walls are cold. This page ignores the walls, which in reality cut recovery further for the smallest spheres.'},
+  trueline:{fig:1,h:'True boundaries',a:'Dashed outlines show where the activity really is in this slice.',b:'The image\'s glow spreads past them: the activity looks more spread out than it really is.'},
+  voxels:{fig:1,h:'Voxels',a:'The image stores one number per voxel. A voxel straddling an edge averages sphere and background: <b>sampling</b> partial volume.',
+    b:'Even with perfect resolution a 10 mm sphere in 4 mm voxels cannot reach full value. Blur adds the bigger <b>resolution</b> loss on top.'},
+  window:{fig:1,h:'Fixed display window',a:'0 to 16 kBq/mL: white means "as hot as the sphere really is".',
+    b:'Auto-windowing to each image\'s maximum would hide the effect. A fixed scale makes the smaller spheres visibly dimmer.'},
+  sphroi:{fig:1,h:'Sphere ROIs',a:'ROIs (teal) drawn on the true sphere positions and sizes, taken from the CT or the known geometry.',
+    b:'Max, peak and mean give different numbers from the same image. The limits are defined for one statistic, so use the one the standard specifies.'},
+  bkgroi:{fig:1,h:'Background ROIs',a:'37 mm ROIs (purple) in uniform background give C<sub>bkg</sub>, the CRC denominator.',
+    b:'Measuring the background in the same image cancels any global calibration error, which an RC would keep.'},
+  trueprof:{fig:2,h:'True profile',a:'What was put in: a flat 16 kBq/mL inside each sphere, 2 kBq/mL in the background, 0 in the lung.',b:'Sharp edges are the "known" side of the comparison.'},
+  measprof:{fig:2,h:'Measured profile',a:'Voxel values along the same line. Edges become slopes, and small spheres never reach the 16 kBq/mL line.',b:'For big spheres the centre is far enough from the edges to keep its full value. That flat plateau is full recovery.'},
+  lost:{fig:2,h:'Missing from the sphere',a:'Counts that belong inside the sphere but are measured outside it.',b:'They have not gone anywhere: they are in the orange halo. Partial volume moves counts; it does not lose them.'},
+  spill:{fig:2,h:'Spread outside',a:'The halo: sphere counts spilled into the background (spill-out), plus background blurred into the cold lung.',b:'Area for area, the halo holds what the sphere is missing.'},
+  point:{fig:3,h:'Measured CRC',a:'Each dot is computed from this image with the formula in the Why CRC card.',b:'Spheres several times larger than the FWHM reach about 1. Below about 2–3 × FWHM, recovery falls steeply.'},
+  band:{fig:3,h:'Pass limits',a:'Each sphere\'s CRC must fall inside its bar. Lower limits catch too much blur. Even a perfect image (True activity stage) fails the small-sphere upper limits: the aim is harmonisation, not maximum sharpness.',
+    b:'Upper limits catch over-sharpening: PSF reconstruction can overshoot above 1, which would make small lesions look hotter than in a harmonised scanner. Try PSF recon: On.'},
+  theory:{fig:3,h:'Same blur, no voxels',a:'The CRC for a continuous image with the same resolution: the pure resolution effect.',b:'The gap between this curve and the dots is the extra loss from voxel sampling.'}
+};
+const TABS=[['FIG 1',['sphere','body','lung','slice','gantry','lid']],['FIG 2',['trueline','voxels','window','sphroi','bkgroi']],['FIG 3',['trueprof','measprof','lost','spill']],['FIG 4',['point','band','theory']]];
+const FIGT=['Fig 1 · Phantom','Fig 2 · Slice','Fig 3 · Profile','Fig 4 · CRC'];
+function buildTabs(){const t=$('tabs');t.innerHTML='';TABS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);b.onclick=()=>{S.tab=i;buildTabs();};t.appendChild(b);});
+  const p=$('parts');p.innerHTML='';for(const k of TABS[S.tab][1]){const b=document.createElement('button');b.className='chip';b.textContent=NOTES[k].h;b.setAttribute('aria-pressed',S.part===k);b.onclick=()=>showNote(k);p.appendChild(b);}}
+function showNote(k){const n=NOTES[k];if(!n)return;S.part=k;S.tab=n.fig;$('noteH').textContent=n.h;$('noteA').innerHTML=n.a;$('noteB').innerHTML=n.b;$('noteFig').textContent=FIGT[n.fig];buildTabs();
+  document.querySelectorAll('.hot.lit').forEach(e=>e.classList.remove('lit'));
+  document.querySelectorAll(`[data-part="${k}"]`).forEach(e=>{const tgt=e.tagName==='g'?e.querySelector('polygon,path,circle,polyline'):e;if(tgt&&e.classList.contains('hot'))tgt.classList.add('hot','lit');});
+  if(k==='voxels'&&!S.showVox){} }
+
+/* ---------------- stage / timeline ---------------- */
+function stageOfT(t){for(let i=STAGES.length-1;i>=0;i--)if(t>=SPOS[i]-1e-9)return Math.min(i,STAGES.length-1);return 0;}
+function blurFrac(){ /* fraction of FWHM applied during the blur stage */
+  if(S.stage<2) return 0; if(S.stage>2) return 1; const u=(S.t-SPOS[2])/(SPOS[3]-SPOS[2]); return Math.max(0,Math.min(1,u/0.8)); }
+const NOW=[
+  ()=>`<b>Known:</b> every sphere holds the same ${A_SPH} kBq/mL, eight times the ${A_BKG} kBq/mL background. This is the truth the scan should recover.`,
+  ()=>`<b>Voxelise:</b> the image keeps one value per ${S.vox} mm voxel. Edge voxels average sphere and background, so small spheres already dim slightly.`,
+  ()=>`<b>Blur:</b> the system's ${fmt(S.fwhmEff,1)} mm FWHM spreads each sphere's counts outward. Same counts, bigger volume, lower peak, most of all for the small spheres.`,
+  ()=>{const r=MEAS.res[S.sel];return `<b>Measure:</b> ROIs on spheres and background give the CRC. The ${r.d} mm sphere recovers ${Math.round(r.crc[S.metric]*100)}% of its true contrast (CRC<sub>${S.metric}</sub> ${fmt(r.crc[S.metric])}).`;}
+];
+function buildFlow(){const f=$('flow');f.innerHTML='';STAGES.forEach((n,i)=>{const b=document.createElement('button');b.className='fchip';b.innerHTML=`<i></i>${n}`;b.onclick=()=>jumpStage(i,true);f.appendChild(b);});
+  const sl=$('slabels');sl.innerHTML='';STAGES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=i;b.style.left=(SPOS[i]*100)+'%';b.onclick=()=>jumpStage(i,true);sl.appendChild(b);});
+  const tr=$('track');tr.querySelectorAll('.tick').forEach(e=>e.remove());for(let i=1;i<STAGES.length;i++){const d=document.createElement('div');d.className='tick';d.style.left=(SPOS[i]*100)+'%';tr.appendChild(d);}}
+function drawTimeline(){
+  $('tfill').style.width=(S.t*100)+'%';$('knob').style.left=(S.t*100)+'%';$('tRange').value=Math.round(S.t*1000);
+  document.querySelectorAll('#flow .fchip').forEach((c,i)=>{c.classList.toggle('on',i===S.stage);c.classList.toggle('done',i<S.stage);});
+  document.querySelectorAll('#slabels button').forEach((b,i)=>b.classList.toggle('cur',i===S.stage));
+  $('now').innerHTML=NOW[S.stage]();
+  $('playBtn').textContent=S.playing?'❚❚':'▶';
+}
+function jumpStage(i,play){S.t=SPOS[i]+(i===STAGES.length-1?0:0.0001);setT(S.t);if(play){S.playing=true;lastTs=null;}}
+let lastKey='';
+function setT(t){S.t=Math.max(0,Math.min(1,t));const st=stageOfT(S.t>=1?0.9999:S.t);S.stage=st;S.fwhmEff=S.fwhm*Math.max(0.0,blurFrac());update();}
+
+/* ---------------- master update ---------------- */
+function update(force){
+  const key=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.slice,S.cal].join('|');
+  if(force||key!==lastKey){
+    computeSlice();
+    const mkey=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.cal].join('|');
+    if(force||mkey!==update.mk){measure();update.mk=mkey;}
+    lastKey=key;
+  }
+  drawFig1();drawFig2();drawFig3();drawFig4();drawCounts();drawRC();drawTimeline();
+  $('fwhmV').textContent=fmt(S.fwhm,1)+' mm';
+}
+
+/* ---------------- animation ---------------- */
+let lastTs=null;
+function tick(ts){
+  if(S.playing){ if(lastTs==null) lastTs=ts; const dt=Math.min(0.1,(ts-lastTs)/1000); lastTs=ts;
+    /* convert scrubber fraction <-> seconds piecewise */
+    const sec=fracToSec(S.t)+dt; if(sec>=PLAY_T[PLAY_T.length-1]){S.playing=false;setT(1);} else setT(secToFrac(sec)); }
+  requestAnimationFrame(tick);
+}
+function fracToSec(f){for(let i=0;i<SPOS.length-1;i++)if(f<=SPOS[i+1])return PLAY_T[i]+(f-SPOS[i])/(SPOS[i+1]-SPOS[i])*(PLAY_T[i+1]-PLAY_T[i]);return PLAY_T[PLAY_T.length-1];}
+function secToFrac(s){for(let i=0;i<PLAY_T.length-1;i++)if(s<=PLAY_T[i+1])return SPOS[i]+(s-PLAY_T[i])/(PLAY_T[i+1]-PLAY_T[i])*(SPOS[i+1]-SPOS[i]);return 1;}
+
+/* ---------------- events ---------------- */
+function selSphere(i){S.sel=i;update();showNote(NOTES[S.part]?S.part:'sphere');}
+function setSlice(k){const K=Math.round(32/S.vox);S.slice=Math.max(-K,Math.min(K,k));update();}
+function goMeasureIfEarly(){ if(S.stage<2){S.playing=false;setT(1);} }
+function seg(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);});}
+seg('metricSeg','m',m=>{S.metric=m;update();});
+seg('psfSeg','p',p=>{S.psf=p==='1';goMeasureIfEarly();update(true);});
+seg('voxSeg','v',v=>{const z=S.slice*S.vox;S.vox=+v;S.slice=Math.round(z/S.vox);update(true);});
+seg('xSeg','x',x=>{S.xmode=x;update();});
+seg('calSeg','c',c=>{S.cal=+c;goMeasureIfEarly();update(true);});
+$('fwhm').addEventListener('input',e=>{S.fwhm=+e.target.value;goMeasureIfEarly();S.fwhmEff=S.fwhm*blurFrac();update();});
+$('tRange').addEventListener('input',e=>{S.playing=false;setT(+e.target.value/1000);});
+$('playBtn').onclick=()=>{if(S.playing){S.playing=false;}else{if(S.t>=0.999)S.t=0;S.playing=true;lastTs=null;}drawTimeline();};
+$('slUp').onclick=()=>setSlice(S.slice+1);$('slDn').onclick=()=>setSlice(S.slice-1);
+for(const id of ['f1svg','f2body']) $(id).addEventListener('wheel',e=>{e.preventDefault();setSlice(S.slice+(e.deltaY<0?1:-1));},{passive:false});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='range'&&e.target.id!=='tRange')return;
+  if(e.key==='ArrowUp'){e.preventDefault();setSlice(S.slice+1);} else if(e.key==='ArrowDown'){e.preventDefault();setSlice(S.slice-1);}
+  else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('playBtn').click();}});
+$('chipVox').onclick=e=>{S.showVox=!S.showVox;e.currentTarget.setAttribute('aria-pressed',S.showVox);showNote('voxels');update();};
+$('chipTrue').onclick=e=>{S.showTrue=!S.showTrue;e.currentTarget.setAttribute('aria-pressed',S.showTrue);update();};
+$('chipRoi').onclick=e=>{S.showRoi=!S.showRoi;e.currentTarget.setAttribute('aria-pressed',S.showRoi);if(S.showRoi)showNote('sphroi');update();};
+/* figure clicks: delegate on pointerdown (svg elements are rebuilt each update) */
+function partClick(e){const sp=e.target.closest('[data-sph]');if(sp){selSphere(+sp.dataset.sph);if(sp.dataset.part==='point')showNote('point');return;}
+  const p=e.target.closest('[data-part]');if(p)showNote(p.dataset.part);}
+for(const id of ['f1svg','f2svg','f3svg','f4svg']) $(id).addEventListener('pointerdown',partClick);
+$('srcBtn').onclick=$('srcBtn2').onclick=()=>$('srcDlg').showModal();$('srcClose').onclick=()=>$('srcDlg').close();
+$('themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';update();};
+new ResizeObserver(()=>{fitImg();if(IMG)drawFig2();}).observe($('imgwrap'));
+
+/* ---------------- init ---------------- */
+buildFig1();buildFlow();fitImg();
+S.t=1;S.stage=3;S.fwhmEff=S.fwhm;
+update(true);showNote('sphere');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing=false;
+requestAnimationFrame(tick);
+/* exposed for checks */
+window.__pve={S,measure:()=>{measure();return MEAS;},theory,insideFrac,sphG,kernel,setT,update};
+</script>
+</body>
+</html>
