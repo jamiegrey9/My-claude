@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household wealth tracker</title>
+<meta name="claude:search" content="A household wealth tracker with tabs for a dashboard, mortgage, property, savings accounts, a stocks and shares ISA, savings versus investing, pensions and assumptions. People type in balances, rates and share purchases; charts project net worth with cautious to optimistic ranges and show mortgage overpayment savings. Like a personal finance dashboard or net worth tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm, exact, a household ledger read like a timetable
+   IDEA   a Swiss railway timetable: hard left edge, big hanging figures, thick top rules
+   PICTURE the net-worth projection band, large, in the first screen
+   COLOUR white, black, signal red for the active tab only; charts use the validated palette
+   TYPE   Archivo wide 800 for figures and titles, Archivo for text
+   LAYOUT tabs in one scrolling row; each tab: figures row, main chart, then inputs */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e0e0e);--panel:light-dark(#f4f4f4,#181818);--ink:light-dark(#111111,#efefef);
+ --mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e2e2e2,#2e2e2e);--axis:light-dark(#c2c2c2,#474747);
+ --red:light-dark(#e4002b,#ff4d61);--ok:light-dark(#006c10,#53c556);--warn:#fbb315;--crit:#dc3c3d;
+ --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+ --s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0}
+h2{font-size:22px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+.top{border-top:6px solid var(--ink);padding:18px max(4vw,16px) 0}
+.top p{color:var(--mut);margin:4px 0 0;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:12px max(4vw,16px) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:9}
+nav a{flex:none;padding:10px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
+main{padding:20px max(4vw,16px) 80px;max-width:1240px}
+section.tab{display:none}section.tab.on{display:block}
+.lede{color:var(--mut);max-width:70ch;margin:0 0 16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-top:3px solid var(--ink);margin:0 0 24px}
+.fg{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.fg .l{font-size:13px;color:var(--mut)}
+.fg .fig-n{font-size:clamp(22px,3vw,30px);line-height:1.1;white-space:nowrap}
+.fg .d{font-size:13px;color:var(--mut)}
+.hero{grid-column:1/-1}.hero .fig-n{font-size:clamp(44px,7vw,64px)}
+.card{border-top:1px solid var(--ink);padding:14px 0 18px;margin:0 0 18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 32px}
+.fig{position:relative;height:340px;margin:8px 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:3;min-width:150px}
+.tip b{font-size:15px}.tip .r{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.key{display:inline-block;width:14px;height:0;border-top:2px solid;margin-right:6px;vertical-align:middle}
+.key.dash{border-top-style:dashed}.key.box{height:10px;border:0;border-radius:2px;opacity:.6}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);max-width:80ch}
+.src{font-size:12px;color:var(--mut)}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px 16px}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--axis);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:88px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--ink);padding:6px 6px 6px 0}
+td{border-bottom:1px solid var(--line);padding:6px 6px 6px 0;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input,td select{min-height:40px;padding:6px 8px}
+.scroll{overflow-x:auto}
+.flag{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.flag i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none;color:#0b0b0b}
+.flag.w i{background:var(--warn)}.flag.c i{background:var(--crit);color:#fff}.flag.g i{background:#0aac23;color:#fff}
+.seg{display:flex;gap:2px;height:28px;margin:8px 0}
+.seg div{border-radius:4px;color:#fff;font-size:12px;font-weight:700;padding:5px 6px;white-space:nowrap;overflow:visible}
+.rows .row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+.rows .track{position:relative;height:16px}
+.rows .bar{position:absolute;left:0;top:2px;height:12px;border-radius:0 4px 4px 0}
+.rows .rng{position:absolute;top:0;height:16px;border:1px dashed var(--mut);border-radius:3px}
+.rows .tgt{position:absolute;top:-3px;height:22px;border-left:2px solid var(--ink)}
+.status{font-size:13px;color:var(--mut)}
+.ask{display:grid;gap:8px}
+.ans{white-space:pre-wrap;font-size:15px;background:var(--panel);border-radius:8px;padding:12px;display:none}
+details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
+.toggle{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+.toggle input{width:20px;min-height:20px}
+@media(max-width:600px){.fig{height:280px}table{font-size:13px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar,.seg div{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>Jamie &amp; Leila: household wealth</h1>
+  <p id="saveState">Loading your figures…</p>
+</header>
+<nav id="nav">
+  <a href="#dashboard">Dashboard</a><a href="#mortgage">Mortgage</a><a href="#property">Property</a>
+  <a href="#savings">Savings</a><a href="#shares">Stocks &amp; shares</a><a href="#compare">Savings vs investing</a>
+  <a href="#pensions">Pensions &amp; other</a><a href="#assumptions">Assumptions</a>
+</nav>
+<main>
+
+<section class="tab" id="t-dashboard">
+  <div class="figs" id="dashFigs"></div>
+  <div class="card">
+    <h2 id="projTitle">Net worth projection</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center">
+      <div class="legend" id="projLegend"></div>
+      <label class="toggle"><input type="checkbox" id="realToggle"> In today's money (after inflation)</label>
+    </div>
+    <div class="fig" id="projFig"></div>
+    <p class="note" id="projMarks"></p>
+    <p class="note">The shaded range runs from cautious to optimistic growth for investments, pensions and your home (see Assumptions). Savings follow their rates; after a rate's expiry date the projection is less certain. Vertical lines mark key dates. Dots are your saved snapshots.</p>
+    <details><summary>Show as table</summary><div class="scroll" id="projTable"></div></details>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Where the wealth sits today</h2>
+      <p class="note">Property counts as equity (value minus mortgage).</p>
+      <div class="seg" id="distSeg"></div>
+      <div class="legend" id="distLegend"></div>
+      <div class="scroll" style="margin-top:10px"><table id="distTable"></table></div>
+    </div>
+    <div class="card">
+      <h2>Checks and dates</h2>
+      <div id="flags"></div>
+      <h3 style="margin-top:16px">Snapshots</h3>
+      <p class="note">Save one each quarter to see how real life compares with the projection.</p>
+      <button id="snapBtn">Save today's snapshot</button>
+      <div class="scroll"><table id="snapTable"></table></div>
+    </div>
+  </div>
+  <div class="card ask">
+    <h2>Ask Claude about your money</h2>
+    <p class="note">Claude sees the figures in this tracker and your investment policy. Not regulated financial advice.</p>
+    <textarea id="askQ" placeholder="e.g. Am I on track for my policy's sleeve targets? Should the next £200 go to the mortgage or stocks and shares?"></textarea>
+    <div><button class="pri" id="askBtn">Ask</button> <span class="status" id="askStatus"></span></div>
+    <div class="ans" id="askA"></div>
+  </div>
+</section>
+
+<section class="tab" id="t-mortgage">
+  <div class="figs" id="mtgFigs"></div>
+  <div class="card">
+    <h2>Mortgage balance, with and without your overpayments</h2>
+    <div class="legend" id="mtgLegend"></div>
+    <div class="fig" id="mtgFig"></div>
+    <p class="note">After the fixed deal ends the line turns dashed: it assumes the follow-on rate below, which you may beat by remortgaging.</p>
+    <details><summary>Show as table</summary><div class="scroll" id="mtgTable"></div></details>
+  </div>
+  <div class="card">
+    <h2>Mortgage details</h2>
+    <div class="form" id="mtgForm"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Overpayments made</h2>
+      <p class="note">Log each overpayment you've actually made. The planned monthly amount above applies from this month on.</p>
+      <div class="scroll"><table class="stack" id="opTable"></table></div>
+      <button id="opAdd">Add an overpayment</button>
+    </div>
+    <div class="card">
+      <h2>Yearly overpayment allowance</h2>
+      <p class="note" id="allowNote"></p>
+      <div class="scroll"><table id="allowTable"></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="ovTitle">Overpay the mortgage or invest the same money?</h2>
+    <div class="form" style="max-width:520px"><label class="f">Monthly amount to compare (£)<input type="number" id="ovAmt" min="0" step="10"></label></div>
+    <div class="legend" id="ovLegend"></div>
+    <div class="fig" id="ovFig"></div>
+    <p class="note" id="ovNote"></p>
+  </div>
+</section>
+
+<section class="tab" id="t-property">
+  <div class="figs" id="propFigs"></div>
+  <div class="card">
+    <h2>Maisonette value and equity, projected</h2>
+    <div class="legend" id="propLegend"></div>
+    <div class="fig" id="propFig"></div>
+    <p class="note" id="propNote"></p>
+    <details><summary>Show as table</summary><div class="scroll" id="propTable"></div></details>
+  </div>
+  <div class="card"><h2>Property details</h2><div class="form" id="propForm"></div></div>
+  <div class="card">
+    <h3>Where the growth rates come from</h3>
+    <p class="note">Barnet flats and maisonettes averaged about £221,431 in June 2006 (HM Land Registry UK HPI, as reproduced by Property Investments UK) and about £366,000 in September 2026 (ONS "Housing prices in Barnet"). That's roughly 2.5% a year over 20 years [inferred from two search snippets from different sources; not checked against the full dataset]. ONS reports Barnet flat and maisonette prices fell 5.6% in the year to September 2026 [snippet]. Your 3-bed maisonette is in this index's "flats and maisonettes" group, but the index doesn't split by bedrooms, and larger homes can move differently from the many 1–2 bed flats in it [inference]. The projection starts from your own purchase price, so only the growth rate comes from the index. Defaults: cautious 0%, middle 2.5%, optimistic 4% a year. Change them in Assumptions.</p>
+    <p class="src">Sources: <a href="https://www.ons.gov.uk/visualisations/housingpriceslocal/E09000003/">ONS housing prices in Barnet</a> · <a href="https://www.propertyinvestmentsuk.co.uk/barnet-buy-to-let/">Property Investments UK (Land Registry HPI table)</a></p>
+  </div>
+</section>
+
+<section class="tab" id="t-savings">
+  <div class="figs" id="savFigs"></div>
+  <div class="card">
+    <h2>Savings projected, account by account</h2>
+    <div class="legend" id="savLegend"></div>
+    <div class="fig" id="savFig"></div>
+    <p class="note">Each line turns dashed after its rate's expiry date: from there it assumes the "rate after expiry" you entered (or the same rate if blank), which may not be what you actually get.</p>
+    <details><summary>Show as table</summary><div class="scroll" id="savTable"></div></details>
+  </div>
+  <div class="card">
+    <h2>Accounts</h2>
+    <div class="scroll"><table class="stack" id="accTable"></table></div>
+    <button id="accAdd">Add an account</button>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Emergency fund</h2><div class="form" id="emForm"></div><div id="emBar" class="rows" style="margin-top:10px"></div></div>
+    <div class="card"><h2>Tax on interest</h2><p class="note" id="taxNote"></p></div>
+  </div>
+</section>
+
+<section class="tab" id="t-shares">
+  <div class="figs" id="isaFigs"></div>
+  <div class="card">
+    <h2>Add your shares and funds</h2>
+    <p class="note"><b>Already own some?</b> The quickest way: in the Freetrade app, open each holding and add one row here with its ticker, the number of shares or units you own, and your average price paid. <b>Want more detail?</b> Add one row per purchase from Freetrade's activity history instead. For a sale, enter the units as a negative number. Fees include Freetrade's 0.99% FX fee on USD or EUR trades.</p>
+    <div class="scroll"><table class="stack" id="txTable"></table></div>
+    <button class="pri" id="txAdd">Add a holding or purchase</button>
+  </div>
+  <div class="card">
+    <h2>Holdings</h2>
+    <div class="scroll"><table id="holdTable"></table></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <button id="priceBtn">Update prices</button><span class="status" id="priceStatus"></span>
+    </div>
+    <p class="note" id="priceHelp" style="display:none">This page can't reach price services itself, and Claude inside the page has no internet access, so it would guess prices. Instead, copy this request and paste it into a chat with Claude, which looks up each price, writes it into this tracker with its source and date, and tells you what it found:</p>
+    <textarea id="priceReq" readonly style="display:none"></textarea>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Sleeves against your policy targets</h2>
+      <p class="note">Bar = actual share of your stocks and shares. Dashed box = allowed range. Black tick = target.</p>
+      <div class="rows" id="sleeveRows"></div>
+      <div id="isaFlags" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Review dates</h2>
+      <div class="scroll"><table id="revTable"></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Stocks and shares projected</h2>
+    <div class="form" style="max-width:520px"><label class="f">Planned monthly contribution (£)<input type="number" id="isaMonthly" min="0" step="10"></label></div>
+    <div class="legend" id="isaLegend"></div>
+    <div class="fig" id="isaFig"></div>
+  </div>
+</section>
+
+<section class="tab" id="t-compare">
+  <p class="lede">Your savings and your investments are different sizes, so here each starts at £100. The emergency fund is left out: it's never invested.</p>
+  <div class="card">
+    <h2>£100 since each purchase: in the holding, or in your savings</h2>
+    <div class="legend"><span><span class="key box" style="background:var(--s2)"></span>Savings at your average rate</span><span><span class="key box" style="background:var(--s3)"></span>The holding</span></div>
+    <div class="rows" id="backRows" style="margin-top:8px"></div>
+    <p class="note">Short periods tell you very little: shares can be down after a few months and still be the better choice over five years. Fees are included in the cost.</p>
+  </div>
+  <div class="card">
+    <h2>£100 from today: savings against investing</h2>
+    <div class="legend" id="fwdLegend"></div>
+    <div class="fig" id="fwdFig"></div>
+    <p class="note">Savings use your current accounts' rates (dashed after expiry). Investing shows the cautious to optimistic range from Assumptions; real markets don't move smoothly, as the falls below show.</p>
+  </div>
+  <div class="card">
+    <h2>What big falls have looked like</h2>
+    <p class="note">For a global share index (MSCI World, mostly in US dollars; a sterling investor's experience differs because of currency moves). Sources disagree on exact depths.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Episode</th><th>Fall from peak</th><th>Back to the old high</th></tr></thead>
+      <tbody>
+        <tr><td>2007–09 financial crisis</td><td>about 54–57%</td><td>about 5 to 6 years (mid-2014)</td></tr>
+        <tr><td>2020 Covid crash</td><td>about 34–35%</td><td>about 5 months (August 2020)</td></tr>
+        <tr><td>2022 inflation and rate rises</td><td>about 18–27%</td><td>about 1 to 2 years (late 2023 to early 2024)</td></tr>
+      </tbody></table></div>
+    <p class="note">What this means for you [inference]: with a 5-year horizon, a fall like 2008's near the end could leave your stocks and shares below what you paid in. That's why your policy moves the house deposit to cash or gilts from December 2029.</p>
+    <p class="src">Sources (search snippets, not full reports): <a href="https://quantroutine.com/studies/sp500-vs-msci-world-vs-ftse-all-world/">QuantRoutine</a> · <a href="https://curvo.eu/backtest/en/market-index/msci-world">Curvo</a> · <a href="https://portfolioslab.com/symbol/IGWD.L">PortfoliosLab (GBP-hedged ETF)</a> · <a href="https://chartrow.com/msci-world/drawdown">Chartrow</a></p>
+  </div>
+</section>
+
+<section class="tab" id="t-pensions">
+  <div class="figs" id="penFigs"></div>
+  <div class="card">
+    <h2>Pensions</h2>
+    <p class="note">Monthly contribution = yours plus your employer's. Pensions can't usually be taken before age 57 from 2028 [general knowledge, not checked], so they aren't counted toward the house move.</p>
+    <div class="scroll"><table class="stack" id="penTable"></table></div>
+    <button id="penAdd">Add a pension</button>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Car</h2>
+      <div class="form" id="carForm"></div>
+      <p class="note" id="carNote"></p>
+    </div>
+    <div class="card">
+      <h2>Other assets</h2>
+      <div class="scroll"><table class="stack" id="othTable"></table></div>
+      <button id="othAdd">Add an asset</button>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="t-assumptions">
+  <p class="lede">Every projection uses these. They're my starting guesses, not forecasts: change them to suit you.</p>
+  <div class="card"><h2>Growth rates (a year, before inflation)</h2><div class="form" id="asForm"></div>
+  <p class="note">Investment defaults (2%, 5%, 8%) are my rough range for a global share fund over 5–10 years after fees [inferred, not sourced]. Car depreciation defaults to 15% a year [general knowledge for a car this age; lower mileage helps].</p></div>
+</section>
+
+</main>
+
+<script>
+{
+// ---------- state ----------
+const KEYS=["mortgage","property","savings","isa","pensions","settings","snapshots"];
+const DEF={
+ mortgage:{price:"",deposit:"",rate:"",fixEnd:"",follow:"",termYears:30,firstPay:"",planned:0,effect:"payment",allowPct:20,overpays:[]},
+ property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
+ savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
+ isa:{tx:[],prices:{},monthly:0,reviews:[
+  {d:"2026-12-31",t:"Buy VWRP £1,400",done:false},{d:"2027-01-04",t:"Buy Smart Grid ETF (FGRD) £300",done:false},
+  {d:"2027-02-01",t:"Buy cyber ETF £150 + RELX or Experian £150",done:false},{d:"2027-12-04",t:"Annual review: ranges, triggers, policy",done:false},
+  {d:"2029-12-01",t:"Start moving the house deposit to cash or gilts",done:false}]},
+ pensions:{items:[],car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
+ settings:{lo:2,mid:5,hi:8,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
+ snapshots:{list:[]}
+};
+let S=JSON.parse(JSON.stringify(DEF));
+let db=null,ready=false;const dirty=new Set();let tmr=null,busy=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const gbp=v=>(v<0?"−":"")+"£"+Math.round(Math.abs(v)).toLocaleString("en-GB");
+const gbpK=v=>{const a=Math.abs(v),s=v<0?"−":"";return a>=1e6?s+"£"+(a/1e6).toFixed(a>=1e7?0:1)+"M":a>=1e4?s+"£"+Math.round(a/1e3)+"K":s+"£"+Math.round(a).toLocaleString("en-GB")};
+const pct=v=>(Math.round(v*10)/10).toFixed(1)+"%";
+const today=new Date();const todayStr=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+const mIdx=s=>{if(!s)return null;const [y,m]=s.split("-").map(Number);return y*12+(m-1)};
+const NOW=today.getFullYear()*12+today.getMonth();
+const yrs=s=>{if(!s)return 0;const [y,m,d]=s.split("-").map(Number);return (today-new Date(y,m-1,d||1))/(365.25*864e5)};
+const mLabel=i=>new Date(Math.floor(i/12),i%12,1).toLocaleDateString("en-GB",{month:"short",year:"numeric"});
+const dLabel=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d||1).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+
+function setSave(t){$("saveState").textContent=t}
+function save(k){if(!ready){return}dirty.add(k);clearTimeout(tmr);tmr=setTimeout(flush,800);setSave("Saving…")}
+async function flush(){if(busy){tmr=setTimeout(flush,400);return}busy=true;
+ try{for(const k of [...dirty]){dirty.delete(k);await db.doc("household/"+k).set(S[k])}setSave("All changes saved · shared with anyone you've given edit access")}
+ catch(e){setSave("Couldn't save the last change. Check your connection; your edits are still on screen.")}
+ busy=false}
+
+// ---------- generic binding ----------
+function get(path){return path.split(".").reduce((o,k)=>o?.[k],S)}
+function set(path,v){const ks=path.split(".");let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v}
+function field(path,label,type="number",extra=""){const v=get(path)??"";
+ if(type==="select"){const [opts]=[extra];return `<label class="f">${label}<select data-b="${path}">${opts.map(o=>`<option${o[0]==v?" selected":""} value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select></label>`}
+ return `<label class="f">${label}<input type="${type}" data-b="${path}" value="${esc(v)}" ${type==="number"?'step="any"':""} ${extra}></label>`}
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.b){set(t.dataset.b,t.value);save(t.dataset.b.split(".")[0]);renderCalc()}
+ if(t.dataset.l){const [p,i,f]=t.dataset.l.split("|");get(p)[+i][f]=t.type==="checkbox"?t.checked:t.value;save(p.split(".")[0]);renderCalc()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.l&&t.type==="checkbox"){const [p,i,f]=t.dataset.l.split("|");get(p)[+i][f]=t.checked;save(p.split(".")[0]);renderCalc()}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-del]");if(!t)return;const [p,i]=t.dataset.del.split("|");get(p).splice(+i,1);save(p.split(".")[0]);renderForms();renderCalc()});
+function listTable(id,path,cols,empty){const rows=get(path)||[];
+ $(id).innerHTML=`<thead><tr>${cols.map(c=>`<th${c.n?' class="n"':""}>${c.h}</th>`).join("")}<th></th></tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr>${cols.map(c=>`<td>${c.type==="select"?`<select data-l="${path}|${i}|${c.f}">${c.opts.map(o=>`<option${o==r[c.f]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:c.type==="check"?`<input type="checkbox" data-l="${path}|${i}|${c.f}"${r[c.f]?" checked":""}>`:`<input type="${c.type||"number"}" step="any" data-l="${path}|${i}|${c.f}" value="${esc(r[c.f]??"")}" placeholder="${esc(c.ph||"")}">`}</td>`).join("")}<td><button class="x" data-del="${path}|${i}" aria-label="Remove row">Remove</button></td></tr>`).join(""):`<tr><td colspan="${cols.length+1}" class="note">${empty}</td></tr>`}</tbody>`}
+
+// ---------- maths ----------
+const pmt=(B,r,n)=>n<=0?B:r===0?B/n:B*r/(1-Math.pow(1+r,-n));
+function loan(){const m=S.mortgage;return num(m.price)-num(m.deposit)}
+function sched(overFn,effect){const m=S.mortgage;const L=loan(),n=num(m.termYears)*12,start=mIdx(m.firstPay);if(!L||!n||start==null||!m.rate)return null;
+ const fixE=mIdx(m.fixEnd)??1e9;let B=L,r=num(m.rate)/1200,pay=pmt(B,r,n),tot=0;const rows=[];
+ for(let k=0;k<n&&B>0.005;k++){const idx=start+k;const rr=(idx<fixE?num(m.rate):num(m.follow||m.rate))/1200;
+  if(rr!==r){r=rr;pay=pmt(B,r,n-k)}
+  const int=B*r;let pr=pay-int;if(pr>B)pr=B;B-=pr;tot+=int;
+  let ov=Math.min(overFn?overFn(idx):0,B);B-=ov;if(ov>0&&effect==="payment"&&B>0)pay=pmt(B,r,n-k-1);
+  rows.push({idx,B,int,pay:Math.min(pay,pr+int),ov})}
+ return{rows,tot,start,end:rows.length?rows.at(-1).idx:start,L}}
+function opLogFn(withPlan){const m=S.mortgage;const log={};for(const o of m.overpays)if(o.date)log[mIdx(o.date)]=(log[mIdx(o.date)]||0)+num(o.amount);
+ return idx=>(log[idx]||0)+(withPlan&&idx>=NOW?num(m.planned):0)}
+const balAt=(s,idx)=>!s?0:idx<s.start?s.L:idx>s.end?0:s.rows[idx-s.start].B;
+function accProj(a,months,noContrib){const out=[];let b=num(a.balance);const ex=mIdx(a.expiry);
+ for(let i=0;i<=months;i++){out.push(b);const idx=NOW+i;const r=(ex!=null&&idx>=ex&&a.after!==""&&a.after!=null?num(a.after):num(a.rate))/1200;b=b*(1+r)+(noContrib?0:num(a.monthly))}return out}
+function fv(P,c,g,m){const r=g/1200;let v=P;const o=[];for(let i=0;i<=m;i++){o.push(v);v=v*(1+r)+c}return o}
+function holdings(){const H={};for(const t of S.isa.tx){const k=(t.ticker||"").trim().toUpperCase();if(!k)continue;
+ const h=H[k]||(H[k]={k,name:t.name||k,sleeve:t.sleeve||"Core",units:0,cost:0,first:t.date});
+ const u=num(t.units),p=num(t.price),f=num(t.fees);if(u>=0){h.units+=u;h.cost+=u*p+f}else{const avg=h.units?h.cost/h.units:0;h.units+=u;h.cost+=u*avg}
+ if(t.date&&(!h.first||t.date<h.first))h.first=t.date;if(t.name)h.name=t.name;if(t.sleeve)h.sleeve=t.sleeve}
+ const list=Object.values(H).filter(h=>h.units>1e-9);
+ for(const h of list){const pr=S.isa.prices[h.k];h.avg=h.cost/h.units;h.price=pr?num(pr.price):null;h.value=h.units*(h.price??h.avg);h.priced=!!pr}
+ return list}
+function propBase(){const p=S.property;return num(p.valuation)?{v:num(p.valuation),d:p.valuationDate||todayStr}:{v:num(p.price),d:p.purchaseDate||todayStr}}
+function propNow(g){const b=propBase();return b.v*Math.pow(1+g/100,yrs(b.d))}
+function carNow(){const c=S.pensions.car;const base=num(c.estimate)?{v:num(c.estimate),d:c.estimateDate||todayStr}:{v:num(c.price),d:c.bought||todayStr};return base.v*Math.pow(1-num(c.dep)/100,Math.max(0,yrs(base.d)))}
+
+function totals(){const st=S.settings;const sAll=sched(opLogFn(true),S.mortgage.effect);
+ const mtg=balAt(sAll,NOW),prop=propNow(num(st.pMid)),hs=holdings(),isa=hs.reduce((a,h)=>a+h.value,0);
+ const sav=S.savings.accounts.reduce((a,x)=>a+num(x.balance),0),pen=S.pensions.items.reduce((a,x)=>a+num(x.value),0);
+ const car=carNow(),oth=S.pensions.other.reduce((a,x)=>a+num(x.value),0);
+ return{mtg,prop,equity:prop-mtg,isa,sav,pen,car,oth,net:prop-mtg+isa+sav+pen+car+oth,sAll,hs}}
+
+// ---------- chart ----------
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const charts={};
+function chart(id,cfg){const host=$(id);host.innerHTML='<svg role="img"></svg><div class="tip"></div>';charts[id]=cfg;
+ const s=host.firstChild,tip=host.lastChild;
+ const draw=()=>{const c=charts[id];const W=s.clientWidth,H=s.clientHeight;if(!W)return;const narrow=W<520;
+  const P={l:narrow?44:60,r:12,t:10,b:28};const xs=c.xs;let x0=xs[0],x1=xs.at(-1);for(const d of c.dots||[])x0=Math.min(x0,d.x);
+  let lo=c.zero===false?Infinity:0,hi=-Infinity;const all=[...c.series.map(q=>q.vals),...(c.bands||[]).flatMap(b=>[b.lo,b.hi])];
+  for(const a of all)for(const v of a){if(v<lo)lo=v;if(v>hi)hi=v}for(const d of c.dots||[]){hi=Math.max(hi,d.y);lo=Math.min(lo,d.y)}
+  if(!isFinite(hi)){s.innerHTML="";return}if(hi===lo)hi=lo+1;
+  const step=niceStep((hi-lo)/(narrow?4:5));lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const X=x=>P.l+(x-x0)/(x1-x0||1)*(W-P.l-P.r),Y=y=>P.t+(1-(y-lo)/(hi-lo))*(H-P.t-P.b);
+  let g="";for(let v=lo;v<=hi+1e-9;v+=step){g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css(v===0?"--axis":"--line")}"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${css("--mut")}">${esc((c.yfmt||gbpK)(v))}</text>`}
+  const ys=Math.ceil(x0),ye=Math.floor(x1),every=Math.max(1,Math.ceil((ye-ys+1)/(narrow?4:10)));
+  for(let y=ys;y<=ye;y+=every)g+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${css("--mut")}">${narrow?"’"+String(y).slice(2):y}</text>`;
+  for(const m of c.marks||[]){if(m.x<x0||m.x>x1)continue;g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${P.t}" y2="${H-P.b}" stroke="${css("--axis")}" stroke-width="1"/>`}
+  for(const b of c.bands||[])g+=`<path d="M${b.lo.map((v,i)=>X(xs[i])+","+Y(v)).join("L")}L${b.hi.map((v,i)=>X(xs[i])+","+Y(v)).reverse().join("L")}Z" fill="${css(b.col)}" opacity=".14"/>`;
+  for(const q of c.series){const cut=q.dashFrom==null?q.vals.length:Math.max(0,Math.min(q.vals.length,q.dashFrom+1));
+   const seg=(a,b)=>q.vals.slice(a,b).map((v,i)=>(i?"L":"M")+X(xs[a+i])+","+Y(v)).join("");
+   if(cut>1)g+=`<path d="${seg(0,cut)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+   if(cut<q.vals.length)g+=`<path d="${seg(Math.max(0,cut-1),q.vals.length)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-dasharray="5 4"/>`}
+  for(const d of c.dots||[])g+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="5" fill="${css("--ink")}" stroke="${css("--bg")}" stroke-width="2"/>`;
+  g+=`<line id="${id}-ch" y1="${P.t}" y2="${H-P.b}" stroke="${css("--mut")}" visibility="hidden"/><rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent" id="${id}-hit" tabindex="0"/>`;
+  s.innerHTML=g;s.setAttribute("aria-label",c.label||"Chart");
+  const hit=s.querySelector(`#${id}-hit`),ch=s.querySelector(`#${id}-ch`);
+  const show=i=>{i=Math.max(0,Math.min(xs.length-1,i));const x=X(xs[i]);ch.setAttribute("x1",x);ch.setAttribute("x2",x);ch.setAttribute("visibility","visible");
+   const mk=(c.marks||[]).filter(m=>Math.abs(m.x-xs[i])<1/24).map(m=>`<div class="note">${esc(m.label)}</div>`).join("");
+   tip.innerHTML=`<div class="note">${esc(mLabel(NOW+i+(c.offset||0)))}</div>`+c.series.map(q=>`<div class="r"><span><span class="key${q.dashFrom!=null&&i>q.dashFrom?" dash":""}" style="border-color:${css(q.col)}"></span>${esc(q.name)}</span><b>${esc((c.tfmt||gbp)(q.vals[i]))}</b></div>`).join("")+(c.bands||[]).map(b=>`<div class="r"><span><span class="key box" style="background:${css(b.col)}"></span>${esc(b.name)}</span><span>${esc((c.tfmt||gbp)(b.lo[i]))}–${esc((c.tfmt||gbp)(b.hi[i]))}</span></div>`).join("")+mk;
+   tip.style.display="block";const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw,Math.max(0,x+(x>W/2?-tw-12:12)))+"px";tip.style.top="8px"};
+  const idxAt=ev=>{const r=s.getBoundingClientRect();const xx=x0+(ev.clientX-r.left-P.l)/(W-P.l-P.r)*(x1-x0);let b=0;for(let i=0;i<xs.length;i++)if(Math.abs(xs[i]-xx)<Math.abs(xs[b]-xx))b=i;return b};
+  let cur=0;hit.onpointermove=ev=>{cur=idxAt(ev);show(cur)};hit.onpointerleave=()=>{tip.style.display="none";ch.setAttribute("visibility","hidden")};
+  hit.onfocus=()=>show(cur);hit.onblur=hit.onpointerleave;hit.onkeydown=ev=>{if(ev.key==="ArrowRight"){cur=Math.min(xs.length-1,cur+12);show(cur)}if(ev.key==="ArrowLeft"){cur=Math.max(0,cur-12);show(cur)}}};
+ if(!host._ro){host._ro=new ResizeObserver(()=>host._draw());host._ro.observe(host)}host._draw=draw;draw()}
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r||1)));const n=r/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function legend(id,items){$(id).innerHTML=items.map(it=>`<span><span class="key${it.dash?" dash":""}${it.box?" box":""}" style="${it.box?"background":"border-color"}:var(${it.col})"></span>${esc(it.name)}</span>`).join("")}
+function yearTable(id,xs,cols,offset=0){let h=`<table><thead><tr><th>Date</th>${cols.map(c=>`<th class="n">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
+ for(let i=0;i<xs.length;i+=12)h+=`<tr><td>${esc(mLabel(NOW+i+offset))}</td>${cols.map(c=>`<td class="n">${esc((c.f||gbp)(c.vals[i]))}</td>`).join("")}</tr>`;$(id).innerHTML=h+"</tbody></table>"}
+const fig=(l,v,d="",cls="")=>`<div class="fg ${cls}"><div class="l">${esc(l)}</div><div class="fig-n">${esc(v)}</div><div class="d">${esc(d)}</div></div>`;
+
+// ---------- forms (rendered when data changes structurally) ----------
+function renderForms(){
+ $("mtgForm").innerHTML=[field("mortgage.price","Purchase price (£)"),field("mortgage.deposit","Deposit (£)"),field("mortgage.rate","Fixed rate (%)"),field("mortgage.fixEnd","Fixed deal ends","date"),
+  field("mortgage.follow","Rate after the deal (%)"),field("mortgage.termYears","Term (years)"),field("mortgage.firstPay","First monthly payment","date"),
+  field("mortgage.planned","Planned monthly overpayment from now (£)"),field("mortgage.allowPct","Overpayment allowance (% of balance a year)"),
+  field("mortgage.effect","Overpayments reduce","select",[["payment","The monthly payment"],["term","The term"]])].join("");
+ listTable("opTable","mortgage.overpays",[{h:"Date",f:"date",type:"date"},{h:"Amount (£)",f:"amount"}],"No overpayments logged yet.");
+ $("propForm").innerHTML=[field("property.price","Purchase price (£)"),field("property.purchaseDate","Completion date","date"),field("property.valuation","Latest valuation (£, optional)"),
+  field("property.valuationDate","Valuation date","date"),field("property.tenure","Tenure","select",[["Leasehold","Leasehold"],["Share of freehold","Share of freehold"],["Freehold","Freehold"]]),
+  field("property.leaseYears","Lease years left"),field("property.leaseAsOf","…as of","date"),field("property.groundRent","Ground rent (£ a year)"),field("property.insurance","Buildings insurance (£ a year)")].join("");
+ listTable("accTable","savings.accounts",[{h:"Account",f:"name",type:"text",ph:"e.g. Jamie – easy access"},{h:"Type",f:"type",type:"select",opts:["Easy access","Cash ISA","Fixed term","Regular saver","Notice","Premium Bonds"]},
+  {h:"Balance (£)",f:"balance"},{h:"Rate (%)",f:"rate"},{h:"Rate expires",f:"expiry",type:"date"},{h:"Rate after (%)",f:"after",ph:"same"},{h:"Monthly in (£)",f:"monthly"}],"No accounts yet. Add one for each of Jamie's and Leila's savings.");
+ $("emForm").innerHTML=[field("savings.emergency","Held as emergency fund (£)"),field("savings.emergencyTarget","Target (£)"),field("savings.emergencyWhere","Held in","text")].join("");
+ listTable("txTable","isa.tx",[{h:"Date bought",f:"date",type:"date"},{h:"Ticker",f:"ticker",type:"text",ph:"VWRP"},{h:"Name",f:"name",type:"text",ph:"Vanguard FTSE All-World"},
+  {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
+ listTable("revTable","isa.reviews",[{h:"Done",f:"done",type:"check"},{h:"Date",f:"d",type:"date"},{h:"What",f:"t",type:"text"}],"No dates.");
+ $("isaMonthly").value=S.isa.monthly||"";$("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
+ listTable("penTable","pensions.items",[{h:"Pension",f:"name",type:"text",ph:"Jamie – workplace"},{h:"Value (£)",f:"value"},{h:"Monthly in (£)",f:"monthly"},{h:"Value as of",f:"asOf",type:"date"}],"No pensions yet.");
+ $("carForm").innerHTML=[field("pensions.car.name","Car","text"),field("pensions.car.bought","Bought","date"),field("pensions.car.price","Price paid (£)"),
+  field("pensions.car.estimate","Current estimate (£, optional)"),field("pensions.car.estimateDate","Estimate date","date"),field("pensions.car.dep","Depreciation (% a year)")].join("");
+ listTable("othTable","pensions.other",[{h:"Asset",f:"name",type:"text"},{h:"Value (£)",f:"value"}],"Nothing else yet.");
+ $("asForm").innerHTML=[field("settings.lo","Investments: cautious (%)"),field("settings.mid","Investments: middle (%)"),field("settings.hi","Investments: optimistic (%)"),
+  field("settings.pLo","Home: cautious (%)"),field("settings.pMid","Home: middle (%)"),field("settings.pHi","Home: optimistic (%)"),field("settings.infl","Inflation (%)"),
+  field("settings.horizon","Projection length (years)"),field("settings.move","House move date","date"),field("settings.psa","Tax-free savings interest, both of you (£)"),field("settings.taxRate","Tax rate on interest above that (%)")].join("")}
+$("isaMonthly").oninput=e=>{S.isa.monthly=e.target.value;save("isa");renderCalc()};
+$("ovAmt").oninput=e=>{S.mortgage.compare=e.target.value;save("mortgage");renderCalc()};
+const add=(btn,path,row)=>$(btn).onclick=()=>{get(path).push(row());save(path.split(".")[0]);renderForms();renderCalc()};
+add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:""}));
+add("txAdd","isa.tx",()=>({date:todayStr,ticker:"",name:"",sleeve:"Core",units:"",price:"",fees:"0"}));add("penAdd","pensions.items",()=>({name:"",value:"",monthly:"",asOf:todayStr}));
+add("othAdd","pensions.other",()=>({name:"",value:""}));
+
+// ---------- calculations & charts ----------
+function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,num(st.horizon)||10)),M=H*12;
+ const xs=Array.from({length:M+1},(_,i)=>(NOW+i)/12);const real=$("realToggle").checked,df=i=>real?Math.pow(1+num(st.infl)/100,i/12):1;
+ const fixE=mIdx(S.mortgage.fixEnd),move=mIdx(st.move);
+ const marks=[];if(fixE)marks.push({x:fixE/12,label:"Mortgage deal ends"});if(move)marks.push({x:move/12,label:"House move"});marks.push({x:(2029*12+11)/12,label:"Start moving the deposit to cash"});
+ for(const a of S.savings.accounts)if(a.expiry)marks.push({x:mIdx(a.expiry)/12,label:(a.name||"Savings")+" rate expires"});
+ // components
+ const savP=S.savings.accounts.map(a=>accProj(a,M));const savT=xs.map((_,i)=>savP.reduce((s,p)=>s+p[i],0));
+ const isaB=k=>fv(T.isa,num(S.isa.monthly),num(st[k]),M);const penB=k=>{const o=xs.map(()=>0);for(const p of S.pensions.items){const v=fv(num(p.value),num(p.monthly),num(st[k]),M);v.forEach((x,i)=>o[i]+=x)}return o};
+ const propB=k=>xs.map((_,i)=>T.prop*Math.pow(1+num(st[k])/100,i/12));const mtgB=xs.map((_,i)=>balAt(T.sAll,NOW+i));
+ const carB=xs.map((_,i)=>T.car*Math.pow(1-num(S.pensions.car.dep)/100,i/12));
+ const net=k=>{const a=isaB(k),p=penB(k),pr=propB(k==="lo"?"pLo":k==="hi"?"pHi":"pMid");return xs.map((_,i)=>(pr[i]-mtgB[i]+savT[i]+a[i]+p[i]+carB[i]+T.oth)/df(i))};
+ const nLo=net("lo"),nMid=net("mid"),nHi=net("hi");
+ // dashboard
+ const snaps=S.snapshots.list;const last=snaps.at(-1);
+ $("dashFigs").innerHTML=fig("Net worth today",gbp(T.net),last?`${T.net-last.net>=0?"+":""}${gbp(T.net-last.net)} since ${dLabel(last.date)}`:"Save a snapshot to track change","hero")+
+  fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`)+fig("Savings",gbp(T.sav))+fig("Stocks & shares",gbp(T.isa))+fig("Pensions",gbp(T.pen))+
+  fig(`In ${H} years (middle)`,gbp(nMid.at(-1)),`range ${gbpK(nLo.at(-1))} to ${gbpK(nHi.at(-1))}${real?" in today's money":""}`);
+ $("projTitle").textContent=`Net worth over the next ${H} years`;
+ legend("projLegend",[{name:"Middle estimate",col:"--s1"},{name:"Cautious to optimistic",col:"--s1",box:1}]);
+ chart("projFig",{xs,label:"Net worth projection",series:[{name:"Middle",col:"--s1",vals:nMid}],bands:[{name:"Range",col:"--s1",lo:nLo,hi:nHi}],marks,dots:snaps.map(s=>({x:mIdx(s.date)/12,y:s.net}))});
+ $("projMarks").textContent="Key dates: "+marks.slice().sort((a,b)=>a.x-b.x).map(k=>mLabel(Math.round(k.x*12))+" "+k.label.charAt(0).toLowerCase()+k.label.slice(1)).join(" · ");
+ yearTable("projTable",xs,[{name:"Cautious",vals:nLo},{name:"Middle",vals:nMid},{name:"Optimistic",vals:nHi}]);
+ const parts=[["Home equity",Math.max(0,T.equity),"--s1"],["Savings",T.sav,"--s2"],["Stocks & shares",T.isa,"--s3"],["Pensions",T.pen,"--s4"],["Car and other",T.car+T.oth,"--s5"]];const ptot=parts.reduce((a,p)=>a+p[1],0)||1;
+ $("distSeg").innerHTML=parts.filter(p=>p[1]>0).map(p=>{const w=p[1]/ptot*100;return `<div style="width:${w}%;background:var(${p[2]});color:${p[2]==="--s4"?"#0b0b0b":"#fff"}" title="${esc(p[0])}: ${esc(gbp(p[1]))} (${esc(pct(w))})" tabindex="0">${w>=9?Math.round(w)+"%":""}</div>`}).join("");
+ legend("distLegend",parts.filter(p=>p[1]>0).map(p=>({name:p[0],col:p[2],box:1})));
+ $("distTable").innerHTML=`<thead><tr><th>Part</th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody>${parts.map(p=>`<tr><td>${esc(p[0])}</td><td class="n">${esc(gbp(p[1]))}</td><td class="n">${esc(pct(p[1]/ptot*100))}</td></tr>`).join("")}</tbody>`;
+ // flags
+ const F=[];const isaF=isaFlags(T);F.push(...isaF);
+ const nextRev=S.isa.reviews.filter(r=>!r.done&&r.d).sort((a,b)=>a.d<b.d?-1:1)[0];if(nextRev)F.push(["w",`Next: ${nextRev.t} (${dLabel(nextRev.d)})`]);
+ for(const a of S.savings.accounts)if(a.expiry){const d=mIdx(a.expiry)-NOW;if(d>=0&&d<=3)F.push(["w",`${a.name||"A savings account"}'s rate expires ${dLabel(a.expiry)}: look for a better home`])}
+ if(fixE&&fixE-NOW<=6&&fixE>=NOW)F.push(["w","The mortgage deal ends within 6 months: time to look at remortgaging"]);
+ const em=num(S.savings.emergency),et=num(S.savings.emergencyTarget);if(et)F.push(em>=et?["g",`Emergency fund at target (${gbp(em)})`]:["w",`Emergency fund ${gbp(em)} of ${gbp(et)} target`]);
+ $("flags").innerHTML=F.map(f=>`<div class="flag ${f[0]}"><i>${f[0]==="g"?"✓":"!"}</i><span>${esc(f[1])}</span></div>`).join("")||'<p class="note">Nothing needs attention.</p>';
+ $("snapTable").innerHTML=snaps.length?`<thead><tr><th>Date</th><th class="n">Net worth</th><th></th></tr></thead><tbody>${snaps.map((s,i)=>`<tr><td>${esc(dLabel(s.date))}</td><td class="n">${esc(gbp(s.net))}</td><td><button class="x" data-del="snapshots.list|${i}">Remove</button></td></tr>`).join("")}</tbody>`:"";
+ renderMortgage(T,marks);renderProperty(T,xs,mtgB);renderSavings(xs,savP,savT,T);renderIsa(T,xs);renderCompare(T,xs,savP);renderPensions(T)}
+
+function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T.sAll,past=sched(opLogFn(false),m.effect);
+ if(!base){$("mtgFigs").innerHTML='<p class="note">Enter the price, deposit, rate, term and first payment date below to see your schedule.</p>';$("mtgFig").innerHTML="";$("ovFig").innerHTML="";return}
+ const cur=act.rows.find(r=>r.idx>=NOW)||act.rows.at(-1);const saved=base.tot-act.tot;
+ const sofar=base.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0)-(past?past.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0):0);
+ $("mtgFigs").innerHTML=fig("Balance now",gbp(T.mtg),`borrowed ${gbp(base.L)}`)+fig("Monthly payment now",gbp(cur.pay),m.effect==="payment"?"recalculated after overpayments":"fixed; overpayments shorten the term")+
+  fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage, ${gbp(Math.max(0,sofar))} so far`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
+ const s0=Math.min(base.start,NOW),e0=base.end,xs=[];for(let i=s0;i<=e0;i++)xs.push(i/12);
+ const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
+ legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed rate)",col:"--s1",dash:1}]);
+ chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash}],marks});
+ yearTable("mtgTable",xs,[{name:"With overpayments",vals:xs.map((_,i)=>v(act,s0+i))},{name:"Without",vals:xs.map((_,i)=>v(base,s0+i))}],s0-NOW);
+ // allowance by mortgage year
+ const pctA=num(m.allowPct);let rows="";const ny=Math.min(40,Math.floor(Math.max(0,NOW-act.start)/12)+2);for(let y=0;y<ny;y++){const a=act.start+y*12,b=a+12;const startBal=y===0?act.L:balAt(act,a-1);
+  const op=m.overpays.filter(o=>{const k=mIdx(o.date);return k>=a&&k<b}).reduce((s,o)=>s+num(o.amount),0)+(b>NOW?Math.max(0,b-Math.max(a,NOW))*num(m.planned):0);
+  const lim=startBal*pctA/100;rows+=`<tr><td>${esc(mLabel(a))} – ${esc(mLabel(b-1))}</td><td class="n">${esc(gbp(op))}</td><td class="n">${esc(gbp(lim))}</td><td>${op>lim?"⚠ over the limit":"✓ within"}</td></tr>`}
+ $("allowTable").innerHTML=`<thead><tr><th>Mortgage year</th><th class="n">Overpaid + planned</th><th class="n">Allowance</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+ $("allowNote").textContent=`Your lender allows ${pctA}% of the balance a year without an early repayment charge. This assumes the allowance year starts at your first payment; check your offer, as some lenders use the calendar year or the balance on a set date.`;
+ // overpay vs invest
+ const X=num(m.compare??(num(m.planned)||200)),st=S.settings;const Y=num(st.horizon)*12;const only=sched(idx=>idx>=NOW?X:0,"term");
+ const xs2=Array.from({length:Y+1},(_,i)=>(NOW+i)/12);const gain=xs2.map((_,i)=>balAt(base,NOW+i)-balAt(only,NOW+i));
+ const inv=k=>fv(0,X,num(st[k]),Y);const lo=inv("lo"),mid=inv("mid"),hi=inv("hi");
+ $("ovTitle").textContent=`Overpay ${gbp(X)} a month, or invest it?`;
+ legend("ovLegend",[{name:"Mortgage balance cut by overpaying",col:"--s1"},{name:"Invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
+ chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}],marks:fixE?[{x:fixE/12,label:"Deal ends: overpaying then earns the higher follow-on rate"}]:[]});
+ $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like). After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}%, then ${m.follow||m.rate}% if you don't remortgage) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
+
+function renderProperty(T,xs,mtgB){const p=S.property,st=S.settings;if(!num(p.price)){$("propFigs").innerHTML='<p class="note">Enter the purchase price and date below.</p>';$("propFig").innerHTML="";return}
+ const v=k=>xs.map((_,i)=>T.prop/1*Math.pow(1+num(st[k])/100,i/12));const lo=v("pLo"),mid=v("pMid"),hi=v("pHi");
+ const leaseLeft=num(p.leaseYears)?num(p.leaseYears)-yrs(p.leaseAsOf||todayStr):null;
+ $("propFigs").innerHTML=fig("Estimated value now",gbp(T.prop),num(p.valuation)?`from your ${dLabel(p.valuationDate)} valuation`:`purchase price grown at ${st.pMid}% a year`)+fig("Equity",gbp(T.equity),`${pct(T.equity/T.prop*100)} of the home`)+
+  fig(`Value in ${num(st.horizon)} years`,gbpK(mid.at(-1)),`range ${gbpK(lo.at(-1))} to ${gbpK(hi.at(-1))}`)+(leaseLeft!=null?fig("Lease left",Math.floor(leaseLeft)+" years",leaseLeft<85?"⚠ extending gets dearer below 80 years":"comfortably above 80 years"):"")+
+  fig("Yearly running costs",gbp(num(p.groundRent)+num(p.insurance)),"ground rent + buildings insurance");
+ legend("propLegend",[{name:"Value: middle",col:"--s1"},{name:"Value: cautious to optimistic",col:"--s1",box:1},{name:"Mortgage balance",col:"--s2"}]);
+ chart("propFig",{xs,label:"Property value",series:[{name:"Value (middle)",col:"--s1",vals:mid},{name:"Mortgage",col:"--s2",vals:mtgB}],bands:[{name:"Value range",col:"--s1",lo,hi}]});
+ yearTable("propTable",xs,[{name:"Value (middle)",vals:mid},{name:"Mortgage",vals:mtgB},{name:"Equity (middle)",vals:mid.map((x,i)=>x-mtgB[i])}]);
+ $("propNote").textContent="The gap between the blue line and the orange line is your equity. Estate agents' valuations and actual sale prices can differ a lot from an index; a recent valuation makes this more accurate. Lease figure: the 80-year point is general knowledge, not checked."}
+
+function renderSavings(xs,savP,savT,T){const A=S.savings.accounts,st=S.settings;const cols=["--s1","--s2","--s3","--s4","--s5"];
+ const nonIsa=A.filter(a=>a.type!=="Cash ISA"&&a.type!=="Premium Bonds").reduce((s,a)=>s+num(a.balance)*num(a.rate)/100,0),all=A.reduce((s,a)=>s+num(a.balance)*num(a.rate)/100,0);
+ const avg=T.sav?all/T.sav*100:0;
+ $("savFigs").innerHTML=fig("Total savings",gbp(T.sav))+fig("Average rate",pct(avg),"weighted by balance")+fig("Interest this year",gbp(all),"at current rates")+fig(`In ${num(st.horizon)} years`,gbp(savT.at(-1)),"with your monthly additions");
+ if(!A.length){$("savFig").innerHTML='<p class="note">Add your accounts below.</p>';$("savLegend").innerHTML="";$("savTable").innerHTML=""}
+ else{const show=A.slice(0,5);legend("savLegend",[...show.map((a,i)=>({name:a.name||"Account "+(i+1),col:cols[i]})),{name:"After the rate expires (assumed)",col:"--mut",dash:1}]);
+  chart("savFig",{xs,label:"Savings projection",series:show.map((a,i)=>({name:a.name||"Account "+(i+1),col:cols[i],vals:savP[i],dashFrom:a.expiry?mIdx(a.expiry)-NOW:null})),
+   marks:A.filter(a=>a.expiry).map(a=>({x:mIdx(a.expiry)/12,label:(a.name||"Account")+" rate expires"}))});
+  yearTable("savTable",xs,[...show.map((a,i)=>({name:a.name||"Account "+(i+1),vals:savP[i]})),{name:"Total",vals:savT}])}
+ const em=num(S.savings.emergency),et=num(S.savings.emergencyTarget)||1;
+ $("emBar").innerHTML=`<div class="row"><span>Emergency fund</span><div class="track"><div class="bar" style="width:${Math.min(100,em/et*100)}%;background:var(--s2)"></div><div class="tgt" style="left:100%"></div></div><span class="n">${esc(pct(em/et*100))}</span></div>`;
+ const psa=num(st.psa),over=Math.max(0,nonIsa-psa);
+ $("taxNote").textContent=`Interest outside ISAs this year: about ${gbp(nonIsa)}. As higher-rate taxpayers you each get £500 tax-free (£1,000 together) [general knowledge, not checked for 2026/27]. ${over>0?`About ${gbp(over)} would be taxable, roughly ${gbp(over*num(st.taxRate)/100)} in tax. Moving savings into a cash ISA would shelter it.`:"You're within the allowance, so no tax is due on it."} Note: the allowance is per person, so this simple total assumes interest is split evenly between you.`}
+
+function isaFlags(T){const hs=T.hs,tot=T.isa;const F=[];if(!tot)return F;
+ for(const h of hs){if(h.sleeve!=="Core"&&h.value/tot>0.08)F.push(["c",`${h.name} is ${pct(h.value/tot*100)} of your stocks and shares: above your 8% limit for a non-core holding. Policy: trim to 6–8% at the annual review.`]);
+  if(h.sleeve==="Single stocks"&&h.priced&&h.price<=h.avg*0.6)F.push(["c",`${h.name} is ${pct((1-h.price/h.avg)*100)} below your average cost. Policy: write in the log whether the business case has changed.`]);
+  if(!h.priced)F.push(["w",`${h.name} has no current price yet, so it's valued at cost.`])}
+ const R={Core:[65,80],Themes:[10,25],"Single stocks":[0,15]};for(const k in R){const v=hs.filter(h=>h.sleeve===k).reduce((a,h)=>a+h.value,0)/tot*100;if(v<R[k][0]||v>R[k][1])F.push(["w",`${k} sleeve at ${pct(v)}, outside its ${R[k][0]}–${R[k][1]}% range. Policy: point new money at the underweight sleeve first.`])}
+ return F}
+
+function renderIsa(T,xs){const hs=T.hs,tot=T.isa,st=S.settings;const cost=hs.reduce((a,h)=>a+h.cost,0);
+ const stale=hs.filter(h=>h.priced).map(h=>S.isa.prices[h.k].date).sort()[0];
+ $("isaFigs").innerHTML=fig("Stocks and shares value",gbp(tot),stale?`prices as of ${dLabel(stale)} or later`:"no prices yet: valued at cost")+fig("Paid in",gbp(cost))+fig("Gain or loss",(tot-cost>=0?"+":"")+gbp(tot-cost),cost?pct((tot/cost-1)*100):"")+fig("Holdings",String(hs.length));
+ const SL=[["Core",70,65,80,"--s1"],["Themes",20,10,25,"--s2"],["Single stocks",10,0,15,"--s3"]];
+ $("sleeveRows").innerHTML=SL.map(s=>{const v=tot?hs.filter(h=>h.sleeve===s[0]).reduce((a,h)=>a+h.value,0)/tot*100:0;
+  return `<div class="row"><span>${s[0]}</span><div class="track"><div class="rng" style="left:${s[2]}%;width:${s[3]-s[2]}%"></div><div class="bar" style="width:${v}%;background:var(${s[4]})"></div><div class="tgt" style="left:${s[1]}%"></div></div><span class="n">${esc(pct(v))}</span></div>`}).join("");
+ $("isaFlags").innerHTML=isaFlags(T).map(f=>`<div class="flag ${f[0]}"><i>!</i><span>${esc(f[1])}</span></div>`).join("");
+ $("holdTable").innerHTML=hs.length?`<thead><tr><th>Holding</th><th>Sleeve</th><th class="n">Units</th><th class="n">Avg cost</th><th class="n">Price</th><th class="n">Value</th><th class="n">Gain</th><th class="n">Share</th><th>Price date</th><th></th></tr></thead><tbody>${hs.map(h=>{const pr=S.isa.prices[h.k];
+  return `<tr><td>${esc(h.name)} <span class="note">${esc(h.k)}</span></td><td>${esc(h.sleeve)}</td><td class="n">${esc(+h.units.toFixed(4))}</td><td class="n">£${esc(h.avg.toFixed(2))}</td><td class="n"><input type="number" step="any" style="width:7em" data-price="${esc(h.k)}" value="${esc(pr?pr.price:"")}" placeholder="£"></td><td class="n">${esc(gbp(h.value))}</td><td class="n">${esc(pct((h.value/h.cost-1)*100))}</td><td class="n">${esc(pct(h.value/tot*100))}</td><td class="note">${esc(pr?dLabel(pr.date)+(pr.source?" · "+pr.source:""):"")}</td><td></td></tr>`}).join("")}</tbody>`:'<tbody><tr><td class="note">Add trades below and your holdings appear here.</td></tr></tbody>';
+ $("priceReq").value=`Please update the share prices in my "Household wealth tracker" artifact. Holdings: ${hs.map(h=>h.k+" ("+h.name+")").join(", ")||"none yet"}. Write each latest price per unit in GBP, with the date and source, and tell me anything you couldn't find.`;
+ const isaB=k=>fv(tot,num(S.isa.monthly),num(st[k]),xs.length-1);const lo=isaB("lo"),mid=isaB("mid"),hi=isaB("hi");
+ legend("isaLegend",[{name:"Middle",col:"--s3"},{name:"Cautious to optimistic",col:"--s3",box:1}]);
+ chart("isaFig",{xs,label:"Stocks and shares projection",series:[{name:"Middle",col:"--s3",vals:mid}],bands:[{name:"Range",col:"--s3",lo,hi}],marks:[{x:(2029*12+11)/12,label:"Start moving the deposit to cash"},...(mIdx(st.move)?[{x:mIdx(st.move)/12,label:"House move"}]:[])]})}
+document.addEventListener("change",e=>{const k=e.target.dataset.price;if(k==null)return;const v=e.target.value;if(v==="")delete S.isa.prices[k];else S.isa.prices[k]={price:v,date:todayStr,source:"entered by hand"};save("isa");renderCalc()});
+$("priceBtn").onclick=async()=>{$("priceHelp").style.display="block";const t=$("priceReq");t.style.display="block";
+ try{await navigator.clipboard.writeText(t.value);$("priceStatus").textContent="Request copied: paste it into a chat with Claude."}catch(e){t.focus();t.select();$("priceStatus").textContent="Select the text below and copy it."}};
+
+function renderCompare(T,xs,savP){const hs=T.hs,st=S.settings;const acc=S.savings.accounts;const em=num(S.savings.emergency);
+ const bal=acc.reduce((s,a)=>s+num(a.balance),0);const avg=bal?acc.reduce((s,a)=>s+num(a.balance)*num(a.rate),0)/bal:0;
+ $("backRows").innerHTML=hs.length?hs.map(h=>{const y=Math.max(0,yrs(h.first));const sv=100*Math.pow(1+avg/100,y),iv=h.value/h.cost*100,mx=Math.max(sv,iv,120);
+  return `<div class="note" style="margin-top:8px">${esc(h.name)} · since ${esc(dLabel(h.first))}${h.priced?"":" (no price yet)"}</div>
+  <div class="row"><span>Savings</span><div class="track"><div class="bar" style="width:${sv/mx*100}%;background:var(--s2)"></div></div><span class="n">£${esc(sv.toFixed(2))}</span></div>
+  <div class="row"><span>${esc(h.k)}</span><div class="track"><div class="bar" style="width:${iv/mx*100}%;background:var(--s3)"></div></div><span class="n">£${esc(iv.toFixed(2))}</span></div>`}).join(""):'<p class="note">Add stocks and shares and savings accounts to see this.</p>';
+ const pj=acc.map(a=>accProj(a,xs.length-1,true));const sv=bal-em>0?xs.map((_,i)=>pj.reduce((s,p)=>s+p[i],0)):null;const sN=sv?sv.map(v=>v/sv[0]*100):xs.map(()=>100);
+ const firstExp=acc.map(a=>mIdx(a.expiry)).filter(x=>x!=null).sort((a,b)=>a-b)[0];
+ const f=k=>fv(100,0,num(st[k]),xs.length-1);const real=$("realToggle").checked;
+ legend("fwdLegend",[{name:"£100 in your savings",col:"--s2"},{name:"£100 invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
+ chart("fwdFig",{xs,label:"£100 savings vs invested",zero:false,yfmt:v=>"£"+Math.round(v),tfmt:v=>"£"+v.toFixed(2),series:[{name:"Savings",col:"--s2",vals:sN,dashFrom:firstExp!=null?firstExp-NOW:null},{name:"Invested (middle)",col:"--s3",vals:f("mid")}],bands:[{name:"Invested range",col:"--s3",lo:f("lo"),hi:f("hi")}]})}
+
+function renderPensions(T){const st=S.settings;const P=S.pensions.items;const H=num(st.horizon)*12;
+ const mid=P.reduce((s,p)=>s+fv(num(p.value),num(p.monthly),num(st.mid),H).at(-1),0);
+ $("penFigs").innerHTML=fig("Pensions today",gbp(T.pen))+fig(`In ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
+ const c=S.pensions.car;$("carNote").textContent=`Estimated at ${gbp(T.car)} today, losing ${num(c.dep)}% a year${num(c.estimate)?" from your estimate":" from the price paid"}. A valuation site quote is more accurate than this rule of thumb.`}
+
+// ---------- snapshots ----------
+$("snapBtn").onclick=()=>{const T=totals();S.snapshots.list=S.snapshots.list.filter(s=>s.date!==todayStr);S.snapshots.list.push({date:todayStr,net:Math.round(T.net),equity:Math.round(T.equity),sav:Math.round(T.sav),isa:Math.round(T.isa),pen:Math.round(T.pen)});
+ S.snapshots.list.sort((a,b)=>a.date<b.date?-1:1);save("snapshots");renderCalc()};
+$("realToggle").onchange=renderCalc;
+
+// ---------- ask Claude ----------
+$("askBtn").onclick=async()=>{const q=$("askQ").value.trim();if(!q)return;const out=$("askA"),stt=$("askStatus");
+ let sample=null;try{sample=await claude.use("sample")}catch(e){}
+ if(!sample){stt.textContent="Asking Claude isn't available here. Open the tracker on claude.ai.";return}
+ const T=totals();const data={today:todayStr,netWorth:Math.round(T.net),flatValueEstimate:Math.round(T.prop),mortgageBalance:Math.round(T.mtg),savingsTotal:Math.round(T.sav),isaValue:Math.round(T.isa),pensions:Math.round(T.pen),car:Math.round(T.car),
+  holdings:T.hs.map(h=>({ticker:h.k,name:h.name,sleeve:h.sleeve,units:h.units,avgCost:+h.avg.toFixed(2),price:h.price,value:Math.round(h.value)})),mortgage:S.mortgage,savings:S.savings,assumptions:S.settings,reviews:S.isa.reviews};
+ const prompt=`You help a UK couple (Jamie and Leila, both higher-rate taxpayers) understand their household finances. Be concise and plain. This is not regulated financial advice; say so only if the question asks what to buy or sell. Label claims: [S] from the data below, [I] your inference, [K] general knowledge you haven't checked today. You have no internet access: never state current market prices or news.
+
+Jamie's investment policy (Freetrade stocks and shares ISA): grow money over at least 5 years (to about December 2031) towards upsizing the house. Emergency fund is never invested. Target 70% core (VWRP, LifeStrategy 60; range 65–80%), up to 20% themes (FGRD, cyber ETF, RELX or Experian; 10–25%), up to 10% single stocks (Alphabet, Anthropic; 0–15%); any non-core holding max 8%. Rebalance once a year, first weekend of December, only if outside ranges; fix with new money first. Prefer GBP-listed holdings (0.99% FX fee). Sell triggers: non-core over 8% → trim to 6–8%; single stock down 40% → check the business case; from December 2029 move the house deposit to cash or short gilts in 3 steps over 12 months. Not triggers: headlines, tips.
+
+Their tracker data (JSON): ${JSON.stringify(data)}
+
+Question: ${q}`;
+ out.style.display="block";out.textContent="Thinking…";stt.textContent="";$("askBtn").disabled=true;
+ try{const r=await sample(prompt,{onText:({text})=>{out.textContent=text},cache:false});out.textContent=r.text}
+ catch(e){out.textContent="";stt.textContent=e&&e.code==="rate_limited"?"Too many questions just now: try again in a minute.":e&&e.code==="not_granted"?"Asking Claude wasn't allowed.":"Claude couldn't answer that just now."}
+ $("askBtn").disabled=false};
+
+// ---------- routing ----------
+const TABS=["dashboard","mortgage","property","savings","shares","compare","pensions","assumptions"];
+function route(){const h=location.hash.slice(1)==="isa"?"shares":location.hash.slice(1);const t=TABS.includes(h)?h:"dashboard";for(const x of TABS)$("t-"+x).classList.toggle("on",x===t);
+ document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ for(const id in charts){const h=$(id);if(h&&h._draw)requestAnimationFrame(h._draw)}}
+addEventListener("hashchange",route);
+const mq=matchMedia("(prefers-color-scheme: dark)");mq.addEventListener?.("change",()=>{for(const id in charts)$(id)._draw?.()});
+new MutationObserver(()=>{for(const id in charts)$(id)._draw?.()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+// ---------- load ----------
+route();renderForms();renderCalc();
+(async()=>{const lim=setTimeout(()=>{if(!ready)setSave("Still loading your figures… If this persists, reload the page.")},10000);
+ try{db=await claude.use("db")}catch(e){db=null}
+ if(!db){clearTimeout(lim);setSave("Preview only: changes won't be saved here. Open the tracker on claude.ai to save.");return}
+ try{const snaps=await Promise.all(KEYS.map(k=>db.doc("household/"+k).get()));
+  snaps.forEach((s,i)=>{if(s.exists){const k=KEYS[i];S[k]={...JSON.parse(JSON.stringify(DEF[k])),...JSON.parse(JSON.stringify(s.data()))}}});
+  if(snaps.every(s=>s.exists||!s.metadata?.fromCache)){ready=true;setSave("All changes saved automatically · reload to see Leila's latest edits")}
+  else setSave("Showing saved copy; couldn't confirm it's the latest, so editing won't save until you reload.");
+  clearTimeout(lim);renderForms();renderCalc()}
+ catch(e){clearTimeout(lim);setSave("Couldn't load your saved figures. Reload to try again; nothing will be saved until they load.")}})();
+}
+</script>
+</body>
+</html>
