@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lu-177 SPECT phantom log</title>
-<meta name="claude:search" content="A phone-friendly log for filling Lu-177 SPECT/CT QC phantoms: a large uniform calibration cylinder and a modified NEMA IEC image quality phantom with a stock solution. Record weights, phantom size, syringe and residual activities with date and time, and SPECT start and end times; it decay-corrects to scan start. Undo and redo, saved logs, and a PDF that can be emailed. A QC worksheet or fill sheet.">
+<meta name="claude:search" content="A phone-friendly log for filling Lu-177 SPECT/CT QC phantoms: a large uniform calibration cylinder and a modified NEMA IEC image quality phantom with a stock solution. Record weights, phantom size, syringe and residual activities with date and time, and SPECT start time; it decay-corrects to scan start. Undo and redo, saved logs, and a PDF that can be emailed. A QC worksheet or fill sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -90,8 +90,6 @@ textarea{min-height:70px;resize:vertical}
   <section>
     <h2>Cylinder <small>&gt; 5 L, no inserts</small></h2>
     <div class="row2">
-      <div class="f"><label for="cDia">Active diameter</label><input id="cDia" data-k="cDia" inputmode="decimal"><span class="u">mm</span></div>
-      <div class="f"><label for="cHt">Active height</label><input id="cHt" data-k="cHt" inputmode="decimal"><span class="u">mm</span></div>
       <div class="f"><label for="cE">Empty weight</label><input id="cE" data-k="cE" inputmode="decimal" placeholder="blank if tared"><span class="u">g</span></div>
       <div class="f"><label for="cF">Full weight</label><input id="cF" data-k="cF" inputmode="decimal"><span class="u">g</span></div>
     </div>
@@ -133,7 +131,6 @@ textarea{min-height:70px;resize:vertical}
   <section>
     <h2>Scan</h2>
     <div class="tw"><label for="qScan">SPECT start (console time)</label><div class="tm"><input type="datetime-local" id="qScan" data-k="qScan"><button class="btn now" data-for="qScan">Now</button></div></div>
-    <div class="tw"><label for="qEnd">SPECT end (console time)</label><div class="tm"><input type="datetime-local" id="qEnd" data-k="qEnd"><button class="btn now" data-for="qEnd">Now</button></div></div>
     <label for="qN">Notes</label><textarea id="qN" data-k="qN"></textarea>
   </section>
   </div>
@@ -170,8 +167,8 @@ textarea{min-height:70px;resize:vertical}
 const $=id=>document.getElementById(id);
 const T_HALF=9571.68, LS='earlSpectLog.v1';
 const KEYS=[...document.querySelectorAll('[data-k]')].map(e=>e.dataset.k);
-const LABELS={date:'Date',camera:'Camera',cDia:'Active diameter (mm)',cHt:'Active height (mm)',cE:'Empty weight (g)',cF:'Full weight (g)',cA:'Syringe activity (MBq)',cAT:'Measured at',cR:'Residual (MBq)',cRT:'Measured at',cScan:'SPECT start (console)',cN:'Notes',
-  qE:'Empty container (g)',qF:'Full container (g)',qSV:'Stock syringe volume (mL)',qA:'Syringe activity (MBq)',qAT:'Measured at',qR:'Residual (MBq)',qRT:'Measured at',qScan:'SPECT start (console)',qEnd:'SPECT end (console)',qN:'Notes'};
+const LABELS={date:'Date',camera:'Camera',cE:'Empty weight (g)',cF:'Full weight (g)',cA:'Syringe activity (MBq)',cAT:'Measured at',cR:'Residual (MBq)',cRT:'Measured at',cScan:'SPECT start (console)',cN:'Notes',
+  qE:'Empty container (g)',qF:'Full container (g)',qSV:'Stock syringe volume (mL)',qA:'Syringe activity (MBq)',qAT:'Measured at',qR:'Residual (MBq)',qRT:'Measured at',qScan:'SPECT start (console)',qN:'Notes'};
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
 const nowLocal=()=>{const d=new Date();return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`;};
@@ -211,7 +208,6 @@ function phantom(p){
   if(o.net0!=null&&ts!==null)o.netScan=decay(o.net0,ta,ts);
   if(o.netScan!=null&&o.vol)o.cScan=o.netScan/o.vol;          /* MBq/mL */
   if(o.net0!=null&&o.vol)o.c0=o.net0/o.vol;
-  if(p==='q'){const te=tmin('qEnd');if(ts!==null&&te!==null)o.dur=te-ts;}
   return o;
 }
 const fx=(v,d,u)=>v==null||!isFinite(v)?'–':v.toFixed(d)+(u?' '+u:'');
@@ -256,11 +252,11 @@ const showT=v=>v?v.replace('T',' '):v;
 function lines(){
   const L=[],add=k=>{if(S[k]!==undefined&&S[k]!=='')L.push([LABELS[k],String(/T\d\d:/.test(S[k])?showT(S[k]):S[k])]);};
   ['date','camera'].forEach(add);
-  const hasC=['cDia','cHt','cE','cF','cA','cR','cScan'].some(k=>S[k]),hasQ=['qE','qF','qA','qR','qScan'].some(k=>S[k]);
-  if(hasC){const c=phantom('c');L.push(['- Calibration cylinder','']);['cDia','cHt','cE','cF'].forEach(add);L.push(['Volume (mL)',fx(c.vol,0)]);['cA','cAT','cR','cRT','cScan'].forEach(add);
+  const hasC=['cE','cF','cA','cR','cScan'].some(k=>S[k]),hasQ=['qE','qF','qA','qR','qScan'].some(k=>S[k]);
+  if(hasC){const c=phantom('c');L.push(['- Calibration cylinder','']);['cE','cF'].forEach(add);L.push(['Volume (mL)',fx(c.vol,0)]);['cA','cAT','cR','cRT','cScan'].forEach(add);
     L.push(['Net activity at SPECT start (MBq)',fx(c.netScan,2)]);L.push(['Concentration at SPECT start (kBq/mL)',fx(c.cScan==null?null:c.cScan*1000,2)]);add('cN');}
   if(hasQ){const q=phantom('q');L.push(['- Image quality phantom','']);['qE','qF','qSV'].forEach(add);L.push(['Stock volume (mL)',fx(q.vol,1)]);['qA','qAT','qR','qRT'].forEach(add);
-    L.push(['Stock concentration at syringe time (MBq/mL)',fx(q.c0,3)]);['qScan','qEnd'].forEach(add);if(q.dur!=null)L.push(['Scan duration (min)',fx(q.dur,0)]);
+    L.push(['Stock concentration at syringe time (MBq/mL)',fx(q.c0,3)]);add('qScan');
     L.push(['Net activity at SPECT start (MBq)',fx(q.netScan,2)]);L.push(['Stock concentration at SPECT start (MBq/mL)',fx(q.cScan,3)]);add('qN');}
   return L;
 }
