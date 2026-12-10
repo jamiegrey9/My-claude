@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEMA IQ CRC simulator</title>
-<meta name="claude:search" content="An interactive teaching simulator of the NEMA IEC body image quality phantom in a PET scanner. Step through layers from true activity to voxelisation, system blur, reconstruction with optional PSF modelling and a post-filter, then measurement of contrast recovery coefficients against EARL 2 limits. Shows partial volume effect, spill-out, Gibbs edge overshoot and how filtering changes CRCmax. A PET physics explainer.">
+<meta name="claude:search" content="An interactive teaching simulator of the NEMA IEC body image quality phantom in a PET scanner. Step through layers from true activity to voxelisation, system blur, reconstruction with optional PSF modelling and a post-filter, then measurement of contrast recovery coefficients against EARL 1 or EARL 2 limits. Shows partial volume effect, spill-out, Gibbs edge overshoot and how filtering changes CRCmax. A PET physics explainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -291,7 +291,7 @@ dialog .maker{font-weight:500;user-select:text}
     <div class="cbody">
       <svg id="f4svg" viewBox="0 0 600 250" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
-    <div class="cfoot"><span class="hint">Green bars: EARL 2 CRC<sub>max</sub> limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
+    <div class="cfoot"><span class="hint" id="f4hint">Green bars: EARL 2 CRC<sub>max</sub> limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
   </section>
 
   <aside class="side">
@@ -306,7 +306,7 @@ dialog .maker{font-weight:500;user-select:text}
     <section class="card" id="setcard">
       <div class="chead"><span>Settings</span><span class="t">Scanner and reconstruction</span></div>
       <div class="sbody setgrid">
-        <span class="lbl">Post-filter FWHM</span><span class="ctl"><input type="range" id="filt" min="0" max="10" step="0.5" value="4"><span class="v" id="filtV"></span></span>
+        <span class="lbl">Post-filter FWHM</span><span class="ctl"><input type="range" id="filt" min="0" max="10" step="0.5" value="4.5"><span class="v" id="filtV"></span></span>
         <span class="lbl">Voxel</span><span class="ctl"><span class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></span></span>
         <span class="lbl">PSF recon</span><span class="ctl"><span class="seg" id="psfSeg"><button data-p="0" aria-pressed="false">Off</button><button data-p="1" aria-pressed="true">On</button></span></span>
         <span class="lbl">Iterations</span><span class="ctl"><input type="range" id="iters" min="1" max="10" step="1" value="3"><span class="v" id="itersV"></span></span>
@@ -337,7 +337,7 @@ dialog .maker{font-weight:500;user-select:text}
   <h4>Sources</h4>
   <ul>
     <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order; about 2 kBq/mL background; 8 : 1 sphere-to-background; 2 beds × 5 min; the 2026 move to contrast recovery coefficients.</li>
-    <li><b>EARL 2 CRC<sub>max</sub> acceptance limits</b> (EARL), 37/28/22/17/13/10 mm: 1.06–1.33, 1.01–1.30, 1.01–1.37, 1.00–1.43, 0.83–1.25, 0.45–0.86.</li>
+    <li><b>EARL CRC<sub>max</sub> acceptance limits</b> (EARL), 37/28/22/17/13/10 mm. EARL 2, shown with PSF recon on: 1.06–1.33, 1.01–1.30, 1.01–1.37, 1.00–1.43, 0.83–1.25, 0.45–0.86. EARL 1, shown with PSF recon off: 0.95–1.16, 0.90–1.15, 0.81–1.10, 0.69–1.01, 0.53–0.83, 0.25–0.51.</li>
     <li><b>Rahmim A, Qi J, Sossi V.</b> Resolution modeling in PET imaging: theory, practice, benefits, and pitfalls. Med Phys 2013;40(6):064301. Used for: the idea of including the blur in the system model; Gibbs-type edge artefacts; slower convergence.</li>
     <li><b>Nuyts J.</b> Unconstrained image reconstruction with resolution modelling does not have a unique solution. EJNMMI Phys 2014;1:98. Used for: why PSF recon overshoots (frequencies the scanner does not detect can take any value, giving Gibbs artefacts that distort small-lesion uptake).</li>
     <li><b>Panin VY, Kehren F, Michel C, Casey M.</b> IEEE Trans Med Imaging 2006;25(7):907–21; <b>Alessio AM et al.</b> IEEE Trans Med Imaging 2010;29(3):938–49. Used for: vendors build the PSF model from measured point-source data.</li>
@@ -361,7 +361,9 @@ dialog .maker{font-weight:500;user-select:text}
 "use strict";
 /* ---------------- constants & physics ---------------- */
 const D_LIST=[10,13,17,22,28,37];
-const LIMITS={37:[1.06,1.33],28:[1.01,1.30],22:[1.01,1.37],17:[1.00,1.43],13:[0.83,1.25],10:[0.45,0.86]}; /* EARL 2, CRCmax */
+const LIM2={37:[1.06,1.33],28:[1.01,1.30],22:[1.01,1.37],17:[1.00,1.43],13:[0.83,1.25],10:[0.45,0.86]}; /* EARL 2, CRCmax */
+const LIM1={37:[0.95,1.16],28:[0.90,1.15],22:[0.81,1.10],17:[0.69,1.01],13:[0.53,0.83],10:[0.25,0.51]}; /* EARL 1, CRCmax */
+const earl=()=>S.psf?2:1, lim=()=>S.psf?LIM2:LIM1;   /* EARL 2 for PSF recon, EARL 1 without */
 const A_SPH=16, A_BKG=2;              /* kBq/mL, 8:1 */
 const RING=57.2, LUNG_R=22.5, BODY_R=147, LOW_H=77, LOW_X=70;
 const Z_LID=-70, Z_BACK=110;          /* interior z extent, sphere plane at z=0 */
@@ -395,7 +397,7 @@ function edgeK(d,K){let v=0;for(const [w,s] of K)v+=w*edgeG(d,s);return v;}
 
 /* ---------------- state ---------------- */
 const SYS_FWHM=6;                     /* system resolution, mm (fixed) */
-const S={fwhm:SYS_FWHM,filt:4,showFilt:true,fwhmEff:0,vox:2,psf:true,iters:3,itShow:3,metric:'max',sel:2,slice:0,cal:0,stage:0,enterT:0,showTrue:true};
+const S={fwhm:SYS_FWHM,filt:4.5,showFilt:true,fwhmEff:0,vox:2,psf:true,iters:3,itShow:3,metric:'max',sel:2,slice:0,cal:0,stage:0,enterT:0,showTrue:true};
 const STAGES=['True activity','Voxelise','Blur','Recon','Measure'];
 
 /* ---------------- image model ---------------- */
@@ -771,23 +773,24 @@ function drawFig4(){
   for(const x of D_LIST){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
   const xl=el('text',{x:(L+R)/2,y:B+27,'text-anchor':'middle',class:'axl'},svg);xl.textContent='sphere diameter (mm)';
   const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='CRC (max)';
-  for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(d);
+  for(const d of D_LIST){const [lo,hi]=lim()[d];const x=X(d);
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'var(--band)',opacity:.16},svg);
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'none',stroke:'var(--band)','stroke-width':1,opacity:.7,'pointer-events':'none'},svg);}
+  $('f4hint').innerHTML=`Green bars: EARL ${earl()} CRC<sub>max</sub> limits (${S.psf?'PSF recon':'no PSF'}) · dots: measured from this image`;
   const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);let t;
-  el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='EARL 2 limits';
+  el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent=`EARL ${earl()} limits`;
   if(S.stage<4){const m=el('text',{x:(L+R)/2,y:Y(0.3),'text-anchor':'middle',class:'leg',fill:'var(--muted)'},svg);m.textContent='Add the Measure layer to calculate the CRCs';$('ro4').textContent='';return;}
   const pop=entering(4);
   const pts=[];for(let d=5;d<=40;d+=0.5)pts.push([X(d),Y(Math.min(1.5,theory(d,'max',K)))]);
   el('polyline',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),class:'curve'+(pop?' pop':''),stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4',style:'animation-delay:900ms'},svg);
-  MEAS.res.forEach((r,i)=>{const v=r.crc.max;const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
+  MEAS.res.forEach((r,i)=>{const v=r.crc.max;const [lo,hi]=lim()[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
     const g=el('g',{class:'pt'+(pop?' pop':''),'data-sph':i,style:`animation-delay:${450+i*80}ms`},svg);
     el('circle',{cx:X(r.d),cy:Y(Math.min(1.49,v)),r:i===S.sel?7:5.2,fill:ok?'var(--ok)':'var(--warn)',stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
     el('circle',{cx:X(r.d),cy:Y(Math.min(1.49,v)),r:12,fill:'transparent'},g);});
   el('circle',{cx:118,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:126,y:4,class:'leg'},lg);t.textContent='pass';
   el('circle',{cx:164,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:172,y:4,class:'leg'},lg);t.textContent='fail';
   el('line',{x1:206,x2:224,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:229,y:4,class:'leg'},lg);t.textContent=S.psf?'no PSF, same filter, no voxels':'same blur, no voxels';
-  const r=MEAS.res[S.sel],v=r.crc.max,[lo,hi]=LIMITS[r.d];
+  const r=MEAS.res[S.sel],v=r.crc.max,[lo,hi]=lim()[r.d];
   $('ro4').textContent=`CRCmax ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`;
 }
 
@@ -812,7 +815,7 @@ const NOW=[
   ()=>`<b>Blur:</b> the ${fmt(S.fwhm,1)} mm system resolution spreads each sphere's counts outward. Same counts over a bigger volume, so the peak falls, most of all for small spheres.`,
   ()=>S.psf?`<b>PSF recon:</b> the recon is given a model of the scanner's blur (its PSF, measured with point sources). Each iteration it blurs its guess with the PSF, compares that with the measured data, and corrects the guess. Iteration ${S.itShow} of ${S.iters}: edges sharpen, small spheres brighten, and edges start to overshoot.${S.showFilt&&S.filt?` Then a ${fmt(S.filt,1)} mm post-filter smooths it: less overshoot, lower small-sphere recovery.`:''}`
           :`<b>Recon without PSF:</b> the recon does not model the blur, so the image stays as measured.${S.showFilt&&S.filt?` A ${fmt(S.filt,1)} mm post-filter then blurs it further.`:''}`,
-  ()=>{const r=MEAS.res[S.sel];const [lo,hi]=LIMITS[r.d],v=r.crc.max;return `<b>Measure:</b> sphere and background ROIs give the CRC. The ${r.d} mm sphere has CRC<sub>max</sub> ${fmt(v)}, ${v>=lo&&v<=hi?'inside':'outside'} the EARL 2 limits (${lo.toFixed(2)}–${hi.toFixed(2)}).`;}
+  ()=>{const r=MEAS.res[S.sel];const [lo,hi]=lim()[r.d],v=r.crc.max;return `<b>Measure:</b> sphere and background ROIs give the CRC. The ${r.d} mm sphere has CRC<sub>max</sub> ${fmt(v)}, ${v>=lo&&v<=hi?'inside':'outside'} the EARL ${earl()} limits (${lo.toFixed(2)}–${hi.toFixed(2)}).`;}
 ];
 function entering(i){return S.stage===i && performance.now()-S.enterT<1400;}
 function buildSteps(){const st=$('steps');st.innerHTML='';STAGES.forEach((n,i)=>{if(i){const a=document.createElement('span');a.className='arr';a.textContent='›';st.appendChild(a);}
