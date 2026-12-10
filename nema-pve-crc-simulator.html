@@ -56,7 +56,7 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px so
 
 /* grid */
 main.grid{flex:1;min-height:0;display:grid;gap:8px;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(240px,.5fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(290px,.6fr);
   grid-template-rows:minmax(0,1.38fr) minmax(0,1fr);
   grid-template-areas:"f1 f2 side" "f3 f4 side"}
 #fig1{grid-area:f1}#fig2{grid-area:f2}#fig3{grid-area:f3}#fig4{grid-area:f4}.side{grid-area:side}
@@ -104,7 +104,19 @@ main.grid{flex:1;min-height:0;display:grid;gap:8px;
 #f4svg .pt{cursor:pointer}
 
 /* side */
-.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+#laycard,#setcard{flex:0 0 auto}
+#laycard .steps{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#laycard .steps .arr{display:none}
+#laycard .step{font-size:13px;padding:3px 10px 3px 5px}
+#laycard .step i{width:21px;height:21px;line-height:21px;font-size:11.5px}
+.navrow{display:flex;gap:6px}
+.navrow .stepnav{height:30px;font-size:13px}
+.navrow .next{flex:1;margin-left:0}
+#laycard .now{white-space:normal;overflow:visible;font-size:12.5px;line-height:1.34;color:var(--ink);background:var(--card2);border-radius:7px;padding:6px 9px}
+.setgrid{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px!important}
+.setgrid .ctl{min-width:0}
+.setgrid input[type=range]{flex:1;min-width:0;width:auto}
 .notebody{padding:4px 12px 6px;display:flex;flex-direction:column;gap:4px}
 .notebody h3{margin:0;font:600 15px/1.2 var(--f-cond)}
 .notebody p{margin:0;color:var(--ink2);font-size:12.5px;line-height:1.38}
@@ -196,10 +208,15 @@ dialog .maker{font-weight:500;user-select:text}
   .sbody p{font-size:11.4px}
   .notebody h3{font-size:14px}
   .brand h1{font-size:17px}
-  .ctl input[type=range]{width:96px}
 }
+@media (max-height:1000px){ .sbody .extra,#cntP{display:none} }
 @media (max-height:780px){
-  .sbody .extra,#cntP{display:none}
+  #crccard .sbody p:first-of-type{display:none}
+  #laycard .step{padding:1px 8px 1px 4px;font-size:12.5px}
+  #laycard .step i{width:18px;height:18px;line-height:18px}
+  #laycard .now{font-size:11.8px;padding:4px 7px}
+  .side .chead{padding-top:4px}
+  .sbody{gap:4px;padding-bottom:6px}
   .formula{padding:0}
   .notebody p{font-size:11.4px;line-height:1.3}
   .parts{padding-bottom:6px}
@@ -213,7 +230,7 @@ dialog .maker{font-weight:500;user-select:text}
   #fig1,#fig2{height:360px;flex:0 0 auto}
   #fig3,#fig4{height:270px;flex:0 0 auto}
   .side{flex:0 0 auto}
-  footer.bar2{order:-1}
+  .side{order:-1;overflow:visible}
   .row1,.row2{flex-wrap:wrap}
   .now{white-space:normal;flex:1 1 100%}
   .flow{flex-wrap:wrap}
@@ -277,6 +294,23 @@ dialog .maker{font-weight:500;user-select:text}
   </section>
 
   <aside class="side">
+    <section class="card" id="laycard">
+      <div class="chead"><span>Layers</span><span class="t">From known activity to the measured image</span></div>
+      <div class="sbody">
+        <div class="steps" id="steps"></div>
+        <div class="navrow"><button class="stepnav" id="prevStep" aria-label="Previous layer">◀</button><button class="stepnav next" id="nextStep">Add next layer ▶</button></div>
+        <div class="now" id="now"></div>
+      </div>
+    </section>
+    <section class="card" id="setcard">
+      <div class="chead"><span>Settings</span><span class="t">Scanner and reconstruction</span></div>
+      <div class="sbody setgrid">
+        <span class="lbl">Resolution FWHM</span><span class="ctl"><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7"><span class="v" id="fwhmV"></span></span>
+        <span class="lbl">Voxel</span><span class="ctl"><span class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></span></span>
+        <span class="lbl">PSF recon</span><span class="ctl"><span class="seg" id="psfSeg"><button data-p="0" aria-pressed="false">Off</button><button data-p="1" aria-pressed="true">On</button></span></span>
+        <span class="lbl">Iterations</span><span class="ctl"><input type="range" id="iters" min="1" max="10" step="1" value="3"><span class="v" id="itersV"></span></span>
+      </div>
+    </section>
     <section class="card" id="crccard">
       <div class="chead"><span>CRC</span><span class="t">Contrast recovery coefficient</span></div>
       <div class="sbody">
@@ -296,23 +330,6 @@ dialog .maker{font-weight:500;user-select:text}
     </section>
   </aside>
 </main>
-
-<footer class="bar2">
-  <div class="row1">
-    <span class="lbl">Layers</span>
-    <button class="stepnav" id="prevStep" aria-label="Previous layer">◀</button>
-    <div class="steps" id="steps"></div>
-    <button class="stepnav next" id="nextStep">Add next layer ▶</button>
-  </div>
-  <div class="row2">
-    <div class="now" id="now"></div>
-    <div class="ctl"><span class="lbl">PSF recon</span><div class="seg" id="psfSeg"><button data-p="0" aria-pressed="false">Off</button><button data-p="1" aria-pressed="true">On</button></div></div>
-    <div class="ctl"><span class="lbl">Iterations</span><input type="range" id="iters" min="1" max="10" step="1" value="3" style="width:80px"><span class="v" id="itersV"></span></div>
-    <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7"><span class="v" id="fwhmV"></span></div>
-    <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
-  </div>
-</footer>
-
 <dialog id="srcDlg">
   <h2>Sources &amp; simplifications</h2>
   <p class="maker">Made by Jamie Farshadi · jamie.farshadi@nhs.net</p>
