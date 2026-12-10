@@ -307,6 +307,7 @@ dialog .maker{font-weight:500;user-select:text}
   <div class="row2">
     <div class="now" id="now"></div>
     <div class="ctl"><span class="lbl">PSF recon</span><div class="seg" id="psfSeg"><button data-p="0" aria-pressed="false">Off</button><button data-p="1" aria-pressed="true">On</button></div></div>
+    <div class="ctl"><span class="lbl">Iterations</span><input type="range" id="iters" min="1" max="10" step="1" value="3" style="width:80px"><span class="v" id="itersV"></span></div>
     <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7"><span class="v" id="fwhmV"></span></div>
     <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
   </div>
@@ -319,6 +320,9 @@ dialog .maker{font-weight:500;user-select:text}
   <ul>
     <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order; about 2 kBq/mL background; 8 : 1 sphere-to-background; 2 beds × 5 min; the 2026 move to contrast recovery coefficients.</li>
     <li><b>EARL 2 CRC<sub>max</sub> acceptance limits</b> (EARL), 37/28/22/17/13/10 mm: 1.06–1.33, 1.01–1.30, 1.01–1.37, 1.00–1.43, 0.83–1.25, 0.45–0.86.</li>
+    <li><b>Rahmim A, Qi J, Sossi V.</b> Resolution modeling in PET imaging: theory, practice, benefits, and pitfalls. Med Phys 2013;40(6):064301. Used for: the idea of including the blur in the system model; Gibbs-type edge artefacts; slower convergence.</li>
+    <li><b>Nuyts J.</b> Unconstrained image reconstruction with resolution modelling does not have a unique solution. EJNMMI Phys 2014;1:98. Used for: why PSF recon overshoots (frequencies the scanner does not detect can take any value, giving Gibbs artefacts that distort small-lesion uptake).</li>
+    <li><b>Panin VY, Kehren F, Michel C, Casey M.</b> IEEE Trans Med Imaging 2006;25(7):907–21; <b>Alessio AM et al.</b> IEEE Trans Med Imaging 2010;29(3):938–49. Used for: vendors build the PSF model from measured point-source data.</li>
     <li><b>Sunderland JJ, Boellaard R, Dickson JC, Graves SA, Bailey DL.</b> Standardization of PET/CT performance requirements for whole-body quantitative imaging: an international proposal. J Nucl Med 2025;66(10):1506–15. Used for: the CRC definition (Eq. 2); its insensitivity to calibration bias; about 16 kBq/mL spheres for a 2 kBq/mL background; acceptance on maximum-voxel CRC using VOIs of the physical sphere size; lower limits above 1 attributed to voxel noise and PSF Gibbs effects; 1.5–2.75 mm in-plane voxels.</li>
     <li><b>Phantom geometry</b> (approximate): interior D-shape about 294 × 224 mm; spheres 10, 13, 17, 22, 28, 37 mm inner diameter on a 57.2 mm radius ring around a central lung insert (cold).</li>
     <li><b>Sphere-blur maths</b>: the exact result for a uniform sphere convolved with an isotropic 3D Gaussian. The total counts it holds are conserved.</li>
@@ -327,7 +331,8 @@ dialog .maker{font-weight:500;user-select:text}
   <ul>
     <li>Noise-free. Real images add noise, which pushes CRC<sub>max</sub> upwards.</li>
     <li>System resolution is a single shift-invariant 3D Gaussian (the FWHM slider) standing in for detector, positron range, reconstruction and post-filter together.</li>
-    <li>"PSF recon" is illustrated with a difference-of-Gaussians kernel that sharpens and overshoots at edges. The size of the overshoot is illustrative, not taken from any vendor.</li>
+    <li>PSF recon is MLEM with the blur modelled in image space (equivalent to Richardson–Lucy deconvolution of the noise-free blurred image), with a PSF that exactly matches the true blur. Vendors model the PSF in the system matrix from measured point-source data, and run on noisy data with subsets. One iteration here is not one vendor iteration; only the trend with iterations carries over.</li>
+    <li>Without noise, the simulator cannot show the other side of the trade-off: PSF recon changes the noise texture (correlated, blobby noise).</li>
     <li>Sphere glass walls (about 1 mm, cold) and the lung-insert wall are ignored. Attenuation, scatter and calibration are perfect.</li>
     <li>Slices are centred on the sphere plane. Sphere VOIs are 3D, at the true sphere positions. Background is the mean of 37 mm ROIs on the central slice.</li>
   </ul>
@@ -342,7 +347,7 @@ const LIMITS={37:[1.06,1.33],28:[1.01,1.30],22:[1.01,1.37],17:[1.00,1.43],13:[0.
 const A_SPH=16, A_BKG=2;              /* kBq/mL, 8:1 */
 const RING=57.2, LUNG_R=22.5, BODY_R=147, LOW_H=77, LOW_X=70;
 const Z_LID=-70, Z_BACK=110;          /* interior z extent, sphere plane at z=0 */
-const PSF_A=0.4, PSF_K=2;             /* difference-of-Gaussians overshoot */
+const MAXIT=10;                       /* most PSF-recon iterations offered */
 const FWHM2SIG=1/2.3548;
 /* sphere positions: clockwise on screen from 3 o'clock, smallest to largest */
 const SPH=D_LIST.map((d,i)=>{const a=-i*Math.PI/3; return {d,R:d/2,x:RING*Math.cos(a),y:RING*Math.sin(a),i};});
@@ -366,20 +371,20 @@ function sdBody(x,y){const dDisc=Math.hypot(x,y)-BODY_R;const dx=Math.max(Math.a
 function sdLung(x,y){return Math.hypot(x,y)-LUNG_R;}
 
 /* kernel-aware helpers: kernel = list of [weight, sigma] */
-function kernel(){const s=S.fwhmEff*FWHM2SIG; return S.psf? [[1+PSF_A,s],[-PSF_A,s*PSF_K]] : [[1,s]];}
+function kernel(){return [[1,S.fwhmEff*FWHM2SIG]];}
 function sphK(r,R,K){let v=0;for(const [w,s] of K)v+=w*sphG(r,R,s);return v;}
 function edgeK(d,K){let v=0;for(const [w,s] of K)v+=w*edgeG(d,s);return v;}
 
 /* ---------------- state ---------------- */
-const S={fwhm:7,fwhmEff:0,vox:2,psf:true,metric:'max',sel:2,slice:0,cal:0,stage:0,enterT:0,showTrue:true};
-const STAGES=['True activity','Voxelise','Blur','Measure'];
+const S={fwhm:7,fwhmEff:0,vox:2,psf:true,iters:3,itShow:3,metric:'max',sel:2,slice:0,cal:0,stage:0,enterT:0,showTrue:true};
+const STAGES=['True activity','Voxelise','Blur','PSF recon','Measure'];
 
 /* ---------------- image model ---------------- */
 /* voxel grid: boundaries at multiples of v, covering x -160..160, y -95..165 */
 function grid(v){const x0=Math.floor(-160/v)*v,x1=Math.ceil(160/v)*v,y0=Math.floor(-95/v)*v,y1=Math.ceil(165/v)*v;
   return {v,x0,y0,nx:Math.round((x1-x0)/v),ny:Math.round((y1-y0)/v)};}
-function imgMode(){ return S.stage===0?'truth':(S.stage===1?'vox':'blur'); }
-function curKernel(){ const m=imgMode(); if(m==='blur') return kernel(); return [[1,0]]; }
+function imgMode(){ return S.stage===0?'truth':(S.stage===1?'vox':(S.stage>=3&&S.psf?'psf':'blur')); }
+function curKernel(){ const m=imgMode(); if(m==='blur'||m==='psf') return kernel(); return [[1,0]]; }
 function curVox(){ return imgMode()==='truth'?1:S.vox; }
 
 function subN(K,v){const s=K[0][1]; if(v<=1.01) return 1; return s<v*0.6?5:3;}
@@ -388,19 +393,29 @@ let IMG=null;   /* {g, data, k} */
 function computeSlice(){
   const v=curVox(), g=grid(v), K=curKernel(), n=subN(K,v);
   const zmm=S.slice*S.vox;
+  if(imgMode()==='psf'){const V=ensurePSF(),P=V.P,kz=Math.abs(S.slice);
+    IMG={g:V.g,data:psfX(V,S.stage===3?S.itShow:S.iters).subarray(kz*P,(kz+1)*P),z:zmm,K,n};return;}
   const data=new Float32Array(g.nx*g.ny);
   for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++) data[j*g.nx+i]=voxValAt(g,i,j,zmm,K,n);
   IMG={g,data,z:zmm,K,n};
 }
-function voxValAt(g,i,j,z,K,n){
+function voxValAt(g,i,j,z,K,n,vz){
+  if(vz===undefined) vz=(imgMode()==='truth')?1e-6:S.vox; /* truth: point sample in z */
+  return (1+S.cal)*(A_BKG*bgPart(g,i,j,K,n)+(A_SPH-A_BKG)*sphPart(g,i,j,z,K,n,vz));
+}
+function bgPart(g,i,j,K,n){
   const v=g.v, cx=g.x0+(i+0.5)*v, cy=g.y0+(j+0.5)*v;
-  const vz=(imgMode()==='truth')?1e-6:S.vox; /* truth: point sample in z */
-  let bg=0, sp=0; const h=v/n;
+  let bg=0; const h=v/n;
   const smax=K.reduce((m,q)=>Math.max(m,q[1]),0), reach=4*smax+v;
   const db=sdBody(cx,cy), dl=sdLung(cx,cy);
   if(db< -reach && dl>reach) bg=1; else if(db>reach) bg=0;
   else{ for(let a=0;a<n;a++)for(let b=0;b<n;b++){const x=cx-v/2+(a+0.5)*h,y=cy-v/2+(b+0.5)*h;bg+=edgeK(sdBody(x,y),K)-edgeK(sdLung(x,y),K);} bg/=n*n; }
-  const nz=vz<1e-3?1:n, hz=vz/nz;
+  return bg;
+}
+function sphPart(g,i,j,z,K,n,vz){
+  const v=g.v, cx=g.x0+(i+0.5)*v, cy=g.y0+(j+0.5)*v, h=v/n;
+  const smax=K.reduce((m,q)=>Math.max(m,q[1]),0);
+  let sp=0; const nz=vz<1e-3?1:n, hz=vz/nz;
   for(const s of SPH){
     const dc=Math.hypot(cx-s.x,cy-s.y,z);
     if(dc>s.R+6*smax+v+vz) continue;
@@ -410,7 +425,58 @@ function voxValAt(g,i,j,z,K,n){
       acc+=sphK(Math.hypot(x,y,zz),s.R,K);}
     sp+=acc/(n*n*nz);
   }
-  return (1+S.cal)*(A_BKG*bg+(A_SPH-A_BKG)*sp);
+  return sp;
+}
+
+/* ---------------- PSF recon: MLEM with the blur in the system model ----------------
+   The "measured data" is the blurred, voxelised image above (what a recon without
+   resolution modelling converges to). The PSF recon looks for an image which, once
+   blurred by the scanner's PSF, matches that data:
+       guess -> blur with PSF -> compare (data / blurred guess) -> blur back -> correct guess
+   This is MLEM with an image-space blur (Richardson-Lucy). Noise-free, so only the
+   resolution side shows: sharper edges, higher small-sphere CRC, edge overshoot. */
+let PV=null;
+function gkern(sg,v){const h=Math.max(1,Math.ceil(3*sg/v)),k=new Float32Array(2*h+1);let t=0;
+  for(let i=-h;i<=h;i++){const w=sg<1e-3?(i?0:1):Math.exp(-0.5*(i*v/sg)**2);k[i+h]=w;t+=w;}for(let i=0;i<k.length;i++)k[i]/=t;return k;}
+/* separable 3D blur; x,y edges replicate; z mirrors about the sphere plane (z=0) and replicates at the far end */
+function blur3(src,nx,ny,nz,k,tmp,out){
+  const h=(k.length-1)/2,P=nx*ny;
+  for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const o=z*P+y*nx;for(let x=0;x<nx;x++){let a=0;for(let t=-h;t<=h;t++){let q=x+t;q=q<0?0:(q>=nx?nx-1:q);a+=k[t+h]*src[o+q];}tmp[o+x]=a;}}
+  for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const o=z*P;for(let x=0;x<nx;x++){let a=0;for(let t=-h;t<=h;t++){let q=y+t;q=q<0?0:(q>=ny?ny-1:q);a+=k[t+h]*tmp[o+q*nx+x];}out[o+y*nx+x]=a;}}
+  tmp.fill(0);
+  for(let z=0;z<nz;z++){const o=z*P;for(let t=-h;t<=h;t++){let q=Math.abs(z+t);if(q>=nz)q=nz-1;const w=k[t+h],oq=q*P;for(let c=0;c<P;c++)tmp[o+c]+=w*out[oq+c];}}
+  out.set(tmp);
+}
+function ensurePSF(){
+  const key=[S.fwhm,S.vox,S.cal].join('|'); if(PV&&PV.key===key) return PV;
+  const v=S.vox,g=grid(v),sg=S.fwhm*FWHM2SIG,K=[[1,sg]],n=subN(K,v),nx=g.nx,ny=g.ny,P=nx*ny;
+  const nz=Math.ceil(Math.max(32,18.5+4*sg+2*v)/v)+1,N=P*nz,c=1+S.cal;
+  const D=new Float32Array(N);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const b=c*A_BKG*bgPart(g,i,j,K,n);for(let z=0;z<nz;z++)D[z*P+j*nx+i]=b+c*(A_SPH-A_BKG)*sphPart(g,i,j,z*v,K,n,v);}
+  const k=gkern(sg,v);let mean=0;for(let q=0;q<N;q++)mean+=D[q];mean/=N;
+  PV={key,g,P,nx,ny,nz,N,k,D,X:[new Float32Array(N).fill(mean)],F:[],tmp:new Float32Array(N),tr:{}};return PV;
+}
+/* forward model of iteration `it`: what the scanner would see if that guess were the truth */
+function psfF(V,it){ if(!V.F[it]){const f=new Float32Array(V.N);blur3(psfX(V,it),V.nx,V.ny,V.nz,V.k,V.tmp,f);V.F[it]=f;} return V.F[it]; }
+/* the guess after `it` iterations (computed on demand, then kept) */
+function psfX(V,it){
+  while(V.X.length<=it){const n=V.X.length-1,x=V.X[n],p=psfF(V,n),D=V.D,N=V.N,r=new Float32Array(N);
+    for(let q=0;q<N;q++) r[q]=p[q]>1e-6?D[q]/p[q]:0;       /* compare with the measured data */
+    blur3(r,V.nx,V.ny,V.nz,V.k,V.tmp,r);                     /* blur the ratio back (the PSF is symmetric) */
+    for(let q=0;q<N;q++) r[q]*=x[q];                          /* correct the guess */
+    V.X.push(r);}
+  return V.X[it];
+}
+/* share of a sphere's excess counts that sit inside its true edge, from voxels */
+function voxInside(V,arr,s){
+  const g=V.g,v=g.v,P=V.P,kr=Math.ceil(s.R/v),b=(1+S.cal)*A_BKG;
+  const i0=Math.floor((s.x-s.R-g.x0)/v),i1=Math.ceil((s.x+s.R-g.x0)/v),j0=Math.floor((s.y-s.R-g.y0)/v),j1=Math.ceil((s.y+s.R-g.y0)/v);
+  if(V.tr[s.i]===undefined){let t=0;const K0=[[1,0]];
+    for(let kz=-kr;kz<=kr;kz++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=g.x0+(i+0.5)*v,y=g.y0+(j+0.5)*v;if(Math.hypot(x-s.x,y-s.y,kz*v)<=s.R)t+=voxValAt(g,i,j,kz*v,K0,5,v)-b;}
+    V.tr[s.i]=t;}
+  let a=0;
+  for(let kz=-kr;kz<=kr;kz++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=g.x0+(i+0.5)*v,y=g.y0+(j+0.5)*v;if(Math.hypot(x-s.x,y-s.y,kz*v)<=s.R)a+=arr[Math.abs(kz)*P+j*g.nx+i]-b;}
+  return a/V.tr[s.i];
 }
 
 /* ---------------- measurement ---------------- */
@@ -419,7 +485,8 @@ function measure(){
   const mode=imgMode(), K=curKernel();
   const v=mode==='truth'?1:S.vox, g=grid(v), n=subN(K,v);
   const vz=mode==='truth'?1:S.vox;
-  const val=(i,j,kz)=>voxValAt(g,i,j,kz*vz,K,n);
+  let val=(i,j,kz)=>voxValAt(g,i,j,kz*vz,K,n);
+  if(mode==='psf'){const V=ensurePSF(),A=psfX(V,S.iters);val=(i,j,kz)=>A[Math.abs(kz)*V.P+j*g.nx+i];}
   /* background: 37 mm ROIs, central slice */
   let bs=0,bn=0;
   for(const [bx,by] of BKG_ROIS){
@@ -600,7 +667,7 @@ function drawFig2Overlay(){
     el('circle',{cx:0,cy:0,r:LUNG_R,fill:'none',stroke:'rgba(140,200,255,.45)','stroke-width':1,'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke'},svg);
     for(const s of SPH){ if(Math.abs(z)<s.R){el('circle',{cx:s.x,cy:-s.y,r:Math.sqrt(s.R*s.R-z*z),fill:'none',stroke:'#7fd3ff','stroke-width':1.1,'stroke-dasharray':'3 2','vector-effect':'non-scaling-stroke','pointer-events':'none'},svg);} }
   }
-  if(S.stage>=3 && z===0){ const pop=entering(3);
+  if(S.stage>=4 && z===0){ const pop=entering(4);
     BKG_ROIS.forEach(([bx,by],q)=>el('circle',{cx:bx,cy:-by,r:18.5,fill:'none',stroke:'var(--c-bkg)','stroke-width':1.1,'vector-effect':'non-scaling-stroke','pointer-events':'none',class:pop?'pop':'',style:`animation-delay:${q*40}ms`},svg));
     SPH.forEach((s,q)=>el('circle',{cx:s.x,cy:-s.y,r:s.R,fill:'none',stroke:'var(--c-roi)','stroke-width':1.4,'vector-effect':'non-scaling-stroke','pointer-events':'none',class:pop?'pop':'',style:`animation-delay:${400+q*60}ms`},svg));
   }
@@ -610,14 +677,16 @@ function drawFig2Overlay(){
     el('circle',{cx:s.x,cy:-s.y,r:s.R+5,fill:'transparent',stroke:s.i===S.sel?'var(--c-slice)':'none','stroke-width':1.6,'vector-effect':'non-scaling-stroke'},g);
     const t=el('text',{x:lx,y:-ly+3,'text-anchor':Math.cos(a)>0.3?'start':(Math.cos(a)<-0.3?'end':'middle'),fill:s.i===S.sel?'#fff':'rgba(255,255,255,.6)','font-size':9,'font-family':'IBM Plex Mono, monospace'},g);t.textContent=s.d;
   }
-  if(S.stage>=3 && z!==0){const t=el('text',{x:0,y:88,'text-anchor':'middle',fill:'rgba(255,255,255,.55)','font-size':8.5,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent='ROIs are drawn on the central slice';}
+  if(imgMode()==='psf'){const it=S.stage===3?S.itShow:S.iters;const t=el('text',{x:-154,y:-152,fill:'rgba(255,255,255,.8)','font-size':9,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent=`PSF recon · iteration ${it}`;}
+  if(S.stage>=4 && z!==0){const t=el('text',{x:0,y:88,'text-anchor':'middle',fill:'rgba(255,255,255,.55)','font-size':8.5,'font-family':'IBM Plex Mono, monospace'},svg);t.textContent='ROIs are drawn on the central slice';}
 }
 
 /* ---------------- Fig 3: profile ---------------- */
 function drawFig3(){
   const svg=$('f3svg');svg.innerHTML='';const s0=selS();const z=S.slice*S.vox;
-  const L=46,R=588,T=26,B=212, X=x=>L+(x+160)/320*(R-L), Y=v=>B-v/18*(B-T);
-  for(const v of [0,2,4,8,12,16]) {el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v;}
+  const ym=imgMode()==='psf'?24:18;
+  const L=46,R=588,T=26,B=212, X=x=>L+(x+160)/320*(R-L), Y=v=>B-v/ym*(B-T);
+  for(const v of (ym>18?[0,2,4,8,12,16,20,24]:[0,2,4,8,12,16])) {el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v;}
   el('line',{x1:L,x2:R,y1:B,y2:B,class:'ax'},svg);
   for(const x of [-150,-100,-50,0,50,100,150]){const t=el('text',{x:X(x),y:B+13,'text-anchor':'middle',class:'axl'},svg);t.textContent=x;}
   const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='kBq/mL';
@@ -634,7 +703,7 @@ function drawFig3(){
   const msF=ms.filter(([x])=>x>=-160&&x<=160);
   /* shading: lost from inside (true>meas inside spheres) and spread outside (meas>true) */
   const measAt=x=>{const i=Math.floor((x-g.x0)/g.v);return (i>=0&&i<g.nx)?data[j*g.nx+i]:0;};
-  if(S.stage>=1){
+  if(S.stage>=1 && !(S.stage===3&&S.psf)){
     let dLost='',dOut='';
     for(let q=0;q<tr.length-1;q++){const [x,t]=tr[q],m=measAt(x+0.25);const x1=X(x),x2=X(x+0.5);
       if(t===A_SPH && m<t-0.02) dLost+=`M${x1},${Y(t)}H${x2}V${Y(m)}H${x1}Z`;
@@ -643,16 +712,26 @@ function drawFig3(){
     el('path',{d:dOut,fill:'var(--c-out)',opacity:.35,class:'hot','data-part':'spill'},svg);
   }
   el('polyline',{points:tr.map(([x,v])=>`${X(x).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),class:'curve hot','data-part':'trueprof',stroke:'var(--c-true)','stroke-width':1.6},svg);
+  const psfStep=S.stage===3&&S.psf;
+  if(psfStep){const V=ensurePSF(),kz=Math.abs(S.slice),o=kz*V.P+j*g.nx;
+    const row=A=>{const r=[];for(let i=0;i<g.nx;i++){const x0=g.x0+i*g.v;if(x0+g.v<-160||x0>160)continue;r.push([x0,A[o+i]],[x0+g.v,A[o+i]]);}return r.map(([x,v])=>`${X(Math.max(-160,Math.min(160,x))).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');};
+    el('polyline',{points:row(V.D),class:'curve',stroke:'var(--c-meas)','stroke-width':1.3,opacity:.45},svg);
+    el('polyline',{points:row(psfF(V,S.itShow)),class:'curve',stroke:'var(--c-slice)','stroke-width':1.5,'stroke-dasharray':'3 3'},svg);}
   if(S.stage>=1) el('polyline',{points:msF.map(([x,v])=>`${X(x).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),class:'curve hot','data-part':'measprof',stroke:'var(--c-meas)','stroke-width':2.2},svg);
   /* sphere labels on this row */
-  for(const s of SPH){ if(Math.abs(s.y-s0.y)<1){const t=el('text',{x:X(s.x),y:Y(A_SPH)-4,'text-anchor':'middle',class:'axt',fill:s.i===S.sel?'var(--ink)':'var(--muted)'},svg);t.textContent=s.d+' mm';}}
+  for(const s of SPH){ if(Math.abs(s.y-s0.y)<1){const t=el('text',{x:X(s.x),y:T+4,'text-anchor':'middle',class:'axt',fill:s.i===S.sel?'var(--ink)':'var(--muted)'},svg);t.textContent=s.d+' mm';}}
   /* legend */
   const lg=el('g',{transform:`translate(${L+4},9)`},svg);
   const li=(x,col,txt)=>{el('line',{x1:x,x2:x+16,y1:0,y2:0,stroke:col,'stroke-width':2},lg);const t=el('text',{x:x+21,y:3.5,class:'leg'},lg);t.textContent=txt;};
   li(0,'var(--c-true)','True (known)');
-  if(S.stage>=1){li(100,'var(--c-meas)','Measured');
-    el('rect',{x:190,y:-5,width:12,height:9,fill:'var(--c-lost)',opacity:.3},lg);const a=el('text',{x:207,y:3.5,class:'leg'},lg);a.textContent='missing from sphere';
-    el('rect',{x:318,y:-5,width:12,height:9,fill:'var(--c-out)',opacity:.45},lg);const b=el('text',{x:335,y:3.5,class:'leg'},lg);b.textContent='spread outside';}
+  if(S.stage===3&&S.psf){
+    el('line',{x1:100,x2:116,y1:0,y2:0,stroke:'var(--c-meas)','stroke-width':1.3,opacity:.5},lg);let q=el('text',{x:121,y:3.5,class:'leg'},lg);q.textContent='Measured data';
+    li(222,'var(--c-meas)','PSF recon guess');
+    el('line',{x1:350,x2:366,y1:0,y2:0,stroke:'var(--c-slice)','stroke-width':1.5,'stroke-dasharray':'3 3'},lg);q=el('text',{x:371,y:3.5,class:'leg'},lg);q.textContent='guess blurred by PSF';}
+  else if(S.stage>=1){li(100,'var(--c-meas)',imgMode()==='psf'?'Measured (PSF)':'Measured');
+    const o=imgMode()==='psf'?26:0;
+    el('rect',{x:190+o,y:-5,width:12,height:9,fill:'var(--c-lost)',opacity:.3},lg);const a=el('text',{x:207+o,y:3.5,class:'leg'},lg);a.textContent='missing from sphere';
+    el('rect',{x:318+o,y:-5,width:12,height:9,fill:'var(--c-out)',opacity:.45},lg);const b=el('text',{x:335+o,y:3.5,class:'leg'},lg);b.textContent='spread outside';}
   /* readout: peak of selected sphere along row */
   let pk=0;for(const [x,v] of msF){if(Math.abs(x-s0.x)<=s0.R+g.v)pk=Math.max(pk,v);}
   $('ro3').textContent=`${s0.d} mm: peak ${fmt(pk,1)} of ${A_SPH} kBq/mL`;
@@ -673,8 +752,8 @@ function drawFig4(){
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'none',stroke:'var(--band)','stroke-width':1,opacity:.7,'pointer-events':'none'},svg);}
   const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);let t;
   el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='EARL 2 limits';
-  if(S.stage<3){const m=el('text',{x:(L+R)/2,y:Y(0.3),'text-anchor':'middle',class:'leg',fill:'var(--muted)'},svg);m.textContent='Add the Measure layer to calculate the CRCs';$('ro4').textContent='';return;}
-  const pop=entering(3);
+  if(S.stage<4){const m=el('text',{x:(L+R)/2,y:Y(0.3),'text-anchor':'middle',class:'leg',fill:'var(--muted)'},svg);m.textContent='Add the Measure layer to calculate the CRCs';$('ro4').textContent='';return;}
+  const pop=entering(4);
   const pts=[];for(let d=5;d<=40;d+=0.5)pts.push([X(d),Y(Math.min(1.5,theory(d,'max',K)))]);
   el('polyline',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),class:'curve'+(pop?' pop':''),stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4',style:'animation-delay:900ms'},svg);
   MEAS.res.forEach((r,i)=>{const v=r.crc.max;const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
@@ -683,18 +762,22 @@ function drawFig4(){
     el('circle',{cx:X(r.d),cy:Y(Math.min(1.49,v)),r:12,fill:'transparent'},g);});
   el('circle',{cx:118,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:126,y:4,class:'leg'},lg);t.textContent='pass';
   el('circle',{cx:164,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:172,y:4,class:'leg'},lg);t.textContent='fail';
-  el('line',{x1:206,x2:224,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:229,y:4,class:'leg'},lg);t.textContent='same blur, no voxels';
+  el('line',{x1:206,x2:224,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:229,y:4,class:'leg'},lg);t.textContent=S.psf?'no PSF recon, no voxels':'same blur, no voxels';
   const r=MEAS.res[S.sel],v=r.crc.max,[lo,hi]=LIMITS[r.d];
   $('ro4').textContent=`CRCmax ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`;
 }
 
 /* ---------------- side panels ---------------- */
 function drawCounts(){
-  const s=selS(), K=S.stage>=2?kernel():[[1,0]]; let f=insideFrac(s.R,K); if(S.stage<2) f=1;
+  const s=selS(); let f, f0=null;
+  if(S.stage<2) f=1;
+  else if(imgMode()==='psf'){const V=ensurePSF();f=voxInside(V,psfX(V,S.stage===3?S.itShow:S.iters),s);f0=voxInside(V,V.D,s);}
+  else f=insideFrac(s.R,kernel());
   f=Math.max(0,Math.min(1,f));
   $('cntIn').style.width=(f*100)+'%';$('cntOut').style.width=((1-f)*100)+'%';
   $('cntInV').textContent=Math.round(f*100)+'%';$('cntOutV').textContent=Math.round((1-f)*100)+'%';
   $('cntT').textContent=`${s.d} mm sphere: where its counts go`;
+  if(f0!==null){$('cntP').innerHTML=`<b>PSF recon pulls counts back in:</b> ${Math.round(f*100)}% sit inside the true edge, against ${Math.round(Math.min(1,f0)*100)}% in the measured data. The same counts fill a smaller volume, so the peak rises.`;return;}
   $('cntP').innerHTML=S.stage<2?'<b>Before blurring</b>, all of the sphere\'s counts sit inside its true edge. '
     :`<b>No counts are lost.</b> Blurring moves ${Math.round((1-f)*100)}% of them outside the true edge, so the same total covers a bigger volume and the peak falls. Small spheres lose the biggest share.`;
 }
@@ -703,6 +786,8 @@ const NOW=[
   ()=>`<b>True activity:</b> every sphere holds the same ${A_SPH} kBq/mL, eight times the ${A_BKG} kBq/mL background. This is what we know we put in.`,
   ()=>`<b>Voxelise:</b> the image keeps one value per ${S.vox} mm voxel. Voxels on an edge average sphere and background.`,
   ()=>`<b>Blur:</b> the ${fmt(S.fwhm,1)} mm system resolution spreads each sphere's counts outward. Same counts over a bigger volume, so the peak falls, most of all for small spheres.`,
+  ()=>S.psf?`<b>PSF recon:</b> the recon knows the scanner's blur. Each iteration it blurs its guess with the PSF, compares that with the measured data, and corrects the guess. Iteration ${S.itShow} of ${S.iters}: edges sharpen, small spheres brighten, and edges start to overshoot.`
+          :`<b>PSF recon is off:</b> the recon does not model the blur, so the image stays as measured. Turn PSF recon on to see it undo some of the blur.`,
   ()=>{const r=MEAS.res[S.sel];const [lo,hi]=LIMITS[r.d],v=r.crc.max;return `<b>Measure:</b> sphere and background ROIs give the CRC. The ${r.d} mm sphere has CRC<sub>max</sub> ${fmt(v)}, ${v>=lo&&v<=hi?'inside':'outside'} the EARL 2 limits (${lo.toFixed(2)}–${hi.toFixed(2)}).`;}
 ];
 function entering(i){return S.stage===i && performance.now()-S.enterT<1400;}
@@ -714,29 +799,34 @@ function drawSteps(){
   $('nextStep').textContent=S.stage<STAGES.length-1?`Add: ${STAGES[S.stage+1]} ▶`:'All layers added';
   $('now').innerHTML=NOW[S.stage]();
 }
-let ramp=null;
+let ramp=null, itTimer=null;
 function snapFade(){const c=$('f2can'),sn=$('f2snap');sn.width=c.width;sn.height=c.height;sn.getContext('2d').drawImage(c,0,0);
   sn.style.transition='none';sn.style.opacity=1;void sn.offsetWidth;sn.style.transition='opacity .55s ease';sn.style.opacity=0;}
 function goStep(i){
   i=Math.max(0,Math.min(STAGES.length-1,i)); if(i===S.stage) return;
-  const prev=S.stage; if(ramp){cancelAnimationFrame(ramp);ramp=null;}
-  S.stage=i; S.enterT=performance.now();
+  const prev=S.stage; if(ramp){cancelAnimationFrame(ramp);ramp=null;} clearTimeout(itTimer);
+  S.stage=i; S.enterT=performance.now(); S.itShow=S.iters;
   if(i===2 && prev<2){ /* the blur grows in */
     const t0=performance.now(), dur=1100;
     const f=now=>{const u=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-u,3); S.fwhmEff=S.fwhm*e; update(); ramp=u<1?requestAnimationFrame(f):null;};
     S.fwhmEff=0; snapFade(); update(); ramp=requestAnimationFrame(f); return;
   }
+  if(i===3 && S.psf){ /* the iterations run one by one */
+    S.fwhmEff=S.fwhm; snapFade(); S.itShow=1; update();
+    const tick=()=>{if(S.stage!==3||S.itShow>=S.iters)return; S.itShow++; snapFade(); update(); itTimer=setTimeout(tick,650);};
+    itTimer=setTimeout(tick,650); return;
+  }
   snapFade(); S.fwhmEff=i>=2?S.fwhm:0; update();
-  if(i===3) setTimeout(()=>{if(S.stage===3){drawFig2Overlay();drawFig4();}},1500);
+  if(i===4) setTimeout(()=>{if(S.stage===4){drawFig2Overlay();drawFig4();}},1500);
 }
 
 /* ---------------- master update ---------------- */
 let lastKey="";
 function update(force){
-  const key=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.slice,S.cal].join('|');
+  const key=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.iters,S.itShow,S.slice,S.cal].join('|');
   if(force||key!==lastKey){
     computeSlice();
-    const mkey=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.cal].join('|');
+    const mkey=[S.stage,S.fwhmEff.toFixed(2),S.vox,S.psf,S.iters,S.cal].join('|');
     if(force||mkey!==update.mk){measure();update.mk=mkey;}
     lastKey=key;
   }
@@ -746,11 +836,14 @@ function update(force){
 /* ---------------- events ---------------- */
 function selSphere(i){S.sel=i;update();}
 function setSlice(k){const K=Math.round(32/S.vox);S.slice=Math.max(-K,Math.min(K,k));update();}
-function settingsChanged(){ if(S.stage<2){S.stage=3;S.enterT=performance.now();} S.fwhmEff=S.fwhm; update(true); }
+function settingsChanged(){ clearTimeout(itTimer); if(S.stage<2){S.stage=4;S.enterT=performance.now();} S.fwhmEff=S.fwhm; S.itShow=S.iters; update(true); $('iters').disabled=!S.psf; }
 function seg(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);});}
 seg('psfSeg','p',p=>{S.psf=p==='1';settingsChanged();});
+$('iters').addEventListener('input',e=>{S.iters=+e.target.value;$('itersV').textContent=S.iters;if(S.stage<3){S.stage=3;S.enterT=performance.now();}settingsChanged();});
 seg('voxSeg','v',v=>{const z=S.slice*S.vox;S.vox=+v;S.slice=Math.round(z/S.vox);update(true);});
-$('fwhm').addEventListener('input',e=>{S.fwhm=+e.target.value;$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';if(ramp){cancelAnimationFrame(ramp);ramp=null;}settingsChanged();});
+let fwT=null;
+$('fwhm').addEventListener('input',e=>{S.fwhm=+e.target.value;$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';if(ramp){cancelAnimationFrame(ramp);ramp=null;}
+  clearTimeout(fwT); if(S.psf&&S.stage>=3) fwT=setTimeout(settingsChanged,180); else settingsChanged();});
 $('prevStep').onclick=()=>goStep(S.stage-1);$('nextStep').onclick=()=>goStep(S.stage+1);
 $('slUp').onclick=()=>setSlice(S.slice+1);$('slDn').onclick=()=>setSlice(S.slice-1);
 for(const id of ['f1svg','f2body']) $(id).addEventListener('wheel',e=>{e.preventDefault();setSlice(S.slice+(e.deltaY<0?1:-1));},{passive:false});
@@ -766,10 +859,10 @@ new ResizeObserver(()=>{fitImg();if(IMG)drawFig2();}).observe($('imgwrap'));
 
 /* ---------------- init ---------------- */
 buildFig1();buildSteps();fitImg();
-$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';
+$('fwhmV').textContent=fmt(S.fwhm,1)+' mm';$('itersV').textContent=S.iters;
 update(true);
 /* exposed for checks */
-window.__pve={S,measure:()=>{measure();return MEAS;},theory,insideFrac,sphG,kernel,goStep,update};
+window.__pve={S,measure:()=>{measure();return MEAS;},theory,insideFrac,sphG,kernel,goStep,update,ensurePSF};
 </script>
 </body>
 </html>
