@@ -155,7 +155,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <h2>Mortgage balance, with and without your overpayments</h2>
     <div class="legend" id="mtgLegend"></div>
     <div class="fig" id="mtgFig"></div>
-    <p class="note">After the fixed deal ends the line turns dashed: it assumes the follow-on rate below, which you may beat by remortgaging.</p>
+    <p class="note" id="mtgAfterNote"></p>
     <details><summary>Show as table</summary><div class="scroll" id="mtgTable"></div></details>
   </div>
   <div class="card">
@@ -195,9 +195,18 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
   </div>
   <div class="card"><h2>Property details</h2><div class="form" id="propForm"></div></div>
   <div class="card">
-    <h3>Where the growth rates come from</h3>
-    <p class="note">Barnet flats and maisonettes averaged about £221,431 in June 2006 (HM Land Registry UK HPI, as reproduced by Property Investments UK) and about £366,000 in September 2026 (ONS "Housing prices in Barnet"). That's roughly 2.5% a year over 20 years [inferred from two search snippets from different sources; not checked against the full dataset]. ONS reports Barnet flat and maisonette prices fell 5.6% in the year to September 2026 [snippet]. Your 3-bed maisonette is in this index's "flats and maisonettes" group, but the index doesn't split by bedrooms, and larger homes can move differently from the many 1–2 bed flats in it [inference]. The projection starts from your own purchase price, so only the growth rate comes from the index. Defaults: cautious 0%, middle 2.5%, optimistic 4% a year. Change them in Assumptions.</p>
-    <p class="src">Sources: <a href="https://www.ons.gov.uk/visualisations/housingpriceslocal/E09000003/">ONS housing prices in Barnet</a> · <a href="https://www.propertyinvestmentsuk.co.uk/barnet-buy-to-let/">Property Investments UK (Land Registry HPI table)</a></p>
+    <h2>Barnet flats and maisonettes: average price since 1995</h2>
+    <div class="legend" id="hpiLegend"></div>
+    <div class="fig" id="hpiFig"></div>
+    <div class="scroll"><table id="hpiStats"></table></div>
+    <details><summary>Show as table</summary><div class="scroll" id="hpiTable"></div></details>
+  </div>
+  <div class="card">
+    <h3>Where the home estimates come from</h3>
+    <p class="note"><b>Value now.</b> Your purchase price, moved in line with HM Land Registry's UK House Price Index for flats and maisonettes in Barnet from your completion month to the latest published month (September 2026), then grown at the middle rate to today. If you enter a valuation, that is used instead. This is the official index behind the ONS "Housing prices in Barnet" page. As far as I know Barnet Council doesn't publish its own price series; its open data reuses this index [my understanding, not checked].</p>
+    <p class="note"><b>Growth rates.</b> The table above is worked out from the full monthly index [my calculation]. Over 20 years Barnet flats grew about 2.4% a year and over 30 years about 5.5% (mostly the 1995–2007 boom). Over the last 10 years they fell about 0.5% a year. Across every 10-year stretch since 1995, the slowest was −0.6% a year, the middle about 4.8% and the fastest about 12%. That's why the defaults are cautious 0%, middle 2.5% and optimistic 4%: roughly the last 10 years, the last 20 years and a typical decade outside the boom [my judgement]. You can change them in Assumptions.</p>
+    <p class="note"><b>Caveats.</b> The latest months are provisional, and Land Registry revises them as late sales are registered. The index is an average across all flats and maisonettes in the borough and doesn't split by bedrooms, so your 3-bed maisonette may move differently from the many 1–2 bed flats in it [inference]. It can't see your home's condition or street either, so an agent's valuation is the better check.</p>
+    <p class="src">Source: <a href="https://landregistry.data.gov.uk/app/ukhpi/browse?location=http%3A%2F%2Flandregistry.data.gov.uk%2Fid%2Fregion%2Fbarnet">HM Land Registry UK House Price Index, Barnet</a>. Contains HM Land Registry data © Crown copyright, Open Government Licence. Downloaded 10 Dec 2026.</p>
   </div>
 </section>
 
@@ -338,7 +347,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 // ---------- state ----------
 const KEYS=["mortgage","property","savings","isa","pensions","settings","snapshots"];
 const DEF={
- mortgage:{price:"",deposit:"",rate:"",fixEnd:"",follow:"",termYears:30,firstPay:"",planned:0,effect:"payment",allowPct:20,overpays:[]},
+ mortgage:{price:"",deposit:"",rate:"",fixEnd:"",follow:"",remo:"",termYears:30,firstPay:"",planned:0,effect:"payment",allowPct:20,overpays:[]},
  property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
  isa:{tx:[],prices:{},monthly:0,reviews:[
@@ -388,9 +397,10 @@ function listTable(id,path,cols,empty){const rows=get(path)||[];
 // ---------- maths ----------
 const pmt=(B,r,n)=>n<=0?B:r===0?B/n:B*r/(1-Math.pow(1+r,-n));
 function loan(){const m=S.mortgage;return num(m.price)-num(m.deposit)}
-function sched(overFn,effect){const m=S.mortgage;const L=loan(),n=num(m.termYears)*12,start=mIdx(m.firstPay);if(!L||!n||start==null||!m.rate)return null;
+function afterRate(which){const m=S.mortgage;return which==="svr"?num(m.follow||m.remo||m.rate):num(m.remo||m.follow||m.rate)}
+function sched(overFn,effect,after){const m=S.mortgage;const L=loan(),n=num(m.termYears)*12,start=mIdx(m.firstPay);if(!L||!n||start==null||!m.rate)return null;
  const fixE=mIdx(m.fixEnd)??1e9;let B=L,r=num(m.rate)/1200,pay=pmt(B,r,n),tot=0;const rows=[];
- for(let k=0;k<n&&B>0.005;k++){const idx=start+k;const rr=(idx<fixE?num(m.rate):num(m.follow||m.rate))/1200;
+ for(let k=0;k<n&&B>0.005;k++){const idx=start+k;const rr=(idx<fixE?num(m.rate):afterRate(after))/1200;
   if(rr!==r){r=rr;pay=pmt(B,r,n-k)}
   const int=B*r;let pr=pay-int;if(pr>B)pr=B;B-=pr;tot+=int;
   let ov=Math.min(overFn?overFn(idx):0,B);B-=ov;if(ov>0&&effect==="payment"&&B>0)pay=pmt(B,r,n-k-1);
@@ -409,7 +419,12 @@ function holdings(){const H={};for(const t of S.isa.tx){const k=(t.ticker||"").t
  const list=Object.values(H).filter(h=>h.units>1e-9);
  for(const h of list){const pr=S.isa.prices[h.k];h.avg=h.cost/h.units;h.price=pr?num(pr.price):null;h.value=h.units*(h.price??h.avg);h.priced=!!pr}
  return list}
-function propBase(){const p=S.property;return num(p.valuation)?{v:num(p.valuation),d:p.valuationDate||todayStr}:{v:num(p.price),d:p.purchaseDate||todayStr}}
+// HM Land Registry UK House Price Index, Barnet (E09000003), average price of flats and maisonettes, monthly Jan 1995 to Sep 2026. Downloaded 10 Dec 2026.
+const HPI={start:1995*12,last:"2026-09",vals:[71768,71654,70917,69857,69413,69514,70207,70691,71002,70622,69712,70055,69941,70724,69866,70855,69811,70727,70707,72812,73911,74107,73706,73726,74615,75667,76391,76368,77631,78249,79813,80756,83220,85002,85507,85789,85871,87094,88308,89389,90615,90876,91988,92558,92310,92937,92737,93667,93852,94341,94255,95035,96314,98554,100909,103240,105993,107678,109712,111524,114149,116629,118422,121212,123309,126182,126810,129488,130630,131612,130783,131379,131776,133571,133251,133829,134005,136558,138447,141322,143509,146424,150128,152740,154988,154772,155912,159238,164541,169247,174326,176925,178720,177785,180771,181942,188273,189850,193865,190759,189180,189528,193953,197008,198245,198800,198998,201600,201337,202631,202447,204252,208892,212267,214992,214405,214818,215682,219135,219050,220086,215285,212419,210833,211934,216351,216441,217716,217964,218322,218595,218206,218305,217597,217087,218301,220509,221431,224413,226645,229368,229369,230103,233098,234582,237599,237410,239873,243849,247789,253255,254508,258806,260491,263481,262899,262942,258973,255200,253048,255810,257787,254945,248580,242096,241299,238085,231294,222495,219033,219400,217841,218807,220409,226259,228028,231343,230338,230830,231625,233989,234207,237912,240505,243695,242915,245836,248492,252037,249519,248341,243827,245310,246167,249785,246584,244096,241128,242902,242567,244979,245254,249980,251209,254538,254120,251439,253875,256605,262129,261889,261028,263873,263866,263407,260636,260678,260495,260999,260363,262503,264367,270953,273858,276032,276569,280464,282508,287110,291140,296479,298824,303650,308924,315612,320502,323251,323879,322450,324434,332078,339766,341141,340267,335945,339894,337409,342815,347111,352250,357670,358777,366665,364557,366800,370522,384578,390298,386739,383633,385188,385156,380062,377719,385692,392594,399746,396167,397397,387787,385336,382828,390389,393989,391979,389712,385008,385299,389499,390832,383317,376784,375449,382834,383154,384862,382027,381765,377961,375579,369996,367030,360245,366008,367250,376776,378450,377415,376185,369708,368881,365272,368393,373193,372294,366899,365949,368870,371932,369067,367770,366389,373006,376693,383182,380887,381364,385812,388273,396966,394562,395791,395181,398332,398570,399887,399709,405082,401821,408500,406814,412667,407911,411870,408955,411753,409078,410076,404843,399785,395865,396887,399983,399532,397105,394039,397827,395252,392499,384475,388836,392423,397982,400846,403764,405068,399858,401085,400997,397689,391560,386514,391569,389354,392125,391268,400210,393075,387442,376390,379574,375686,370320,364948,362940,364235,364937,367000,368962,366162,365749]};
+const hpiAt=idx=>{const i=idx-HPI.start;return i>=0&&i<HPI.vals.length?HPI.vals[i]:null};
+function propIndexed(){const p=S.property,pm=mIdx(p.purchaseDate),pi=pm==null?null:hpiAt(pm),li=HPI.vals.at(-1);if(!num(p.price)||!pi)return null;
+ if(pm>=HPI.start+HPI.vals.length-1)return null;return{v:num(p.price)*li/pi,d:HPI.last+"-15",chg:(li/pi-1)*100}}
+function propBase(){const p=S.property;if(num(p.valuation))return{v:num(p.valuation),d:p.valuationDate||todayStr,src:"val"};const ix=propIndexed();if(ix)return{...ix,src:"hpi"};return{v:num(p.price),d:p.purchaseDate||todayStr,src:"price"}}
 function propNow(g){const b=propBase();return b.v*Math.pow(1+g/100,yrs(b.d))}
 function carNow(){const c=S.pensions.car;const base=num(c.estimate)?{v:num(c.estimate),d:c.estimateDate||todayStr}:{v:num(c.price),d:c.bought||todayStr};return base.v*Math.pow(1-num(c.dep)/100,Math.max(0,yrs(base.d)))}
 
@@ -461,7 +476,7 @@ const fig=(l,v,d="",cls="")=>`<div class="fg ${cls}"><div class="l">${esc(l)}</d
 // ---------- forms (rendered when data changes structurally) ----------
 function renderForms(){
  $("mtgForm").innerHTML=[field("mortgage.price","Purchase price (£)"),field("mortgage.deposit","Deposit (£)"),field("mortgage.rate","Fixed rate (%)"),field("mortgage.fixEnd","Fixed deal ends","date"),
-  field("mortgage.follow","Rate after the deal (%)"),field("mortgage.termYears","Term (years)"),field("mortgage.firstPay","First monthly payment","date"),
+  field("mortgage.remo","Assumed rate when you remortgage (%)"),field("mortgage.follow","Lender's standard variable rate, if you didn't (%)"),field("mortgage.termYears","Term (years)"),field("mortgage.firstPay","First monthly payment","date"),
   field("mortgage.planned","Planned monthly overpayment from now (£)"),field("mortgage.allowPct","Overpayment allowance (% of balance a year)"),
   field("mortgage.effect","Overpayments reduce","select",[["payment","The monthly payment"],["term","The term"]])].join("");
  listTable("opTable","mortgage.overpays",[{h:"Date",f:"date",type:"date"},{h:"Amount (£)",f:"amount"}],"No overpayments logged yet.");
@@ -529,15 +544,19 @@ function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,nu
  $("snapTable").innerHTML=snaps.length?`<thead><tr><th>Date</th><th class="n">Net worth</th><th></th></tr></thead><tbody>${snaps.map((s,i)=>`<tr><td>${esc(dLabel(s.date))}</td><td class="n">${esc(gbp(s.net))}</td><td><button class="x" data-del="snapshots.list|${i}">Remove</button></td></tr>`).join("")}</tbody>`:"";
  renderMortgage(T,marks);renderProperty(T,xs,mtgB);renderSavings(xs,savP,savT,T);renderIsa(T,xs);renderCompare(T,xs,savP);renderPensions(T)}
 
+function afterFig(act){const m=S.mortgage,fixE=mIdx(m.fixEnd);if(!fixE||!act.rows.some(r=>r.idx>=fixE))return"";
+ const svr=sched(opLogFn(true),m.effect,"svr");const a=act.rows.find(r=>r.idx>=fixE),b=svr.rows.find(r=>r.idx>=fixE);
+ return fig("Payment after the deal",gbp(a.pay),`at the ${afterRate()}% assumed remortgage rate; ${gbp(b?b.pay:0)} if left on the ${afterRate("svr")}% SVR`)}
 function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T.sAll,past=sched(opLogFn(false),m.effect);
  if(!base){$("mtgFigs").innerHTML='<p class="note">Enter the price, deposit, rate, term and first payment date below to see your schedule.</p>';$("mtgFig").innerHTML="";$("ovFig").innerHTML="";return}
  const cur=act.rows.find(r=>r.idx>=NOW)||act.rows.at(-1);const saved=base.tot-act.tot;
  const sofar=base.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0)-(past?past.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0):0);
  $("mtgFigs").innerHTML=fig("Balance now",gbp(T.mtg),`borrowed ${gbp(base.L)}`)+fig("Monthly payment now",gbp(cur.pay),m.effect==="payment"?"recalculated after overpayments":"fixed; overpayments shorten the term")+
-  fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage, ${gbp(Math.max(0,sofar))} so far`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
+  fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage, ${gbp(Math.max(0,sofar))} so far`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+afterFig(act)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
  const s0=Math.min(base.start,NOW),e0=base.end,xs=[];for(let i=s0;i<=e0;i++)xs.push(i/12);
  const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
- legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed rate)",col:"--s1",dash:1}]);
+ $("mtgAfterNote").textContent=fixE?`After the fixed deal ends (${mLabel(fixE)}) the lines turn dashed. From there they assume you remortgage at ${afterRate()}% for the rest of the term. Nobody knows what rates will be in ${Math.floor(fixE/12)}, and in practice you'd fix again every 2–5 years. The suggested ${afterRate()}% is the average 5-year fixed rate in December 2026 (Moneyfacts figure as reported by brokers' sites, not checked with Moneyfacts directly). The lender's SVR is used only for the "if left on the SVR" payment figure.`:"";
+ legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed remortgage rate)",col:"--s1",dash:1}]);
  chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash}],marks});
  yearTable("mtgTable",xs,[{name:"With overpayments",vals:xs.map((_,i)=>v(act,s0+i))},{name:"Without",vals:xs.map((_,i)=>v(base,s0+i))}],s0-NOW);
  // allowance by mortgage year
@@ -552,18 +571,27 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  const inv=k=>fv(0,X,num(st[k]),Y);const lo=inv("lo"),mid=inv("mid"),hi=inv("hi");
  $("ovTitle").textContent=`Overpay ${gbp(X)} a month, or invest it?`;
  legend("ovLegend",[{name:"Mortgage balance cut by overpaying",col:"--s1"},{name:"Invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
- chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}],marks:fixE?[{x:fixE/12,label:"Deal ends: overpaying then earns the higher follow-on rate"}]:[]});
- $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like). After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}%, then ${m.follow||m.rate}% if you don't remortgage) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
+ chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}],marks:fixE?[{x:fixE/12,label:`Deal ends: overpaying then earns your assumed ${afterRate()}% rate`}]:[]});
+ $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like). After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}% now, then the ${afterRate()}% you assume you'll remortgage at) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
 
+function renderHpi(){const xs=HPI.vals.map((_,i)=>(HPI.start+i)/12),off=HPI.start-NOW,p=S.property,pm=mIdx(p.purchaseDate);
+ legend("hpiLegend",[{name:"Average price, Barnet flats and maisonettes",col:"--s1"}]);
+ chart("hpiFig",{xs,offset:off,label:"Barnet flats and maisonettes average price, 1995 to 2026",series:[{name:"Average price",col:"--s1",vals:HPI.vals}],marks:pm&&hpiAt(pm)?[{x:pm/12,label:"You bought"}]:[]});
+ const L=HPI.vals.length-1,r=y=>((HPI.vals[L]/HPI.vals[L-y*12])**(1/y)-1)*100;
+ const roll=[];for(let i=120;i<=L;i++)roll.push(((HPI.vals[i]/HPI.vals[i-120])**0.1-1)*100);roll.sort((a,b)=>a-b);const q=f=>roll[Math.round(f*(roll.length-1))];
+ const sg=(v,y=" a year")=>(v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%"+y;
+ $("hpiStats").innerHTML=`<thead><tr><th>Period to September 2026</th><th class="n">Average growth</th></tr></thead><tbody>`+[["Last year",sg((HPI.vals[L]/HPI.vals[L-12]-1)*100,"")],["Last 5 years",sg(r(5))],["Last 10 years",sg(r(10))],["Last 20 years",sg(r(20))],["Last 30 years",sg(r(30))],["Any 10 years since 1995: slowest / middle / fastest",`${sg(q(0),"")} / ${sg(q(.5),"")} / ${sg(q(1))}`]].map(([l,v])=>`<tr><td>${l}</td><td class="n">${v}</td></tr>`).join("")+"</tbody>";
+ let h=`<table><thead><tr><th>September</th><th class="n">Average price</th></tr></thead><tbody>`;for(let i=8;i<=L;i+=12)h+=`<tr><td>${1995+Math.floor(i/12)}</td><td class="n">${gbp(HPI.vals[i])}</td></tr>`;$("hpiTable").innerHTML=h+"</tbody></table>"}
 function renderProperty(T,xs,mtgB){const p=S.property,st=S.settings;if(!num(p.price)){$("propFigs").innerHTML='<p class="note">Enter the purchase price and date below.</p>';$("propFig").innerHTML="";return}
  const v=k=>xs.map((_,i)=>T.prop/1*Math.pow(1+num(st[k])/100,i/12));const lo=v("pLo"),mid=v("pMid"),hi=v("pHi");
  const leaseLeft=num(p.leaseYears)?num(p.leaseYears)-yrs(p.leaseAsOf||todayStr):null;
- $("propFigs").innerHTML=fig("Estimated value now",gbp(T.prop),num(p.valuation)?`from your ${dLabel(p.valuationDate)} valuation`:`purchase price grown at ${st.pMid}% a year`)+fig("Equity",gbp(T.equity),`${pct(T.equity/T.prop*100)} of the home`)+
+ $("propFigs").innerHTML=(()=>{const b=propBase();return fig("Estimated value now",gbp(T.prop),b.src==="val"?`from your ${dLabel(p.valuationDate)} valuation`:b.src==="hpi"?`your price moved with the Barnet flats index (${b.chg>=0?"+":"−"}${Math.abs(b.chg).toFixed(1)}% since you bought), then ${st.pMid}% a year`:`purchase price grown at ${st.pMid}% a year`)})()+fig("Equity",gbp(T.equity),`${pct(T.equity/T.prop*100)} of the home`)+
   fig(`Value in ${num(st.horizon)} years`,gbpK(mid.at(-1)),`range ${gbpK(lo.at(-1))} to ${gbpK(hi.at(-1))}`)+(leaseLeft!=null?fig("Lease left",Math.floor(leaseLeft)+" years",leaseLeft<85?"⚠ extending gets dearer below 80 years":"comfortably above 80 years"):"")+
   fig("Yearly running costs",gbp(num(p.groundRent)+num(p.insurance)),"ground rent + buildings insurance");
  legend("propLegend",[{name:"Value: middle",col:"--s1"},{name:"Value: cautious to optimistic",col:"--s1",box:1},{name:"Mortgage balance",col:"--s2"}]);
  chart("propFig",{xs,label:"Property value",series:[{name:"Value (middle)",col:"--s1",vals:mid},{name:"Mortgage",col:"--s2",vals:mtgB}],bands:[{name:"Value range",col:"--s1",lo,hi}]});
  yearTable("propTable",xs,[{name:"Value (middle)",vals:mid},{name:"Mortgage",vals:mtgB},{name:"Equity (middle)",vals:mid.map((x,i)=>x-mtgB[i])}]);
+ renderHpi();
  $("propNote").textContent="The gap between the blue line and the orange line is your equity. Estate agents' valuations and actual sale prices can differ a lot from an index; a recent valuation makes this more accurate. Lease figure: the 80-year point is general knowledge, not checked."}
 
 function renderSavings(xs,savP,savT,T){const A=S.savings.accounts,st=S.settings;const cols=["--s1","--s2","--s3","--s4","--s5"];
