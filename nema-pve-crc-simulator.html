@@ -178,6 +178,7 @@ dialog .maker{font-weight:500;user-select:text}
 }
 @media (max-height:780px){
   .sbody .extra,#cntP{display:none}
+  .formula{padding:0}
   .notebody p{font-size:11.4px;line-height:1.3}
   .parts{padding-bottom:6px}
 }
@@ -265,7 +266,7 @@ dialog .maker{font-weight:500;user-select:text}
       </div>
       <svg id="f4svg" viewBox="0 0 600 250" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
-    <div class="cfoot"><span class="hint">Green bars: pass limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
+    <div class="cfoot"><span class="hint">Green bars: CRC<sub>max</sub> pass limits · dots: measured from this image</span><span class="ro mono" id="ro4"></span></div>
   </section>
 
   <aside class="side">
@@ -287,8 +288,8 @@ dialog .maker{font-weight:500;user-select:text}
       <div class="chead"><span>Why CRC</span><span class="t">Contrast recovery, not recovery</span></div>
       <div class="sbody">
         <div class="formula"><span>CRC =</span><span class="frac"><span>C<sub>sphere</sub>/C<sub>bkg</sub> − 1</span><span>A<sub>sphere</sub>/A<sub>bkg</sub> − 1</span></span></div>
-        <p><b>C</b> = measured in the image, <b>A</b> = known from filling (8 : 1). An RC is just C<sub>sphere</sub>/A<sub>sphere</sub>.</p>
-        <p class="extra">An RC carries every calibration error and never falls below the background level. A CRC uses the background <i>in the same image</i>, so global errors cancel and only the resolution loss is left. It is also the NEMA NU&nbsp;2 definition.</p>
+        <p class="extra"><b>C</b> = measured in the image, <b>A</b> = known from filling (8 : 1). An RC is just C<sub>sphere</sub>/A<sub>sphere</sub>.</p>
+        <p class="extra">Sunderland et al. 2025 give two reasons to use the CRC: it is <b>insensitive to calibration bias</b>, because C<sub>sphere</sub> and C<sub>bkg</sub> scale together, and it is <b>consistent with NEMA</b>. The catch is that the CRC shifts with contrast, so the fill ratio is fixed at 8 : 1.</p>
         <div class="calrow"><span class="lbl">Calibration error</span><div class="seg" id="calSeg"><button data-c="-0.1" aria-pressed="false">−10%</button><button data-c="0" aria-pressed="true">0</button><button data-c="0.1" aria-pressed="false">+10%</button></div></div>
         <div class="rcro"><span id="rcLab">RC</span><b id="rcV"></b><span id="crcLab">CRC</span><b id="crcV"></b></div>
         <p style="font-size:11px;color:var(--muted)">EARL is moving from RCs to CRCs in 2026 (EARL manual v4.5). <button class="linkbtn" id="srcBtn2">Sources &amp; simplifications</button></p>
@@ -311,7 +312,7 @@ dialog .maker{font-weight:500;user-select:text}
       <div class="slabels" id="slabels"></div>
     </div>
     <div class="ctl"><span class="lbl">Resolution FWHM</span><input type="range" id="fwhm" min="3" max="12" step="0.5" value="7.5"><span class="v" id="fwhmV"></span></div>
-    <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
+    <div class="ctl"><span class="lbl">Voxel</span><div class="seg" id="voxSeg"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5 mm</button></div></div>
   </div>
 </footer>
 
@@ -321,8 +322,8 @@ dialog .maker{font-weight:500;user-select:text}
   <h4>Sources</h4>
   <ul>
     <li><b>EARL Accreditation Manual v4.5 (Apr 2026)</b>: NEMA IEC body phantom with lung insert; spheres in one transverse plane, in size order clockwise or anticlockwise; about 2 kBq/mL background; 8 : 1 sphere-to-background (±5%); 2 beds × 5 min; the 2026 move from SUV recovery coefficients to contrast recovery coefficients.</li>
-    <li><b>Pass limits</b> (CRC min–max for 37/28/22/17/13/10 mm: 0.95–1.16, 0.90–1.15, 0.81–1.10, 0.69–1.01, 0.53–0.83, 0.25–0.51) were supplied by J. Farshadi. Which sphere statistic they apply to (max, peak or mean) should be confirmed against the current EARL specification. The bars are drawn for every statistic.</li>
-    <li><b>CRC definition</b> as in NEMA NU 2: CRC = (C<sub>sphere</sub>/C<sub>bkg</sub> − 1)/(A<sub>sphere</sub>/A<sub>bkg</sub> − 1). EARL's CRC framework follows Sunderland et al., J Nucl Med 2025;66(10):1506–15. The paper itself was not read for this page.</li>
+    <li><b>Supplied limits</b> (CRC<sub>max</sub> min–max for 37/28/22/17/13/10 mm: 0.95–1.16, 0.90–1.15, 0.81–1.10, 0.69–1.01, 0.53–0.83, 0.25–0.51), supplied by J. Farshadi.</li>
+    <li><b>Sunderland JJ, Boellaard R, Dickson JC, Graves SA, Bailey DL.</b> Standardization of PET/CT performance requirements for whole-body quantitative imaging: an international proposal. J Nucl Med 2025;66(10):1506–15. Used for: the CRC (Eq. 2) and RC (Eq. 3) definitions; the two reasons for preferring CRC (insensitive to calibration bias; consistent with NEMA); CRC shifting with contrast, hence a fixed 8 : 1; about 16 kBq/mL spheres for a 2 kBq/mL background; acceptance on maximum-voxel CRC only, using VOIs of the physical sphere size; peak including background for spheres of 13 mm and below; recommended 1.5–2.75 mm in-plane voxels.</li>
     <li><b>Phantom geometry</b> (approximate): interior D-shape about 294 × 224 mm; spheres 10, 13, 17, 22, 28, 37 mm inner diameter, centres on a 57.2 mm radius ring around a central lung insert (about 45 mm inner, cold). Vendor sheets give about 290 × 221 mm interior and a 51 mm outer-diameter lung insert.</li>
     <li><b>Sphere-blur maths</b>: the exact result for a uniform sphere convolved with an isotropic 3D Gaussian. The total counts it holds are conserved; the page checks this numerically.</li>
   </ul>
@@ -341,7 +342,7 @@ dialog .maker{font-weight:500;user-select:text}
 "use strict";
 /* ---------------- constants & physics ---------------- */
 const D_LIST=[10,13,17,22,28,37];
-const LIMITS={37:[0.95,1.16],28:[0.90,1.15],22:[0.81,1.10],17:[0.69,1.01],13:[0.53,0.83],10:[0.25,0.51]};
+const LIMITS={37:[0.95,1.16],28:[0.90,1.15],22:[0.81,1.10],17:[0.69,1.01],13:[0.53,0.83],10:[0.25,0.51]}; /* CRCmax */
 const A_SPH=16, A_BKG=2;              /* kBq/mL, 8:1 */
 const RING=57.2, LUNG_R=22.5, BODY_R=147, LOW_H=77, LOW_X=70;
 const Z_LID=-70, Z_BACK=110;          /* interior z extent, sphere plane at z=0 */
@@ -374,7 +375,7 @@ function sphK(r,R,K){let v=0;for(const [w,s] of K)v+=w*sphG(r,R,s);return v;}
 function edgeK(d,K){let v=0;for(const [w,s] of K)v+=w*edgeG(d,s);return v;}
 
 /* ---------------- state ---------------- */
-const S={fwhm:7.5,fwhmEff:7.5,vox:4,psf:false,metric:'max',xmode:'d',sel:2,slice:0,cal:0,
+const S={fwhm:7.5,fwhmEff:7.5,vox:2,psf:false,metric:'max',xmode:'d',sel:2,slice:0,cal:0,
   stage:3,t:1,playing:false,showVox:false,showTrue:true,showRoi:true,theme:null,part:null,tab:0};
 const STAGES=['True activity','Voxelise','Blur','Measure'];
 const SPOS=[0,0.2,0.42,0.82,1];   /* stage boundaries on the scrubber */
@@ -670,7 +671,7 @@ function drawFig4(){
   const L=46,R=588,T=30,B=212; const rmode=S.xmode==='r';
   const xmax=rmode?Math.max(6,40/Math.max(fw,1)):40, xmin=rmode?0:5;
   const xv=d=>rmode?d/Math.max(S.fwhm,0.5):d;
-  const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L), Y=v=>B-v/1.3*(B-T);
+  const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L), Y=v=>B-v/1.3*(B-T); const isMax=S.metric==='max';
   for(const v of [0,0.25,0.5,0.75,1,1.25]){el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:v===1?'ax':'gridl'},svg);const t=el('text',{x:L-6,y:Y(v)+3,'text-anchor':'end',class:'axl'},svg);t.textContent=v.toFixed(2);}
   el('line',{x1:L,x2:R,y1:B,y2:B,class:'ax'},svg);
   const ticks=rmode?[0,1,2,3,4,5,6].filter(x=>x<=xmax):[10,13,17,22,28,37];
@@ -678,7 +679,7 @@ function drawFig4(){
   const xl=el('text',{x:(L+R)/2,y:B+27,'text-anchor':'middle',class:'axl'},svg);xl.textContent=rmode?'sphere diameter ÷ FWHM':'sphere diameter (mm)';
   const yl=el('text',{x:12,y:(T+B)/2,class:'axl','text-anchor':'middle',transform:`rotate(-90 12 ${(T+B)/2})`},svg);yl.textContent='CRC';
   /* pass bands */
-  for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(xv(d));
+  if(isMax) for(const d of D_LIST){const [lo,hi]=LIMITS[d];const x=X(xv(d));
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'var(--band)',opacity:.16,class:'hot','data-part':'band'},svg);
     el('rect',{x:x-7,y:Y(hi),width:14,height:Y(lo)-Y(hi),rx:3,fill:'none',stroke:'var(--band)','stroke-width':1,opacity:.7,'pointer-events':'none'},svg);}
   /* theory curve (continuous, no voxels) */
@@ -687,16 +688,18 @@ function drawFig4(){
   /* measured points */
   MEAS.res.forEach((r,i)=>{const v=r.crc[S.metric];const [lo,hi]=LIMITS[r.d];const ok=v>=lo-1e-9&&v<=hi+1e-9;
     const g=el('g',{class:'pt','data-sph':i,'data-part':'point'},svg);
-    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:i===S.sel?7:5.2,fill:ok?'var(--ok)':'var(--warn)',stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
+    el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:i===S.sel?7:5.2,fill:!isMax?'var(--ink2)':(ok?'var(--ok)':'var(--warn)'),stroke:i===S.sel?'var(--ink)':'var(--card)','stroke-width':i===S.sel?2:1.2},g);
     el('circle',{cx:X(xv(r.d)),cy:Y(Math.min(1.29,v)),r:12,fill:'transparent'},g);});
   /* legend */
   const lg=el('g',{transform:`translate(${L+8},${T-16})`},svg);
-  el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);let t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='Pass limits';
+  let t;
+  if(isMax){el('rect',{x:0,y:-5,width:10,height:10,rx:2,fill:'var(--band)',opacity:.3},lg);t=el('text',{x:14,y:4,class:'leg'},lg);t.textContent='Pass limits';
   el('circle',{cx:92,cy:0,r:4.5,fill:'var(--ok)'},lg);t=el('text',{x:100,y:4,class:'leg'},lg);t.textContent='pass';
-  el('circle',{cx:138,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:146,y:4,class:'leg'},lg);t.textContent='fail';
+  el('circle',{cx:138,cy:0,r:4.5,fill:'var(--warn)'},lg);t=el('text',{x:146,y:4,class:'leg'},lg);t.textContent='fail';}
+  else{t=el('text',{x:0,y:4,class:'leg'},lg);t.textContent='Limits are set for CRCmax only';}
   if(S.stage>=2){el('line',{x1:180,x2:198,y1:0,y2:0,stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'5 4'},lg);t=el('text',{x:203,y:4,class:'leg'},lg);t.textContent='same blur, no voxels';}
   const r=MEAS.res[S.sel],v=r.crc[S.metric],[lo,hi]=LIMITS[r.d];
-  $('ro4').textContent=`CRC${S.metric} ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`;
+  $('ro4').textContent=isMax?`CRCmax ${r.d} mm = ${fmt(v)} · ${v>=lo&&v<=hi?'pass':(v<lo?'below limit':'above limit')}`:`CRC${S.metric} ${r.d} mm = ${fmt(v)}`;
 }
 
 /* ---------------- side panels ---------------- */
@@ -734,24 +737,24 @@ const NOTES={
     b:'Even with perfect resolution a 10 mm sphere in 4 mm voxels cannot reach full value. Blur adds the bigger <b>resolution</b> loss on top.'},
   window:{fig:1,h:'Fixed display window',a:'0 to 16 kBq/mL: white means "as hot as the sphere really is".',
     b:'Auto-windowing to each image\'s maximum would hide the effect. A fixed scale makes the smaller spheres visibly dimmer.'},
-  sphroi:{fig:1,h:'Sphere ROIs',a:'ROIs (teal) drawn on the true sphere positions and sizes, taken from the CT or the known geometry.',
-    b:'Max, peak and mean give different numbers from the same image. The limits are defined for one statistic, so use the one the standard specifies.'},
+  sphroi:{fig:1,h:'Sphere ROIs',a:'VOIs (teal) the physical size of each sphere. Sunderland 2025 recommends centring them on the PET-measured centroid rather than the CT, because 2 mm misregistration is common.',
+    b:'Max, peak and mean give different numbers from the same image. Acceptance uses max only. Peak includes background voxels for spheres of 13 mm and below.'},
   bkgroi:{fig:1,h:'Background ROIs',a:'37 mm ROIs (purple) in uniform background give C<sub>bkg</sub>, the CRC denominator.',
     b:'Measuring the background in the same image cancels any global calibration error, which an RC would keep.'},
   trueprof:{fig:2,h:'True profile',a:'What was put in: a flat 16 kBq/mL inside each sphere, 2 kBq/mL in the background, 0 in the lung.',b:'Sharp edges are the "known" side of the comparison.'},
   measprof:{fig:2,h:'Measured profile',a:'Voxel values along the same line. Edges become slopes, and small spheres never reach the 16 kBq/mL line.',b:'For big spheres the centre is far enough from the edges to keep its full value. That flat plateau is full recovery.'},
   lost:{fig:2,h:'Missing from the sphere',a:'Counts that belong inside the sphere but are measured outside it.',b:'They have not gone anywhere: they are in the orange halo. Partial volume moves counts; it does not lose them.'},
   spill:{fig:2,h:'Spread outside',a:'The halo: sphere counts spilled into the background (spill-out), plus background blurred into the cold lung.',b:'Area for area, the halo holds what the sphere is missing.'},
-  point:{fig:3,h:'Measured CRC',a:'Each dot is computed from this image with the formula in the Why CRC card.',b:'Spheres several times larger than the FWHM reach about 1. Below about 2–3 × FWHM, recovery falls steeply.'},
-  band:{fig:3,h:'Pass limits',a:'Each sphere\'s CRC must fall inside its bar. Lower limits catch too much blur. Even a perfect image (True activity stage) fails the small-sphere upper limits: the aim is harmonisation, not maximum sharpness.',
-    b:'Upper limits catch over-sharpening: PSF reconstruction can overshoot above 1, which would make small lesions look hotter than in a harmonised scanner. Try PSF recon: On.'},
+  point:{fig:3,h:'Measured CRC',a:'Each dot is computed from this image with the formula in the Why CRC card. Acceptance uses CRC<sub>max</sub>: the hottest voxel in a VOI the size of the sphere. Mean and peak are worth recording but are not judged.',b:'Spheres several times larger than the FWHM reach about 1. Below about 2–3 × FWHM, recovery falls steeply.'},
+  band:{fig:3,h:'Pass limits (CRCmax)',a:'Each sphere\'s CRC<sub>max</sub> must fall inside its bar. Lower limits catch too much blur. Upper limits catch over-sharpening: PSF recon can overshoot past 1. Even a perfect image (True activity) fails the small-sphere upper limits, because the aim is harmonisation, not sharpness.',
+    b:'Try PSF recon: On to watch the mid-size spheres overshoot and fail the upper limits.'},
   theory:{fig:3,h:'Same blur, no voxels',a:'The CRC for a continuous image with the same resolution: the pure resolution effect.',b:'The gap between this curve and the dots is the extra loss from voxel sampling.'}
 };
 const TABS=[['FIG 1',['sphere','body','lung','slice','gantry','lid']],['FIG 2',['trueline','voxels','window','sphroi','bkgroi']],['FIG 3',['trueprof','measprof','lost','spill']],['FIG 4',['point','band','theory']]];
 const FIGT=['Fig 1 · Phantom','Fig 2 · Slice','Fig 3 · Profile','Fig 4 · CRC'];
 function buildTabs(){const t=$('tabs');t.innerHTML='';TABS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);b.onclick=()=>{S.tab=i;buildTabs();};t.appendChild(b);});
   const p=$('parts');p.innerHTML='';for(const k of TABS[S.tab][1]){const b=document.createElement('button');b.className='chip';b.textContent=NOTES[k].h;b.setAttribute('aria-pressed',S.part===k);b.onclick=()=>showNote(k);p.appendChild(b);}}
-function showNote(k){const n=NOTES[k];if(!n)return;S.part=k;S.tab=n.fig;$('noteH').textContent=n.h;$('noteA').innerHTML=n.a;$('noteB').innerHTML=n.b;$('noteFig').textContent=FIGT[n.fig];buildTabs();
+function showNote(k){const n=NOTES[k];if(!n)return;S.part=k;S.tab=n.fig;$('noteH').textContent=n.h;$('noteA').innerHTML=n.a;$('noteB').innerHTML=typeof n.b==='function'?n.b():n.b;$('noteFig').textContent=FIGT[n.fig];buildTabs();
   document.querySelectorAll('.hot.lit').forEach(e=>e.classList.remove('lit'));
   document.querySelectorAll(`[data-part="${k}"]`).forEach(e=>{const tgt=e.tagName==='g'?e.querySelector('polygon,path,circle,polyline'):e;if(tgt&&e.classList.contains('hot'))tgt.classList.add('hot','lit');});
   if(k==='voxels'&&!S.showVox){} }
