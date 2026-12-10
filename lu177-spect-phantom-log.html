@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEMA IQ fill log</title>
-<meta name="claude:search" content="A phone-friendly log for filling and scanning a NEMA IEC body image quality phantom: record phantom weights, syringe activities, residuals and times, stock volume and scan start time. It decay-corrects to scan start and shows sphere and background concentrations and the sphere-to-background ratio. Undo and redo, saved fills, and a PDF that can be emailed. A QC worksheet or fill sheet.">
+<title>Lu-177 SPECT phantom log</title>
+<meta name="claude:search" content="A phone-friendly log for filling Lu-177 SPECT/CT QC phantoms: a large uniform calibration cylinder and a modified NEMA IEC image quality phantom with a stock solution. Record weights, phantom size, syringe and residual activities with date and time, and SPECT start and end times; it decay-corrects to scan start. Undo and redo, saved logs, and a PDF that can be emailed. A QC worksheet or fill sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a calm hot-lab worksheet, quick to fill with gloves on
    IDEA the paper QC fill sheet on the clipboard, one box per reading
-   PICTURE the live result strip: sphere and background kBq/mL and the ratio against 7.6–8.4
+   PICTURE the live result strip: net activity, volume and concentration at SPECT start
    COLOUR white sheet, graphite ink, F-18 orange for activity, green/red for the ratio check
    TYPE IBM Plex Sans + Plex Mono for readings
    LAYOUT one column of sections; sticky undo/redo on top, result strip pinned to the bottom */
@@ -27,6 +27,10 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:600;flex:1;letter-spacing
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
 main{max-width:620px;margin:0 auto;padding:6px 16px 0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.tw{margin:-2px 0 12px}
+section .f{margin-bottom:8px}
+.row2 .f{margin-bottom:0}
 .meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 6px}
 .seg button{flex:1;min-height:44px;border:0;background:var(--card);color:var(--ink2);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
@@ -67,7 +71,7 @@ textarea{min-height:70px;resize:vertical}
 </head>
 <body>
 <header class="top"><div class="in">
-  <h1>NEMA IQ fill log</h1>
+  <h1>Lu-177 SPECT phantom log</h1>
   <button class="btn" id="undo" aria-label="Undo" disabled>↶ Undo</button>
   <button class="btn" id="redo" aria-label="Redo" disabled>Redo ↷</button>
 </div></header>
@@ -75,70 +79,64 @@ textarea{min-height:70px;resize:vertical}
 <main>
   <div class="meta">
     <div><label for="date">Date</label><input type="date" id="date" data-k="date"></div>
-    <div><label for="scanner">Scanner</label><input type="text" id="scanner" data-k="scanner" placeholder="e.g. PET/CT 1" autocomplete="off"></div>
+    <div><label for="camera">Camera</label><input type="text" id="camera" data-k="camera" placeholder="e.g. SPECT/CT 2" autocomplete="off"></div>
   </div>
-  <div class="seg" id="method" role="group" aria-label="Filling method">
-    <button data-m="2" aria-pressed="true">2 syringes (8 : 1)</button>
-    <button data-m="1" aria-pressed="false">1 syringe</button>
+  <div class="seg" id="tab" role="group" aria-label="Phantom">
+    <button data-m="cal" aria-pressed="true">Calibration cylinder</button>
+    <button data-m="iq" aria-pressed="false">Image quality</button>
   </div>
 
+  <div data-only="cal">
   <section>
-    <h2>Background volume <small>spheres and lung insert in</small></h2>
-    <div class="row">
-      <div class="f"><label for="phE">Empty phantom</label><input id="phE" data-k="phE" inputmode="decimal" placeholder="blank if tared"><span class="u">g</span></div>
-      <div class="f"><label for="phF">Full of water</label><input id="phF" data-k="phF" inputmode="decimal"><span class="u">g</span></div>
+    <h2>Cylinder <small>&gt; 5 L, no inserts</small></h2>
+    <div class="row2">
+      <div class="f"><label for="cDia">Active diameter</label><input id="cDia" data-k="cDia" inputmode="decimal"><span class="u">mm</span></div>
+      <div class="f"><label for="cHt">Active height</label><input id="cHt" data-k="cHt" inputmode="decimal"><span class="u">mm</span></div>
+      <div class="f"><label for="cE">Empty weight</label><input id="cE" data-k="cE" inputmode="decimal" placeholder="blank if tared"><span class="u">g</span></div>
+      <div class="f"><label for="cF">Full weight</label><input id="cF" data-k="cF" inputmode="decimal"><span class="u">g</span></div>
     </div>
-    <div class="calc"><span>Background volume</span><b id="vBkg">–</b></div>
+    <div class="calc"><span>Volume</span><b id="cVol">–</b></div>
   </section>
-
-  <section data-only="2">
-    <h2>Sphere stock flask</h2>
-    <div class="row">
-      <div class="f"><label for="flW">Water in flask</label><input id="flW" data-k="flW" inputmode="decimal"><span class="u">g</span></div>
-      <div class="f"><label for="sVol">Stock syringe volume</label><input id="sVol" data-k="sVol" inputmode="decimal"><span class="u">mL</span></div>
-    </div>
-    <div class="calc"><span>Stock volume (water + syringe)</span><b id="vStock">–</b></div>
+  <section>
+    <h2>Syringe <small>about 400 MBq</small></h2>
+    <div class="f"><label for="cA">Activity</label><input id="cA" data-k="cA" inputmode="decimal"><span class="u">MBq</span></div>
+    <div class="tw"><label for="cAT">Measured at</label><div class="tm"><input type="datetime-local" id="cAT" data-k="cAT"><button class="btn now" data-for="cAT">Now</button></div></div>
+    <div class="f"><label for="cR">Residual</label><input id="cR" data-k="cR" inputmode="decimal"><span class="u">MBq</span></div>
+    <div class="tw"><label for="cRT">Measured at</label><div class="tm"><input type="datetime-local" id="cRT" data-k="cRT"><button class="btn now" data-for="cRT">Now</button></div></div>
   </section>
-
-  <section data-only="1">
-    <h2>Water weights</h2>
-    <div class="row">
-      <div class="f"><label for="w1">Before activity</label><input id="w1" data-k="w1" inputmode="decimal" placeholder="1200"><span class="u">g</span></div>
-      <div class="f"><label for="w2">Stock (after top-up)</label><input id="w2" data-k="w2" inputmode="decimal" placeholder="1270"><span class="u">g</span></div>
-    </div>
-  </section>
-
-  <section id="secA">
-    <h2 id="hA">Sphere syringe</h2>
-    <div class="row">
-      <div class="f"><label for="aA">Activity</label><input id="aA" data-k="aA" inputmode="decimal"><span class="u">MBq</span></div>
-      <div><label for="aT">Time</label><div class="tm"><input type="time" id="aT" data-k="aT"><button class="btn now" data-for="aT">Now</button></div></div>
-    </div>
-    <div class="row">
-      <div class="f"><label for="aR">Residual</label><input id="aR" data-k="aR" inputmode="decimal"><span class="u">MBq</span></div>
-      <div><label for="aRT">Time</label><div class="tm"><input type="time" id="aRT" data-k="aRT"><button class="btn now" data-for="aRT">Now</button></div></div>
-    </div>
-    <div class="calc"><span>Net at scan start</span><b id="nA">–</b></div>
-  </section>
-
-  <section data-only="2">
-    <h2>Background syringe</h2>
-    <div class="row">
-      <div class="f"><label for="bA">Activity</label><input id="bA" data-k="bA" inputmode="decimal"><span class="u">MBq</span></div>
-      <div><label for="bT">Time</label><div class="tm"><input type="time" id="bT" data-k="bT"><button class="btn now" data-for="bT">Now</button></div></div>
-    </div>
-    <div class="row">
-      <div class="f"><label for="bR">Residual</label><input id="bR" data-k="bR" inputmode="decimal"><span class="u">MBq</span></div>
-      <div><label for="bRT">Time</label><div class="tm"><input type="time" id="bRT" data-k="bRT"><button class="btn now" data-for="bRT">Now</button></div></div>
-    </div>
-    <div class="calc"><span>Net at scan start</span><b id="nB">–</b></div>
-  </section>
-
   <section>
     <h2>Scan</h2>
-    <div style="max-width:300px;margin-bottom:10px"><label for="scanT">PET start (console time)</label><div class="tm"><input type="time" id="scanT" data-k="scanT"><button class="btn now" data-for="scanT">Now</button></div></div>
-    <label for="notes">Notes</label><textarea id="notes" data-k="notes"></textarea>
+    <div class="tw"><label for="cScan">SPECT start (console time)</label><div class="tm"><input type="datetime-local" id="cScan" data-k="cScan"><button class="btn now" data-for="cScan">Now</button></div></div>
+    <label for="cN">Notes</label><textarea id="cN" data-k="cN"></textarea>
   </section>
+  </div>
+
+  <div data-only="iq">
+  <section>
+    <h2>Stock solution <small>2 MBq/mL, about 200 mL</small></h2>
+    <div class="row2">
+      <div class="f"><label for="qE">Empty container</label><input id="qE" data-k="qE" inputmode="decimal"><span class="u">g</span></div>
+      <div class="f"><label for="qF">Full container</label><input id="qF" data-k="qF" inputmode="decimal"><span class="u">g</span></div>
+    </div>
+    <div class="f"><label for="qSV">Stock syringe volume</label><input id="qSV" data-k="qSV" inputmode="decimal" placeholder="0"><span class="u">mL</span></div>
+    <p class="hint">Fill this in only if the full container was weighed before the activity went in.</p>
+    <div class="calc"><span>Stock volume</span><b id="qVol">–</b></div>
+  </section>
+  <section>
+    <h2>Syringe <small>about 400 MBq</small></h2>
+    <div class="f"><label for="qA">Activity</label><input id="qA" data-k="qA" inputmode="decimal"><span class="u">MBq</span></div>
+    <div class="tw"><label for="qAT">Measured at</label><div class="tm"><input type="datetime-local" id="qAT" data-k="qAT"><button class="btn now" data-for="qAT">Now</button></div></div>
+    <div class="f"><label for="qR">Residual</label><input id="qR" data-k="qR" inputmode="decimal"><span class="u">MBq</span></div>
+    <div class="tw"><label for="qRT">Measured at</label><div class="tm"><input type="datetime-local" id="qRT" data-k="qRT"><button class="btn now" data-for="qRT">Now</button></div></div>
+    <div class="calc"><span>Stock concentration at syringe time</span><b id="qC0">–</b></div>
+  </section>
+  <section>
+    <h2>Scan</h2>
+    <div class="tw"><label for="qScan">SPECT start (console time)</label><div class="tm"><input type="datetime-local" id="qScan" data-k="qScan"><button class="btn now" data-for="qScan">Now</button></div></div>
+    <div class="tw"><label for="qEnd">SPECT end (console time)</label><div class="tm"><input type="datetime-local" id="qEnd" data-k="qEnd"><button class="btn now" data-for="qEnd">Now</button></div></div>
+    <label for="qN">Notes</label><textarea id="qN" data-k="qN"></textarea>
+  </section>
+  </div>
 
   <section>
     <h2>Send</h2>
@@ -146,36 +144,40 @@ textarea{min-height:70px;resize:vertical}
       <div><label for="mailTo">Email to</label><input type="email" id="mailTo" autocomplete="email" placeholder="you@example.com"></div>
       <div class="tm"><button class="btn pri" id="send" style="flex:1">Email PDF</button><button class="btn" id="save" hidden>Save PDF</button><button class="btn" id="copy">Copy text</button></div>
       <div class="msg" id="msg" role="status"></div>
+      <p class="hint" style="margin:0">The PDF holds both phantoms, whichever you have filled in.</p>
     </div>
   </section>
 
   <section>
-    <h2>Fills</h2>
-    <button class="btn" id="newFill">Start a new fill</button>
+    <h2>Logs</h2>
+    <button class="btn" id="newFill">Start a new log</button>
     <p class="hint" id="store" style="margin:8px 0 4px"></p>
     <ul class="past" id="past"></ul>
   </section>
 
-  <p class="foot">Decay-corrected to scan start with F-18 half-life 109.77 min. Times are taken as the same day. 1-syringe background excludes the activity in the spheres (47.8 mL nominal for 10–37 mm). Ratio limits: 8 : 1 ± 5% (7.6–8.4), EARL manual v4.5.</p>
+  <p class="foot">Decay-corrected to SPECT start with the Lu-177 half-life in the EARL 177Lu SPECT/CT manual v1.3: 9571.68 min. Volumes take 1 g = 1 mL.</p>
 </main>
 
 <div class="res" aria-live="polite"><div class="in">
-  <div><span>Spheres, kBq/mL</span><b id="rS">–</b></div>
-  <div><span>Background, kBq/mL</span><b id="rB">–</b></div>
-  <div class="ratio"><span>Ratio</span><b id="rR">–</b></div>
+  <div><span>Net at scan, MBq</span><b id="r1">–</b></div>
+  <div><span id="r2l">Volume, mL</span><b id="r2">–</b></div>
+  <div><span id="r3l">Conc., kBq/mL</span><b id="r3">–</b></div>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const T_HALF=109.77, V_SPH=47.84, LS='nemaFill.v1';
+const T_HALF=9571.68, LS='earlSpectLog.v1';
 const KEYS=[...document.querySelectorAll('[data-k]')].map(e=>e.dataset.k);
-const LABELS={date:'Date',scanner:'Scanner',phE:'Empty phantom (g)',phF:'Full phantom (g)',flW:'Water in stock flask (g)',sVol:'Stock syringe volume (mL)',w1:'Water before activity (g)',w2:'Stock water after top-up (g)',aA:'Activity (MBq)',aT:'Time',aR:'Residual (MBq)',aRT:'Residual time',bA:'Activity (MBq)',bT:'Time',bR:'Residual (MBq)',bRT:'Residual time',scanT:'PET start (console)',notes:'Notes'};
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-const blank=()=>({id:'f'+Date.now().toString(36),method:'2',date:today(),updated:Date.now()});
+const LABELS={date:'Date',camera:'Camera',cDia:'Active diameter (mm)',cHt:'Active height (mm)',cE:'Empty weight (g)',cF:'Full weight (g)',cA:'Syringe activity (MBq)',cAT:'Measured at',cR:'Residual (MBq)',cRT:'Measured at',cScan:'SPECT start (console)',cN:'Notes',
+  qE:'Empty container (g)',qF:'Full container (g)',qSV:'Stock syringe volume (mL)',qA:'Syringe activity (MBq)',qAT:'Measured at',qR:'Residual (MBq)',qRT:'Measured at',qScan:'SPECT start (console)',qEnd:'SPECT end (console)',qN:'Notes'};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const nowLocal=()=>{const d=new Date();return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+const blank=()=>({id:'s'+Date.now().toString(36),kind:'spect',tab:'cal',date:today(),updated:Date.now()});
 
-/* ---- storage: this device always; claude db when available ---- */
+/* ---- storage: this device always; Claude account when available ---- */
 let store={cur:null,fills:{},mailTo:''};
 try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.fills)store=s;}catch(e){}
 if(!store.cur||!store.fills[store.cur]){const f=blank();store.fills[f.id]=f;store.cur=f.id;}
@@ -197,45 +199,45 @@ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.key.toLowe
 
 /* ---- maths ---- */
 const num=k=>{const v=parseFloat(String(S[k]??'').replace(',','.'));return isFinite(v)?v:null;};
-const mins=t=>{if(!t)return null;const [h,m,s]=t.split(':').map(Number);return h*60+m+(s||0)/60;};
-function atScan(A,t){const a=num(A),tm=mins(S[t]),ts=mins(S.scanT);if(a===null||tm===null||ts===null)return null;let dt=ts-tm;if(dt<-720)dt+=1440;return a*Math.pow(2,-dt/T_HALF);}
-function net(p){const a=atScan(p+'A',p+'T');if(a===null)return null;const r=num(p+'R')===null?0:atScan(p+'R',p+'RT');return r===null?null:a-r;}
-function results(){
-  const e=num('phE')??0,f=num('phF'),vB=f===null?null:f-e;
-  const o={vB,nA:net('a'),nB:null,vS:null,cS:null,cB:null,ratio:null};
-  if(S.method==='2'){
-    const w=num('flW'),sv=num('sVol')??0;o.vS=w===null?null:w+sv;o.nB=net('b');
-    if(o.nA!==null&&o.vS)o.cS=o.nA/o.vS*1000;
-    if(o.nB!==null&&vB)o.cB=o.nB/vB*1000;
-  }else{
-    o.vS=num('w2');
-    if(o.nA!==null&&o.vS){o.cS=o.nA/o.vS*1000;if(vB)o.cB=(o.nA-o.cS/1000*V_SPH)/vB*1000;}
-  }
-  if(o.cS&&o.cB)o.ratio=o.cS/o.cB;
+const tmin=k=>{const v=S[k];if(!v)return null;const t=new Date(v).getTime();return isFinite(t)?t/60000:null;};
+const decay=(a,from,to)=>a*Math.pow(2,-(to-from)/T_HALF);
+function phantom(p){
+  const o={};
+  if(p==='c'){const e=num('cE')??0,f=num('cF');o.vol=f===null?null:f-e;}
+  else{const e=num('qE'),f=num('qF');o.vol=(e===null||f===null)?null:f-e+(num('qSV')??0);}
+  const a=num(p+'A'),ta=tmin(p+'AT'),r=num(p+'R'),tr=tmin(p+'RT'),ts=tmin(p+'Scan');
+  /* net activity at the syringe measurement time */
+  if(a!==null&&ta!==null){o.net0=r===null?a:(tr===null?null:a-decay(r,tr,ta));}
+  if(o.net0!=null&&ts!==null)o.netScan=decay(o.net0,ta,ts);
+  if(o.netScan!=null&&o.vol)o.cScan=o.netScan/o.vol;          /* MBq/mL */
+  if(o.net0!=null&&o.vol)o.c0=o.net0/o.vol;
+  if(p==='q'){const te=tmin('qEnd');if(ts!==null&&te!==null)o.dur=te-ts;}
   return o;
 }
-const fx=(v,d,u)=>v===null||!isFinite(v)?'–':v.toFixed(d)+(u?' '+u:'');
+const fx=(v,d,u)=>v==null||!isFinite(v)?'–':v.toFixed(d)+(u?' '+u:'');
 
 /* ---- render ---- */
 function fill(){
   for(const k of KEYS){const el=document.querySelector(`[data-k="${k}"]`);el.value=S[k]??'';}
-  document.querySelectorAll('#method button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.method));
-  document.querySelectorAll('[data-only]').forEach(s=>s.hidden=s.dataset.only!==S.method);
-  $('hA').textContent=S.method==='2'?'Sphere syringe':'Syringe';
+  document.querySelectorAll('#tab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.tab));
+  document.querySelectorAll('[data-only]').forEach(s=>s.hidden=s.dataset.only!==S.tab);
 }
 function calc(){
-  const o=results();
-  $('vBkg').textContent=fx(o.vB,0,'mL');$('vStock').textContent=fx(o.vS,1,'mL');
-  $('nA').textContent=fx(o.nA,2,'MBq');$('nB').textContent=fx(o.nB,2,'MBq');
-  $('rS').textContent=fx(o.cS,2);$('rB').textContent=fx(o.cB,3);
-  const r=$('rR');r.textContent=fx(o.ratio,2);
-  if(o.ratio){const ok=o.ratio>=7.6&&o.ratio<=8.4,p=document.createElement('i');p.className='pill '+(ok?'ok':'bad');p.textContent=ok?'in 7.6–8.4':'outside';r.append(p);}
+  const c=phantom('c'),q=phantom('q');
+  $('cVol').textContent=fx(c.vol,0,'mL');$('qVol').textContent=fx(q.vol,1,'mL');
+  $('qC0').textContent=fx(q.c0,3,'MBq/mL');
+  const o=S.tab==='cal'?c:q;
+  $('r1').textContent=fx(o.netScan,1);
+  $('r2l').textContent=S.tab==='cal'?'Volume, mL':'Stock, mL';$('r2').textContent=fx(o.vol,S.tab==='cal'?0:1);
+  if(S.tab==='cal'){$('r3l').textContent='Conc., kBq/mL';$('r3').textContent=fx(o.cScan==null?null:o.cScan*1000,1);}
+  else{$('r3l').textContent='Stock, MBq/mL';$('r3').textContent=fx(o.cScan,3);}
 }
 function renderPast(){
   const ul=$('past');ul.textContent='';
   Object.values(store.fills).sort((a,b)=>b.updated-a.updated).forEach(f=>{
     const li=document.createElement('li'),d=document.createElement('div'),sp=document.createElement('span');
-    d.textContent=(f.date||'No date')+(f.scanner?' · '+f.scanner:'');sp.textContent=(f.method==='1'?'1 syringe':'2 syringes')+(f.id===S.id?' · open now':'');d.append(sp);li.append(d);
+    d.textContent=(f.date||'No date')+(f.camera?' · '+f.camera:'');
+    sp.textContent=[f.cA?'calibration':'',f.qA?'image quality':''].filter(Boolean).join(' + ')+(f.id===S.id?(f.cA||f.qA?' · ':'')+'open now':'');d.append(sp);li.append(d);
     if(f.id!==S.id){const b=document.createElement('button');b.className='btn';b.textContent='Open';b.onclick=()=>{S=f;store.cur=f.id;hist=[snap()];pos=0;fill();calc();persist();scrollTo({top:0,behavior:'smooth'});};li.append(b);}
     ul.append(li);});
 }
@@ -245,37 +247,37 @@ document.querySelectorAll('[data-k]').forEach(el=>{
   el.addEventListener('input',()=>{S[el.dataset.k]=el.value;calc();});
   el.addEventListener('change',()=>{S[el.dataset.k]=el.value;calc();commit();});
 });
-document.querySelectorAll('.now').forEach(b=>b.onclick=()=>{const d=new Date();S[b.dataset.for]=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;fill();calc();commit();});
-$('method').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.method=b.dataset.m;fill();calc();commit();};
-$('newFill').onclick=()=>{const f=blank();if(S.scanner)f.scanner=S.scanner;store.fills[f.id]=f;store.cur=f.id;S=f;hist=[snap()];pos=0;fill();calc();persist();scrollTo({top:0,behavior:'smooth'});};
+document.querySelectorAll('.now').forEach(b=>b.onclick=()=>{S[b.dataset.for]=nowLocal();fill();calc();commit();});
+$('tab').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.m;fill();calc();commit();};
+$('newFill').onclick=()=>{const f=blank();if(S.camera)f.camera=S.camera;store.fills[f.id]=f;store.cur=f.id;S=f;hist=[snap()];pos=0;fill();calc();persist();scrollTo({top:0,behavior:'smooth'});};
 
 /* ---- report text and PDF ---- */
+const showT=v=>v?v.replace('T',' '):v;
 function lines(){
-  const o=results(),L=[];const add=(k)=>{if(S[k]!==undefined&&S[k]!=='')L.push([LABELS[k],String(S[k])]);};
-  L.push(['Method',S.method==='2'?'2 syringes (8:1)':'1 syringe']);['date','scanner','phE','phF'].forEach(add);L.push(['Background volume (mL)',fx(o.vB,0)]);
-  if(S.method==='2'){['flW','sVol'].forEach(add);L.push(['Stock volume (mL)',fx(o.vS,1)]);L.push(['— Sphere syringe','']);}else{['w1','w2'].forEach(add);L.push(['— Syringe','']);}
-  ['aA','aT','aR','aRT'].forEach(add);L.push(['Net at scan start (MBq)',fx(o.nA,2)]);
-  if(S.method==='2'){L.push(['— Background syringe','']);['bA','bT','bR','bRT'].forEach(add);L.push(['Net at scan start (MBq)',fx(o.nB,2)]);}
-  L.push(['— Scan','']);add('scanT');
-  L.push(['Sphere concentration at scan (kBq/mL)',fx(o.cS,2)]);L.push(['Background concentration at scan (kBq/mL)',fx(o.cB,3)]);
-  L.push(['Sphere : background ratio',o.ratio?fx(o.ratio,2)+(o.ratio>=7.6&&o.ratio<=8.4?' (within 7.6–8.4)':' (outside 7.6–8.4)'):'–']);
-  add('notes');return L;
+  const L=[],add=k=>{if(S[k]!==undefined&&S[k]!=='')L.push([LABELS[k],String(/T\d\d:/.test(S[k])?showT(S[k]):S[k])]);};
+  ['date','camera'].forEach(add);
+  const hasC=['cDia','cHt','cE','cF','cA','cR','cScan'].some(k=>S[k]),hasQ=['qE','qF','qA','qR','qScan'].some(k=>S[k]);
+  if(hasC){const c=phantom('c');L.push(['- Calibration cylinder','']);['cDia','cHt','cE','cF'].forEach(add);L.push(['Volume (mL)',fx(c.vol,0)]);['cA','cAT','cR','cRT','cScan'].forEach(add);
+    L.push(['Net activity at SPECT start (MBq)',fx(c.netScan,2)]);L.push(['Concentration at SPECT start (kBq/mL)',fx(c.cScan==null?null:c.cScan*1000,2)]);add('cN');}
+  if(hasQ){const q=phantom('q');L.push(['- Image quality phantom','']);['qE','qF','qSV'].forEach(add);L.push(['Stock volume (mL)',fx(q.vol,1)]);['qA','qAT','qR','qRT'].forEach(add);
+    L.push(['Stock concentration at syringe time (MBq/mL)',fx(q.c0,3)]);['qScan','qEnd'].forEach(add);if(q.dur!=null)L.push(['Scan duration (min)',fx(q.dur,0)]);
+    L.push(['Net activity at SPECT start (MBq)',fx(q.netScan,2)]);L.push(['Stock concentration at SPECT start (MBq/mL)',fx(q.cScan,3)]);add('qN');}
+  return L;
 }
-const title=()=>`NEMA IQ phantom fill ${S.date||''}${S.scanner?' – '+S.scanner:''}`.trim();
-const plain=()=>title()+'\n\n'+lines().map(([a,b])=>b===''?'\n'+a.replace('— ',''):a+': '+b).join('\n')+'\n\nDecay-corrected with F-18 T1/2 109.77 min.';
+const title=()=>`Lu-177 SPECT/CT phantom log ${S.date||''}${S.camera?' - '+S.camera:''}`.trim();
+const plain=()=>title()+'\n'+lines().map(([a,b])=>b===''?'\n'+a.replace('- ',''):a+': '+b).join('\n')+'\n\nDecay-corrected with Lu-177 T1/2 9571.68 min (EARL 177Lu SPECT/CT manual v1.3).';
 function pdf(){
-  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});let y=20;
-  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title().replace('–','-'),15,y);y+=10;d.setFontSize(10.5);
+  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});let y=20;const clean=s=>s.replace(/[–—]/g,'-').replace(/·/g,'-');
+  d.setFont('helvetica','bold');d.setFontSize(15);d.text(clean(title()),15,y);y+=10;d.setFontSize(10.5);
   for(const [a,b] of lines()){
-    const clean=s=>s.replace(/[–—]/g,'-');
     if(b===''){y+=3;d.setFont('helvetica','bold');d.text(clean(a).replace('- ',''),15,y);y+=6;continue;}
-    d.setFont('helvetica','normal');d.text(clean(a),15,y);d.setFont('courier','normal');const wrap=d.splitTextToSize(clean(b),92);d.text(wrap,100,y);y+=6*wrap.length;
+    d.setFont('helvetica','normal');d.text(clean(a),15,y);d.setFont('courier','normal');const wrap=d.splitTextToSize(clean(b),82);d.text(wrap,110,y);y+=6*wrap.length;
     if(y>275){d.addPage();y=20;}
   }
-  d.setFont('helvetica','normal');d.setFontSize(9);y+=6;d.text('Decay-corrected to scan start, F-18 half-life 109.77 min. Generated '+new Date().toLocaleString(),15,y);
+  d.setFont('helvetica','normal');d.setFontSize(9);y+=6;d.text('Decay-corrected to SPECT start, Lu-177 half-life 9571.68 min (EARL manual v1.3). Generated '+new Date().toLocaleString(),15,y);
   return d;
 }
-const fname=()=>`NEMA-IQ-fill-${S.date||today()}.pdf`;
+const fname=()=>`Lu177-SPECT-phantoms-${S.date||today()}.pdf`;
 const msg=(t,c)=>{const m=$('msg');m.textContent=t;m.className='msg '+(c||'');};
 
 $('mailTo').value=store.mailTo||'';
@@ -309,9 +311,9 @@ use('downloads').then(d=>{dl=d;if(d)$('save').hidden=false;});
 Promise.all([use('db'),use('user')]).then(async([d,u])=>{
   if(!d||!u)return;try{uid=await u.id();}catch(e){return;}if(!uid)return;db=d;
   $('store').textContent='Saved to your Claude account and this device.';
-  try{const snap=await db.collection('data/users/'+uid).get();let changed=false;
-    for(const doc of snap.docs){const f=doc.data();if(f&&f.id&&(!store.fills[f.id]||store.fills[f.id].updated<f.updated)){store.fills[f.id]={...f};changed=true;}}
-    for(const f of Object.values(store.fills)){if(!snap.docs.some(x=>x.id===f.id))db.collection('data/users/'+uid).doc(f.id).set(f).catch(()=>{});}
+  try{const sn=await db.collection('data/users/'+uid).get();let changed=false;
+    for(const doc of sn.docs){const f=doc.data();if(f&&f.kind==='spect'&&f.id&&(!store.fills[f.id]||store.fills[f.id].updated<f.updated)){store.fills[f.id]={...f};changed=true;}}
+    for(const f of Object.values(store.fills)){if(!sn.docs.some(x=>x.id===f.id))db.collection('data/users/'+uid).doc(f.id).set(f).catch(()=>{});}
     if(changed){saveLocal();S=store.fills[store.cur];hist=[snap()];pos=0;fill();calc();syncBtns();renderPast();}
   }catch(e){}
 });
