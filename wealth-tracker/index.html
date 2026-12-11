@@ -283,6 +283,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <h2>£100 from today: savings against investing</h2>
     <div class="legend" id="fwdLegend"></div>
     <div class="fig" id="fwdFig"></div>
+    <p class="note" id="fwdSame" hidden style="font-weight:600;color:var(--ink)"></p>
     <p class="note">Savings use your current accounts' rates (dashed after expiry). Investing shows the cautious to optimistic range from Assumptions; real markets don't move smoothly, as the falls below show.</p>
   </div>
   <div class="card">
@@ -667,7 +668,9 @@ function renderCompare(T,xs,savP){const hs=T.hs,st=S.settings;const acc=S.saving
  const firstExp=acc.map(a=>mIdx(a.expiry)).filter(x=>x!=null).sort((a,b)=>a-b)[0];
  const f=k=>fv(100,0,num(st[k]),xs.length-1);const real=$("realToggle").checked;
  legend("fwdLegend",[{name:"£100 in your savings",col:"--s2"},{name:"£100 invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
- chart("fwdFig",{xs,label:"£100 savings vs invested",zero:false,yfmt:v=>"£"+Math.round(v),tfmt:v=>"£"+v.toFixed(2),series:[{name:"Savings",col:"--s2",vals:sN,dashFrom:firstExp!=null?firstExp-NOW:null},{name:"Invested (middle)",col:"--s3",vals:f("mid")}],bands:[{name:"Invested range",col:"--s3",lo:f("lo"),hi:f("hi")}]})}
+ chart("fwdFig",{xs,label:"£100 savings vs invested",zero:false,yfmt:v=>"£"+Math.round(v),tfmt:v=>"£"+v.toFixed(2),series:[{name:"Invested (middle)",col:"--s3",vals:f("mid")},{name:"Savings",col:"--s2",vals:sN,dashFrom:firstExp!=null?firstExp-NOW:null}],bands:[{name:"Invested range",col:"--s3",lo:f("lo"),hi:f("hi")}]});
+ const fm=f("mid"),same=sN.every((v,i)=>Math.abs(v-fm[i])<0.5);
+ $("fwdSame").hidden=!same;if(same)$("fwdSame").textContent=`Your savings line (orange) sits right on top of the middle investing line, because both grow at ${st.mid}% a year: your savings rate is ${acc.map(a=>num(a.rate)+"%").join(", ")}, and with no "rate after expiry" entered it's assumed to stay there forever. Easy-access rates usually drop, so enter the rate you expect after ${firstExp!=null?mLabel(firstExp):"expiry"} on the Savings tab and the orange line will separate.`}
 
 function renderPensions(T){const st=S.settings;const P=S.pensions.items;const H=num(st.horizon)*12;
  const mid=P.reduce((s,p)=>s+fv(num(p.value),num(p.monthly),num(st.mid),H).at(-1),0);
