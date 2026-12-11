@@ -79,6 +79,16 @@ button.pri{background:var(--ink);color:var(--bg)}button.pri:hover{background:var
 button:not(.pri):not(.x){background:var(--bg)}
 button[aria-pressed=true]:not(.pri):not(.x){background:var(--b-oth);color:var(--on)}
 button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
+.who button[aria-pressed=true]:not(.pri){background:var(--band)}
+.plansum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.plansum h3{margin:0 0 2px}.plansum .note{margin:0}.plansum button{flex:none}
+#planDlg{border:var(--rule);border-radius:0;padding:0 18px 16px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);background:var(--bg);color:var(--ink)}
+#planDlg::backdrop{background:rgb(0 0 0/.45)}
+#planDlg>h2{margin:0 -18px 12px;padding:8px 18px;background:var(--b-pen);color:var(--on);border-bottom:var(--rule);font-size:1.05rem}
+.plan{display:grid;grid-template-columns:3.8em 5.6em 1fr auto;gap:6px 8px;align-items:center}
+.plan .ph{font-size:.8rem;color:var(--mut)}.plan input{width:100%;min-width:0;padding:8px}
+.plan button.x{padding:6px 9px;line-height:1}
+.dlgbtns{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:var(--rule);padding:6px 6px 6px 0}
 td{border-bottom:1px solid var(--line);padding:6px 6px 6px 0;vertical-align:middle}
@@ -321,16 +331,20 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
   </div>
   <div class="card">
     <h2>NHS pension (2015 scheme)</h2>
+    <div class="toggle who" role="group" aria-label="Whose pension" style="gap:6px;margin:0 0 10px"><button id="whoJ" aria-pressed="true">Jamie</button><button id="whoL" aria-pressed="false">Leila</button></div>
     <p class="note">A defined-benefit pension: you build up a yearly income, not a pot, so it isn't counted in net worth. Each year adds 1/54 of that year's pensionable pay, which grows by CPI + 1.5% a year while you're working in the scheme. All figures are in today's money.</p>
     <div class="figs" id="nhsFigs"></div>
     <div class="form" id="nhsForm"></div>
     <h3 style="margin-top:18px">Pension if you retire at each age</h3>
     <p class="note">Yearly pension in today's money, after the early-retirement reduction. The black tick marks your chosen age.</p>
     <div class="rows" id="nhsRows"></div>
-    <h3 style="margin-top:18px">Pensionable pay plan</h3>
-    <p class="note">Each row's pay applies from that age until the next row. Use pensionable pay (basic pay plus High Cost Area Supplement; not overtime) in today's money. Rows before your current age are only used if you leave "pension built up so far" blank.</p>
-    <div class="scroll"><table class="stack" id="nhsPlan"></table></div>
-    <button id="nhsAdd">Add a pay step</button>
+    <div class="plansum"><div><h3>Pensionable pay plan</h3><p class="note" id="planSum"></p></div><button id="planOpen">Edit pay plan</button></div>
+    <dialog id="planDlg" aria-labelledby="planTitle">
+      <h2 id="planTitle">Pensionable pay plan</h2>
+      <p class="note">Each row's pay applies from that age until the next row. Use pensionable pay (basic pay plus High Cost Area Supplement; not overtime) in today's money. Rows before the current age are only used if "pension built up so far" is blank.</p>
+      <div id="nhsPlan" class="plan"></div>
+      <div class="dlgbtns"><button id="nhsAdd">Add a pay step</button><button id="planDone" class="pri">Done</button></div>
+    </dialog>
     <details style="margin-top:12px"><summary>How this is worked out, and what's uncertain</summary>
     <p class="note">Contribution rates use the 2026/27 tiers for England and Wales from NHS Employers (5.2% up to £13,259; 6.5% to £28,854; 8.3% to £35,155; 9.8% to £52,778; 10.7% to £67,668; 12.5% above), applied to all your pay. Tiers are assumed to rise with inflation, so they stay fixed in today's money. Tax relief is estimated at 40% when pay is above £50,270 and 20% below [general knowledge; ignores Scottish rates and the exact band split]. Early-retirement reductions come from your own spreadsheet; I couldn't check them against NHSBSA's current factors, and one source says new factors apply from 1 December 2026. You can't take the pension before 57 (from 2028) [general knowledge]. Normal pension age is your State Pension Age, 68 for someone your age under current law [general knowledge]. For real decisions use your Total Reward Statement and the NHSBSA calculator.</p>
     <p class="src">Sources: <a href="https://www.nhsemployers.org/publications/nhs-pension-scheme-member-contributions">NHS Employers: member contributions</a> · <a href="https://en.wikipedia.org/wiki/NHS_Pension_Scheme">NHS Pension Scheme overview</a></p></details>
@@ -366,7 +380,7 @@ const DEF={
  property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
  isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[]},
- pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
+ pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},nhsL:{person:"Leila",age:"",accrued:"",npa:68,retire:68,plan:[]},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
  settings:{lo:3,mid:6.5,hi:9,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
  snapshots:{list:[]}
 };
@@ -385,6 +399,7 @@ const yrs=s=>{if(!s)return 0;const [y,m,d]=s.split("-").map(Number);return (toda
 const mLabel=i=>new Date(Math.floor(i/12),i%12,1).toLocaleDateString("en-GB",{month:"short",year:"numeric"});
 const dLabel=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d||1).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
 
+let nhsWho="nhs";
 function setSave(t){$("saveState").textContent=t}
 function save(k){if(!ready){return}dirty.add(k);clearTimeout(tmr);tmr=setTimeout(flush,800);setSave("Saving…")}
 async function flush(){if(busy){tmr=setTimeout(flush,400);return}busy=true;
@@ -503,9 +518,12 @@ function renderForms(){
   {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
  $("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
  listTable("penTable","pensions.items",[{h:"Pension",f:"name",type:"text",ph:"Jamie – workplace"},{h:"Value (£)",f:"value"},{h:"Monthly in (£)",f:"monthly"},{h:"Value as of",f:"asOf",type:"date"}],"No pensions yet.");
- $("nhsForm").innerHTML=[field("pensions.nhs.person","Whose pension","text"),field("pensions.nhs.age","Current age"),field("pensions.nhs.accrued","Pension built up so far (£ a year, optional)","number",'placeholder="from your Total Reward Statement"'),
-  field("pensions.nhs.retire","Retire at (age)"),field("pensions.nhs.npa","Normal pension age")].join("");
- listTable("nhsPlan","pensions.nhs.plan",[{h:"From age",f:"age"},{h:"Pensionable pay (£)",f:"pay"},{h:"Grade",f:"grade",type:"text",ph:"e.g. Band 8a"}],"No pay steps yet.");
+ const W="pensions."+nhsWho,nw=S.pensions[nhsWho];
+ $("whoJ").setAttribute("aria-pressed",nhsWho==="nhs");$("whoL").setAttribute("aria-pressed",nhsWho==="nhsL");
+ $("nhsForm").innerHTML=[field(W+".age",`${nw.person}'s current age`),field(W+".accrued","Pension built up so far (£ a year, optional)","number",'placeholder="from the Total Reward Statement"'),
+  field(W+".retire","Retire at (age)"),field(W+".npa","Normal pension age")].join("");
+ $("planTitle").textContent=`${nw.person}'s pensionable pay`;
+ const pl=nw.plan||[];$("nhsPlan").innerHTML=pl.length?'<span class="ph">From age</span><span class="ph">Pay (£)</span><span class="ph">Grade</span><span></span>'+pl.map((r,i)=>`<input type="number" step="any" inputmode="numeric" aria-label="From age" data-l="${W}.plan|${i}|age" value="${esc(r.age??"")}"><input type="number" step="any" inputmode="numeric" aria-label="Pensionable pay" data-l="${W}.plan|${i}|pay" value="${esc(r.pay??"")}"><input type="text" aria-label="Grade" placeholder="Band 6" data-l="${W}.plan|${i}|grade" value="${esc(r.grade??"")}"><button class="x" data-del="${W}.plan|${i}" aria-label="Remove the step from age ${esc(r.age??"")}">×</button>`).join(""):'<p class="note" style="grid-column:1/-1">No pay steps yet. Add one for each pay rise or band change.</p>';
  $("carForm").innerHTML=[field("pensions.car.name","Car","text"),field("pensions.car.bought","Bought","date"),field("pensions.car.price","Price paid (£)"),
   field("pensions.car.estimate","Current estimate (£, optional)"),field("pensions.car.estimateDate","Estimate date","date"),field("pensions.car.dep","Depreciation (% a year)")].join("");
  listTable("othTable","pensions.other",[{h:"Asset",f:"name",type:"text"},{h:"Value (£)",f:"value"}],"Nothing else yet.");
@@ -517,7 +535,10 @@ $("ovAmt").oninput=e=>{S.mortgage.compare=e.target.value;save("mortgage");render
 const add=(btn,path,row)=>$(btn).onclick=()=>{get(path).push(row());save(path.split(".")[0]);renderForms();renderCalc()};
 add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:""}));
 add("txAdd","isa.tx",()=>({date:todayStr,ticker:"",name:"",sleeve:"Core",units:"",price:"",fees:"0"}));add("penAdd","pensions.items",()=>({name:"",value:"",monthly:"",asOf:todayStr}));
-add("othAdd","pensions.other",()=>({name:"",value:""}));add("nhsAdd","pensions.nhs.plan",()=>({age:"",pay:"",grade:""}));
+add("othAdd","pensions.other",()=>({name:"",value:""}));$("nhsAdd").onclick=()=>{const pl=S.pensions[nhsWho].plan;const last=pl.at(-1);pl.push({age:last&&last.age!==""?String(num(last.age)+1):"",pay:"",grade:last?last.grade||"":""});save("pensions");renderForms();renderCalc();const ins=$("nhsPlan").querySelectorAll("input");ins[ins.length-3]?.focus()};
+$("planOpen").onclick=()=>$("planDlg").showModal();$("planDone").onclick=()=>$("planDlg").close();
+$("planDlg").addEventListener("click",e=>{if(e.target===$("planDlg"))$("planDlg").close()});
+const pickWho=w=>{nhsWho=w;renderForms();renderNhs()};$("whoJ").onclick=()=>pickWho("nhs");$("whoL").onclick=()=>pickWho("nhsL");
 
 // ---------- calculations & charts ----------
 function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,num(st.horizon)||10)),M=H*12;
@@ -536,11 +557,11 @@ function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,nu
  const snaps=S.snapshots.list;const last=snaps.at(-1);
  const parts=[["Home equity",Math.max(0,T.equity),"--b-home"],["Savings",T.sav,"--b-sav"],["Stocks & shares",T.isa,"--b-shr"],["Pensions",T.pen,"--b-pen"],["Car and other",T.car+T.oth,"--b-oth"]].filter(p=>p[1]>0);const ptot=parts.reduce((a,p)=>a+p[1],0)||1;
  $("dashFigs").dataset.band="Household wealth · "+new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"});
- const nhsOn=num(S.pensions.nhs.age)&&nhsPay(num(S.pensions.nhs.age));const nhsR=num(S.pensions.nhs.retire)||68;
+ const nhsF=nhsFig("NHS pension");
  $("dashFigs").innerHTML=fig("our net worth today",gbp(T.net),last?`${T.net-last.net>=0?"up":"down"} ${gbp(Math.abs(T.net-last.net))} since ${dLabel(last.date)}`:"Save a snapshot below to see how it moves next time")+
   parts.map(p=>{const w=p[1]/ptot*100;return `<div class="bandrow" style="background:var(${p[2]});min-height:${Math.max(34,Math.round(w*1.9))}px"><span>${esc(p[0])}</span><span>${esc(gbp(p[1]))} · ${esc(pct(w))}</span></div>`}).join("")+
   fig(`In ${H} years (middle)`,gbp(nMid.at(-1)),`range ${gbpK(nLo.at(-1))} to ${gbpK(nHi.at(-1))}${real?" in today's money":""}`)+
-  (nhsOn?fig(`NHS pension at ${nhsR}`,gbp(nhsCalc(nhsR).pen)+" a year","projected; a yearly income, so not counted above"):"")+
+  nhsF+
   fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`);
  $("projTitle").textContent=`Net worth over the next ${H} years`;
  legend("projLegend",[{name:"Middle estimate",col:"--s1"},{name:"Cautious to optimistic",col:"--s1",box:1}]);
@@ -697,26 +718,31 @@ function renderCompare(T,xs,savP){renderLookback();const hs=T.hs,st=S.settings;c
  const fm=f("mid"),same=sN.every((v,i)=>Math.abs(v-fm[i])<0.5);
  $("fwdSame").hidden=!same;if(same)$("fwdSame").textContent=`Your savings line (orange) sits right on top of the middle investing line, because both grow at ${st.mid}% a year: your savings rate is ${acc.map(a=>num(a.rate)+"%").join(", ")}, and with no "rate after expiry" entered it's assumed to stay there forever. Easy-access rates usually drop, so enter the rate you expect after ${firstExp!=null?mLabel(firstExp):"expiry"} on the Savings tab and the orange line will separate.`}
 
+function nhsFig(t){const on=["nhs","nhsL"].map(k=>S.pensions[k]).filter(n=>n&&nhsOn(n));if(!on.length)return"";
+ const v=on.map(n=>{const R=num(n.retire)||68;return{n,R,pen:nhsCalc(R,n).pen}});const tot=v.reduce((a,x)=>a+x.pen,0);
+ return v.length===1?fig(`${t}: ${v[0].n.person} from ${v[0].R}`,gbp(tot)+" a year","projected, in today's money; an income, not counted in net worth"):fig(`${t}s, a year`,gbp(tot),v.map(x=>`${x.n.person} ${gbp(x.pen)} from ${x.R}`).join(" · ")+"; today's money, not counted in net worth")}
 function renderPensions(T){const st=S.settings;const P=S.pensions.items;const H=num(st.horizon)*12;
  const mid=P.reduce((s,p)=>s+fv(num(p.value),num(p.monthly),num(st.mid),H).at(-1),0);
- const nR=num(S.pensions.nhs.retire)||68,nOn=num(S.pensions.nhs.age)&&nhsPay(num(S.pensions.nhs.age));
- $("penFigs").innerHTML=(nOn?fig(`NHS pension from ${nR}, a year`,gbp(nhsCalc(nR).pen),"projected, in today's money; an income, not a pot"):"")+fig("Pension pots today",gbp(T.pen))+fig(`Pots in ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
+ $("penFigs").innerHTML=nhsFig("NHS pension")+fig("Pension pots today",gbp(T.pen))+fig(`Pots in ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
  const c=S.pensions.car;$("carNote").textContent=`Estimated at ${gbp(T.car)} today, losing ${num(c.dep)}% a year${num(c.estimate)?" from your estimate":" from the price paid"}. A valuation site quote is more accurate than this rule of thumb.`
  renderNhs()}
 const NHS_TIERS=[[13259,5.2],[28854,6.5],[35155,8.3],[52778,9.8],[67668,10.7],[Infinity,12.5]];
 const NHS_ERF={56:55.4,57:57.8,58:60.5,59:63.3,60:66.3,61:69.5,62:73.0,63:76.7,64:80.7,65:84.9,66:89.6,67:94.6,68:100};
 const nhsRate=p=>NHS_TIERS.find(t=>p<=t[0])[1];
-function nhsPay(a){const pl=(S.pensions.nhs.plan||[]).filter(r=>r.age!==""&&r.pay!=="").map(r=>[num(r.age),num(r.pay)]).sort((x,y)=>x[0]-y[0]);let v=0;for(const [g,p] of pl)if(g<=a)v=p;return v}
-function nhsCalc(R){const n=S.pensions.nhs,a0=num(n.age),npa=num(n.npa)||68;const ac=n.accrued!==""&&n.accrued!=null;
+const nhsOn=n=>num(n.age)&&nhsPay(num(n.age),n);
+function nhsPay(a,n=S.pensions[nhsWho]){const pl=(n.plan||[]).filter(r=>r.age!==""&&r.pay!=="").map(r=>[num(r.age),num(r.pay)]).sort((x,y)=>x[0]-y[0]);let v=0;for(const [g,p] of pl)if(g<=a)v=p;return v}
+function nhsCalc(R,n=S.pensions[nhsWho]){const a0=num(n.age),npa=num(n.npa)||68;const ac=n.accrued!==""&&n.accrued!=null;
  let start=ac?num(n.accrued):0,first=a0;if(!ac){const pl=(n.plan||[]).map(r=>num(r.age)).filter(x=>x>0);first=pl.length?Math.min(...pl):a0}
  let pen=ac?start*Math.pow(1.015,Math.max(0,R-a0)):0,cost=0,gross=0;
- for(let a=(ac?a0:first);a<R;a++){const p=nhsPay(a);pen+=p/54*Math.pow(1.015,R-a);if(a>=a0){const c=p*nhsRate(p)/100;gross+=c;cost+=c*(p>50270?0.6:0.8)}}
+ for(let a=(ac?a0:first);a<R;a++){const p=nhsPay(a,n);pen+=p/54*Math.pow(1.015,R-a);if(a>=a0){const c=p*nhsRate(p)/100;gross+=c;cost+=c*(p>50270?0.6:0.8)}}
  const f=(R>=npa?100:(NHS_ERF[R+(68-npa)]??NHS_ERF[R]??100))/100;return{full:pen,pen:pen*f,f,gross,cost}}
-function renderNhs(){const n=S.pensions.nhs;const a0=num(n.age),R=num(n.retire)||68;const p=nhsPay(a0);
- if(!a0||!p){$("nhsFigs").innerHTML='<p class="note">Enter your age and a pay plan below.</p>';$("nhsRows").innerHTML="";return}
+function renderNhs(){const n=S.pensions[nhsWho];const a0=num(n.age),R=num(n.retire)||68;const p=nhsPay(a0,n);
+ const pl=(n.plan||[]).filter(r=>r.age!==""&&r.pay!=="").sort((x,y)=>num(x.age)-num(y.age));
+ $("planSum").textContent=pl.length?`${pl.length} pay step${pl.length>1?"s":""}: ${gbp(num(pl[0].pay))} from ${pl[0].age}${pl.length>1?` up to ${gbp(num(pl.at(-1).pay))} from ${pl.at(-1).age}`:""}`:"No pay steps yet";
+ if(!a0||!p){$("nhsFigs").innerHTML=`<p class="note">Enter ${n.person}'s age, then add a pay plan with Edit pay plan.</p>`;$("nhsRows").innerHTML="";return}
  const r=nhsRate(p),c=nhsCalc(R),relief=p>50270?0.4:0.2;
- $("nhsFigs").innerHTML=fig("Your contribution rate",r+"%",`on ${gbp(p)} pensionable pay`)+fig("Cost a month",gbp(p*r/100/12),`about ${gbp(p*r/100/12*(1-relief))} after ${relief*100}% tax relief`)+
-  fig(`Pension at ${R}`,gbp(c.pen)+" a year",c.f<1?`after a ${Math.round((1-c.f)*100)}% early-retirement cut`:"no reduction")+fig(`You pay in until ${R}`,gbp(c.cost),`after tax relief (${gbp(c.gross)} before)`);
+ $("nhsFigs").innerHTML=fig(`${n.person}'s contribution rate`,r+"%",`on ${gbp(p)} pensionable pay`)+fig("Cost a month",gbp(p*r/100/12),`about ${gbp(p*r/100/12*(1-relief))} after ${relief*100}% tax relief`)+
+  fig(`Pension at ${R}`,gbp(c.pen)+" a year",c.f<1?`after a ${Math.round((1-c.f)*100)}% early-retirement cut`:"no reduction")+fig(`${n.person} pays in until ${R}`,gbp(c.cost),`after tax relief (${gbp(c.gross)} before)`);
  const ages=[];for(let x=57;x<=Math.max(68,num(n.npa)||68);x++)ages.push(x);const res=ages.map(x=>[x,nhsCalc(x).pen]);const mx=Math.max(...res.map(z=>z[1]))||1;
  $("nhsRows").innerHTML=res.map(([x,v])=>`<div class="row"><span>Retire at ${x}</span><div class="track"><div class="bar" style="width:${v/mx*100}%;background:var(--s4)"></div>${x===R?'<div class="tgt" style="left:'+(v/mx*100)+'%"></div>':""}</div><span class="n">${esc(gbpK(v))}</span></div>`).join("")}
 
