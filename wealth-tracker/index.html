@@ -168,8 +168,10 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
   <div class="figs" id="mtgFigs" data-band="Mortgage"></div>
   <div class="card">
     <h2>Mortgage balance, with and without your overpayments</h2>
+    <div class="form" style="max-width:520px;margin-bottom:10px"><label class="f">Also show monthly overpayments of (£, up to 3, separated by commas)<input type="text" id="mtgScen" inputmode="decimal" placeholder="100, 250, 500"></label></div>
     <div class="legend" id="mtgLegend"></div>
     <div class="fig" id="mtgFig"></div>
+    <p class="note" id="mtgScenNote"></p>
     <p class="note" id="mtgAfterNote"></p>
     <details><summary>Show as table</summary><div class="scroll" id="mtgTable"></div></details>
   </div>
@@ -550,6 +552,7 @@ function renderForms(){
  $("emForm").innerHTML=field("savings.emergencyTarget","Target (£)");
  listTable("txTable","isa.tx",[{h:"Date bought",f:"date",type:"date"},{h:"Ticker",f:"ticker",type:"text",ph:"VWRP"},{h:"Name",f:"name",type:"text",ph:"Vanguard FTSE All-World"},
   {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
+ $("mtgScen").value=S.mortgage.scen??"100, 250, 500";
  $("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
  listTable("penTable","pensions.items",[{h:"Pension",f:"name",type:"text",ph:"Jamie – workplace"},{h:"Value (£)",f:"value"},{h:"Monthly in (£)",f:"monthly"},{h:"Value as of",f:"asOf",type:"date"}],"No pensions yet.");
  const W="pensions."+nhsWho,nw=S.pensions[nhsWho];
@@ -566,6 +569,7 @@ function renderForms(){
   field("settings.pLo","Home: cautious (%)"),field("settings.pMid","Home: middle (%)"),field("settings.pHi","Home: optimistic (%)"),field("settings.infl","Inflation (%)"),
   field("settings.horizon","Projection length (years)"),field("settings.move","House move date","date"),field("settings.psa","Tax-free savings interest, both of you (£)"),field("settings.taxRate","Tax rate on interest above that (%)")].join("")}
 
+$("mtgScen").oninput=e=>{S.mortgage.scen=e.target.value;save("mortgage");renderCalc()};
 $("ovAmt").oninput=e=>{S.mortgage.compare=e.target.value;save("mortgage");renderCalc()};
 const add=(btn,path,row)=>$(btn).onclick=()=>{get(path).push(row());save(path.split(".")[0]);renderForms();renderCalc()};
 add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:"",em:""}));
@@ -629,9 +633,12 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
  $("mtgFigs").dataset.band=fixE?`Mortgage · fixed at ${m.rate}% until ${mLabel(fixE)}`:"Mortgage";
  $("mtgAfterNote").textContent=fixE?`After the fixed deal ends (${mLabel(fixE)}) the lines turn dashed. From there they assume you remortgage at ${afterRate()}% for the rest of the term. Nobody knows what rates will be in ${Math.floor(fixE/12)}, and in practice you'd fix again every 2–5 years. The chart further down shows how that compares with real mortgage rates since 2007. The lender's SVR is used only for the "if left on the SVR" payment figure.`:"";
- legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed remortgage rate)",col:"--s1",dash:1}]);
- chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash}],marks});
- yearTable("mtgTable",xs,[{name:"With overpayments",vals:xs.map((_,i)=>v(act,s0+i))},{name:"Without",vals:xs.map((_,i)=>v(base,s0+i))}],s0-NOW);
+ const logF=opLogFn(false),scCols=["--s3","--s4","--s5"];
+ const scen=[...new Set(String(m.scen??"100, 250, 500").split(/[,;\s]+/).map(x=>num(x.replace(/[£,]/g,""))).filter(x=>x>0&&x!==num(m.planned)))].slice(0,3).map((a,j)=>({a,col:scCols[j],s:sched(i=>logF(i)+(i>=NOW?a:0),m.effect)})).filter(x=>x.s);
+ legend("mtgLegend",[{name:num(m.planned)?`With your overpayments (${gbp(num(m.planned))} a month)`:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},...scen.map(x=>({name:`Overpaying ${gbp(x.a)} a month`,col:x.col})),{name:"After the deal ends (assumed remortgage rate)",col:"--s1",dash:1}]);
+ chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash},...scen.map(x=>({name:`${gbp(x.a)} a month`,col:x.col,vals:xs.map((_,i)=>v(x.s,s0+i)),dashFrom:dash}))],marks});
+ $("mtgScenNote").textContent=scen.length?`Each extra line keeps the overpayments you've logged and swaps your planned amount for that one from this month on. Mortgage-free: ${[[num(m.planned),act],...scen.map(x=>[x.a,x.s])].map(([a,s])=>`${a?gbp(a)+" a month":"no planned overpayment"} ${mLabel(s.end)}, ${gbp(base.tot-s.tot)} interest saved`).join(" · ")}. Check each amount against the yearly allowance below.`:"";
+ yearTable("mtgTable",xs,[{name:"With overpayments",vals:xs.map((_,i)=>v(act,s0+i))},{name:"Without",vals:xs.map((_,i)=>v(base,s0+i))},...scen.map(x=>({name:gbp(x.a)+" a month",vals:xs.map((_,i)=>v(x.s,s0+i))}))],s0-NOW);
  // allowance by mortgage year
  const pctA=num(m.allowPct);let rows="";const ny=Math.min(40,Math.floor(Math.max(0,NOW-act.start)/12)+2);for(let y=0;y<ny;y++){const a=act.start+y*12,b=a+12;const startBal=y===0?act.L:balAt(act,a-1);
   const op=m.overpays.filter(o=>{const k=mIdx(o.date);return k>=a&&k<b}).reduce((s,o)=>s+num(o.amount),0)+(b>NOW?Math.max(0,b-Math.max(a,NOW))*num(m.planned):0);
