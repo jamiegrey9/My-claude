@@ -172,6 +172,15 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <details><summary>Show as table</summary><div class="scroll" id="mtgTable"></div></details>
   </div>
   <div class="card">
+    <h2>Mortgage rates since 2007, and your assumption</h2>
+    <div class="legend" id="mrLegend"></div>
+    <div class="fig" id="mrFig"></div>
+    <div class="scroll"><table id="mrStats"></table></div>
+    <p class="note" id="mrNote"></p>
+    <details><summary>Show as table</summary><div class="scroll" id="mrTable"></div></details>
+    <p class="src">Source: <a href="https://www.bankofengland.co.uk/boeapps/database/">Bank of England Interactive Database</a>, monthly series IUMABEDR (Bank Rate, monthly average), IUMBV42 (5-year fixed, 75% loan to value) and IUMBV34 (2-year fixed, 75% LTV). These are averages of rates lenders quote, not best buys, and exclude fees. Downloaded 11 Dec 2026, data to November 2026.</p>
+  </div>
+  <div class="card">
     <h2>Mortgage details</h2>
     <div class="form" id="mtgForm"></div>
   </div>
@@ -237,8 +246,17 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <div class="scroll"><table class="stack" id="accTable"></table></div>
     <button id="accAdd">Add an account</button>
   </div>
+  <div class="card">
+    <h2>Savings rates since 2011, and yours</h2>
+    <div class="legend" id="srLegend"></div>
+    <div class="fig" id="srFig"></div>
+    <div class="scroll"><table id="srStats"></table></div>
+    <p class="note" id="srNote"></p>
+    <details><summary>Show as table</summary><div class="scroll" id="srTable"></div></details>
+    <p class="src">Source: <a href="https://www.bankofengland.co.uk/boeapps/database/">Bank of England Interactive Database</a>, monthly series IUMABEDR (Bank Rate) and IUMB6VJ (average quoted rate on instant-access savings, including bonuses). An average across banks, so the best accounts pay well above it. Downloaded 11 Dec 2026, data to November 2026.</p>
+  </div>
   <div class="grid2">
-    <div class="card"><h2>Emergency fund</h2><div class="form" id="emForm"></div><div id="emBar" class="rows" style="margin-top:10px"></div></div>
+    <div class="card"><h2>Emergency fund</h2><p class="note">Mark how much of each savings account is your emergency fund in the Accounts table (the last column). It stays part of your savings, so it's counted once in net worth; it's only set apart from the money you'd invest.</p><div class="form" id="emForm"></div><p class="note" id="emWhere"></p><div id="emBar" class="rows" style="margin-top:10px"></div></div>
     <div class="card"><h2>Tax on interest</h2><p class="note" id="taxNote"></p></div>
   </div>
 </section>
@@ -351,6 +369,13 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <p class="note">Contribution rates use the 2026/27 tiers for England and Wales from NHS Employers (5.2% up to £13,259; 6.5% to £28,854; 8.3% to £35,155; 9.8% to £52,778; 10.7% to £67,668; 12.5% above), applied to all your pay. Tiers are assumed to rise with inflation, so they stay fixed in today's money. Tax relief is estimated at 40% when pay is above £50,270 and 20% below [general knowledge; ignores Scottish rates and the exact band split]. Early-retirement reductions come from your own spreadsheet; I couldn't check them against NHSBSA's current factors, and one source says new factors apply from 1 December 2026. You can't take the pension before 57 (from 2028) [general knowledge]. Normal pension age is your State Pension Age, 68 for someone your age under current law [general knowledge]. For real decisions use your Total Reward Statement and the NHSBSA calculator.</p>
     <p class="src">Sources: <a href="https://www.nhsemployers.org/publications/nhs-pension-scheme-member-contributions">NHS Employers: member contributions</a> · <a href="https://en.wikipedia.org/wiki/NHS_Pension_Scheme">NHS Pension Scheme overview</a></p></details>
   </div>
+  <div class="card">
+    <h2>State Pension</h2>
+    <div class="rows" id="spRows"></div>
+    <details style="margin-top:10px"><summary>Your National Insurance years</summary><div class="form" id="spForm"></div><p class="note">Check your real record at gov.uk/check-state-pension. Leave blank to assume a full record by State Pension age.</p></details>
+    <p class="note">The full new State Pension is £241.30 a week (£12,548 a year) in 2026/27. You need 35 qualifying National Insurance years for the full amount and at least 10 for any [general knowledge]. It's assumed to keep pace with prices, so figures are in today's money [assumption: it has risen faster than prices under the triple lock]. State Pension age is 68 for anyone born after 5 April 1978 under current law, and the government is reviewing it, so it could rise [general knowledge, not checked on gov.uk].</p>
+    <p class="src">Sources: <a href="https://www.gov.uk/government/news/over-12-million-pensioners-to-receive-575-state-pension-boost">gov.uk press release on the 2026/27 rates</a> · <a href="https://www.gov.uk/new-state-pension">gov.uk: the new State Pension</a> · <a href="https://www.gov.uk/state-pension-age">gov.uk: State Pension age</a></p>
+  </div>
   <div class="grid2">
     <div class="card">
       <h2>Car</h2>
@@ -382,7 +407,7 @@ const DEF={
  property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
  isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[]},
- pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},nhsL:{person:"Leila",age:"",accrued:"",npa:68,retire:68,plan:[]},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
+ pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},nhsL:{person:"Leila",age:"",accrued:"",npa:68,retire:68,plan:[]},state:{J:{ni:"",spa:68},L:{ni:"",spa:68}},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
  settings:{lo:3,mid:6.5,hi:9,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
  snapshots:{list:[]}
 };
@@ -449,6 +474,8 @@ function holdings(){const H={};for(const t of S.isa.tx){const k=(t.ticker||"").t
  for(const h of list){const pr=S.isa.prices[h.k];h.avg=h.cost/h.units;h.price=pr?num(pr.price):null;h.value=h.units*(h.price??h.avg);h.priced=!!pr}
  return list}
 // HM Land Registry UK House Price Index, Barnet (E09000003), average price of flats and maisonettes, monthly Jan 1995 to Sep 2026. Downloaded 10 Dec 2026.
+const BOE={start:2007*12,iaStart:2011*12,last:"Nov 2026",br:[5.17,5.25,5.25,5.25,5.43,5.5,5.72,5.75,5.75,5.75,5.75,5.54,5.5,5.3,5.25,5.08,5,5,5,5,5,4.61,3.23,2.14,1.6,1.08,0.57,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.28,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.49,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.35,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.17,0.25,0.48,0.62,0.75,0.98,1.14,1.25,1.68,1.92,2.25,2.93,3.25,3.5,3.98,4.08,4.25,4.43,4.66,5,5.23,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5,5,5,4.8,4.75,4.75,4.54,4.5,4.5,4.3,4.25,4.25,4.05,4,4,4,3.9,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.96],f5:[5.61,5.73,5.73,5.9,5.82,6.1,6.33,6.28,6.19,6.23,6.02,5.97,5.91,5.68,5.7,5.85,6.11,6.4,6.37,6.09,5.84,5.88,5.47,5.28,4.94,4.97,4.95,4.88,4.93,5.54,5.68,5.72,5.69,5.67,5.71,5.67,5.56,5.5,5.5,5.5,5.38,5.35,5.24,5.07,5.04,4.86,4.73,4.76,5.03,5.15,5.1,5.1,5.02,4.9,4.69,4.51,3.98,4.0,4.08,4.06,4.18,4.17,4.19,4.29,4.28,4.3,4.18,4.11,4.07,3.96,3.92,3.91,3.71,3.62,3.63,3.61,3.44,3.41,3.39,3.35,3.4,3.37,3.36,3.34,3.34,3.45,3.48,3.69,3.72,3.69,3.78,3.76,3.61,3.27,3.21,3.21,3.09,3.05,2.98,2.92,2.86,2.82,2.83,2.92,2.84,2.78,2.77,2.75,2.68,2.73,2.7,2.71,2.64,2.54,2.51,2.39,2.34,2.27,2.25,2.26,2.22,2.2,2.15,2.09,2.03,1.99,1.97,1.96,1.9,2.04,2.04,2.07,1.98,1.99,2.02,2.01,2.06,2.03,2.04,2.03,2.01,2.06,2.02,2.01,2.05,2.05,2.03,2.0,1.99,1.97,1.93,1.89,1.79,1.71,1.67,1.67,1.68,1.67,1.66,1.67,1.7,1.69,1.7,1.79,1.92,2.05,2.05,2.0,1.92,1.8,1.74,1.71,1.68,1.6,1.45,1.39,1.28,1.3,1.52,1.59,1.63,1.79,2.11,2.35,2.62,2.9,3.43,3.61,3.97,5.61,5.5,5.05,4.66,4.36,4.26,4.16,4.28,4.95,5.71,5.53,5.24,5.02,4.89,4.68,4.43,4.41,4.53,4.51,4.66,4.64,4.49,4.33,4.09,4.06,4.29,4.37,4.37,4.38,4.32,4.29,4.19,4.26,4.15,4.11,4.16,4.17,4.06,3.99,3.94,4.0,4.42,4.96,4.77,4.62,4.6,4.8,5.0,5.2,5.17],f2:[5.32,5.46,5.55,5.62,5.7,5.98,6.07,6.11,6.05,6.11,6.09,6.06,5.97,5.74,5.8,6.06,6.26,6.6,6.35,6.08,5.96,5.83,5.1,4.77,4.35,4.35,3.98,4.02,3.98,4.45,4.42,4.43,4.47,4.32,4.1,4.05,3.97,3.88,3.92,3.82,3.78,3.67,3.77,3.74,3.8,3.68,3.53,3.5,3.7,3.7,3.68,3.66,3.51,3.36,3.14,3.0,2.92,3.04,3.14,3.22,3.27,3.37,3.44,3.66,3.68,3.74,3.67,3.69,3.67,3.49,3.43,3.35,3.11,2.92,2.9,2.87,2.69,2.63,2.62,2.58,2.54,2.48,2.44,2.4,2.37,2.38,2.37,2.54,2.56,2.6,2.54,2.54,2.46,2.21,2.17,2.08,2.01,1.96,1.99,1.95,1.9,1.83,1.87,1.95,1.91,1.87,1.92,1.9,1.93,1.95,1.9,1.84,1.91,1.75,1.72,1.69,1.59,1.52,1.43,1.45,1.45,1.42,1.37,1.35,1.49,1.48,1.41,1.43,1.4,1.55,1.61,1.57,1.54,1.49,1.53,1.72,1.74,1.74,1.75,1.75,1.71,1.8,1.75,1.73,1.72,1.7,1.7,1.66,1.65,1.64,1.61,1.59,1.55,1.47,1.41,1.42,1.41,1.4,1.4,1.38,1.42,1.41,1.45,1.6,1.75,1.94,1.92,1.86,1.75,1.61,1.56,1.49,1.47,1.39,1.29,1.23,1.2,1.29,1.53,1.57,1.64,1.78,2.14,2.35,2.63,2.87,3.48,3.6,4.17,5.99,5.98,5.43,5.14,4.79,4.74,4.6,4.72,5.49,6.22,6.18,5.91,5.6,5.28,5.03,4.71,4.76,4.96,4.98,5.19,5.16,4.99,4.8,4.58,4.4,4.53,4.6,4.63,4.65,4.54,4.42,4.18,4.28,4.21,4.1,4.19,4.2,4.06,3.97,3.93,3.97,4.45,5.14,4.91,4.8,4.79,4.92,5.13,5.39,5.3],ia:[1.29,1.31,1.33,1.44,1.45,1.46,1.42,1.47,1.5,1.51,1.52,1.52,1.54,1.55,1.54,1.54,1.53,1.55,1.55,1.53,1.53,1.42,1.07,1.05,1.05,1.03,0.98,0.98,0.83,0.83,0.76,0.75,0.75,0.75,0.75,0.81,0.76,0.73,0.73,0.73,0.73,0.72,0.62,0.62,0.62,0.63,0.57,0.57,0.55,0.55,0.55,0.56,0.56,0.54,0.54,0.55,0.54,0.54,0.54,0.48,0.47,0.46,0.46,0.44,0.4,0.4,0.34,0.28,0.28,0.26,0.25,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.14,0.14,0.14,0.12,0.12,0.21,0.2,0.2,0.21,0.2,0.2,0.21,0.21,0.22,0.27,0.27,0.27,0.27,0.27,0.45,0.45,0.45,0.45,0.44,0.44,0.43,0.43,0.43,0.43,0.41,0.41,0.41,0.39,0.28,0.23,0.16,0.09,0.07,0.07,0.08,0.07,0.06,0.06,0.06,0.07,0.06,0.06,0.07,0.08,0.09,0.11,0.11,0.11,0.11,0.11,0.12,0.15,0.22,0.26,0.31,0.42,0.47,0.64,0.92,0.99,1.2,1.24,1.44,1.53,1.63,1.74,1.82,2.23,2.56,2.74,2.77,2.8,2.81,2.82,2.81,2.8,2.77,2.76,2.78,2.79,2.73,2.66,2.65,2.67,2.59,2.62,2.57,2.45,2.46,2.41,2.37,2.34,2.27,2.26,2.23,2.2,2.2,2.15,2.12,2.13,2.12,2.13,2.14,2.09,2.07,2.07,2.07,2.08]};
+const SP={week:241.30,year:"2026/27",full:35,min:10};
 const HPI={start:1995*12,last:"2026-09",vals:[71768,71654,70917,69857,69413,69514,70207,70691,71002,70622,69712,70055,69941,70724,69866,70855,69811,70727,70707,72812,73911,74107,73706,73726,74615,75667,76391,76368,77631,78249,79813,80756,83220,85002,85507,85789,85871,87094,88308,89389,90615,90876,91988,92558,92310,92937,92737,93667,93852,94341,94255,95035,96314,98554,100909,103240,105993,107678,109712,111524,114149,116629,118422,121212,123309,126182,126810,129488,130630,131612,130783,131379,131776,133571,133251,133829,134005,136558,138447,141322,143509,146424,150128,152740,154988,154772,155912,159238,164541,169247,174326,176925,178720,177785,180771,181942,188273,189850,193865,190759,189180,189528,193953,197008,198245,198800,198998,201600,201337,202631,202447,204252,208892,212267,214992,214405,214818,215682,219135,219050,220086,215285,212419,210833,211934,216351,216441,217716,217964,218322,218595,218206,218305,217597,217087,218301,220509,221431,224413,226645,229368,229369,230103,233098,234582,237599,237410,239873,243849,247789,253255,254508,258806,260491,263481,262899,262942,258973,255200,253048,255810,257787,254945,248580,242096,241299,238085,231294,222495,219033,219400,217841,218807,220409,226259,228028,231343,230338,230830,231625,233989,234207,237912,240505,243695,242915,245836,248492,252037,249519,248341,243827,245310,246167,249785,246584,244096,241128,242902,242567,244979,245254,249980,251209,254538,254120,251439,253875,256605,262129,261889,261028,263873,263866,263407,260636,260678,260495,260999,260363,262503,264367,270953,273858,276032,276569,280464,282508,287110,291140,296479,298824,303650,308924,315612,320502,323251,323879,322450,324434,332078,339766,341141,340267,335945,339894,337409,342815,347111,352250,357670,358777,366665,364557,366800,370522,384578,390298,386739,383633,385188,385156,380062,377719,385692,392594,399746,396167,397397,387787,385336,382828,390389,393989,391979,389712,385008,385299,389499,390832,383317,376784,375449,382834,383154,384862,382027,381765,377961,375579,369996,367030,360245,366008,367250,376776,378450,377415,376185,369708,368881,365272,368393,373193,372294,366899,365949,368870,371932,369067,367770,366389,373006,376693,383182,380887,381364,385812,388273,396966,394562,395791,395181,398332,398570,399887,399709,405082,401821,408500,406814,412667,407911,411870,408955,411753,409078,410076,404843,399785,395865,396887,399983,399532,397105,394039,397827,395252,392499,384475,388836,392423,397982,400846,403764,405068,399858,401085,400997,397689,391560,386514,391569,389354,392125,391268,400210,393075,387442,376390,379574,375686,370320,364948,362940,364235,364937,367000,368962,366162,365749]};
 const hpiAt=idx=>{const i=idx-HPI.start;return i>=0&&i<HPI.vals.length?HPI.vals[i]:null};
 function propIndexed(){const p=S.property,pm=mIdx(p.purchaseDate),pi=pm==null?null:hpiAt(pm),li=HPI.vals.at(-1);if(!num(p.price)||!pi)return null;
@@ -513,9 +540,9 @@ function renderForms(){
   field("property.valuationDate","Valuation date","date"),field("property.tenure","Tenure","select",[["Leasehold","Leasehold"],["Share of freehold","Share of freehold"],["Freehold","Freehold"]]),
   field("property.leaseYears","Lease years left"),field("property.leaseAsOf","…as of","date"),field("property.groundRent","Ground rent (£ a year)"),field("property.insurance","Buildings insurance (£ a year)")].join("");
  listTable("accTable","savings.accounts",[{h:"Account",f:"name",type:"text",ph:"e.g. Jamie – easy access"},{h:"Type",f:"type",type:"select",opts:["Easy access","Cash ISA","Fixed term","Regular saver","Notice","Premium Bonds"]},
-  {h:"Balance (£)",f:"balance"},{h:"Rate (%)",f:"rate"},{h:"Rate expires",f:"expiry",type:"date"},{h:"Rate after (%)",f:"after",ph:"same"},{h:"Monthly in (£)",f:"monthly"}],"No accounts yet. Add one for each of Jamie's and Leila's savings.");
+  {h:"Balance (£)",f:"balance"},{h:"Rate (%)",f:"rate"},{h:"Rate expires",f:"expiry",type:"date"},{h:"Rate after (%)",f:"after",ph:"same"},{h:"Monthly in (£)",f:"monthly"},{h:"Of this, emergency fund (£)",f:"em",ph:"0"}],"No accounts yet. Add one for each of Jamie's and Leila's savings.");
  $("goalForm").innerHTML=[field("isa.goal.name","Goal","text"),field("isa.goal.amount","Amount you want (£)"),field("isa.goal.date","By","date"),field("isa.monthly","You plan to add each month (£)")].join("");
- $("emForm").innerHTML=[field("savings.emergency","Held as emergency fund (£)"),field("savings.emergencyTarget","Target (£)"),field("savings.emergencyWhere","Held in","text")].join("");
+ $("emForm").innerHTML=field("savings.emergencyTarget","Target (£)");
  listTable("txTable","isa.tx",[{h:"Date bought",f:"date",type:"date"},{h:"Ticker",f:"ticker",type:"text",ph:"VWRP"},{h:"Name",f:"name",type:"text",ph:"Vanguard FTSE All-World"},
   {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
  $("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
@@ -526,6 +553,7 @@ function renderForms(){
   field(W+".retire","Retire at (age)"),field(W+".npa","Normal pension age")].join("");
  $("planTitle").textContent=`${nw.person}'s pensionable pay`;
  const pl=nw.plan||[];$("nhsPlan").innerHTML=pl.length?'<span class="ph">From age</span><span class="ph">Pay (£)</span><span class="ph">Grade</span><span></span>'+pl.map((r,i)=>`<input type="number" step="any" inputmode="numeric" aria-label="From age" data-l="${W}.plan|${i}|age" value="${esc(r.age??"")}"><input type="number" step="any" inputmode="numeric" aria-label="Pensionable pay" data-l="${W}.plan|${i}|pay" value="${esc(r.pay??"")}"><input type="text" aria-label="Grade" placeholder="Band 6" data-l="${W}.plan|${i}|grade" value="${esc(r.grade??"")}"><button class="x" data-del="${W}.plan|${i}" aria-label="Remove the step from age ${esc(r.age??"")}">×</button>`).join(""):'<p class="note" style="grid-column:1/-1">No pay steps yet. Add one for each pay rise or band change.</p>';
+ $("spForm").innerHTML=[field("pensions.state.J.ni","Jamie: qualifying years so far"),field("pensions.state.J.spa","Jamie: State Pension age"),field("pensions.state.L.ni","Leila: qualifying years so far"),field("pensions.state.L.spa","Leila: State Pension age")].join("");
  $("carForm").innerHTML=[field("pensions.car.name","Car","text"),field("pensions.car.bought","Bought","date"),field("pensions.car.price","Price paid (£)"),
   field("pensions.car.estimate","Current estimate (£, optional)"),field("pensions.car.estimateDate","Estimate date","date"),field("pensions.car.dep","Depreciation (% a year)")].join("");
  listTable("othTable","pensions.other",[{h:"Asset",f:"name",type:"text"},{h:"Value (£)",f:"value"}],"Nothing else yet.");
@@ -535,7 +563,7 @@ function renderForms(){
 
 $("ovAmt").oninput=e=>{S.mortgage.compare=e.target.value;save("mortgage");renderCalc()};
 const add=(btn,path,row)=>$(btn).onclick=()=>{get(path).push(row());save(path.split(".")[0]);renderForms();renderCalc()};
-add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:""}));
+add("opAdd","mortgage.overpays",()=>({date:todayStr,amount:""}));add("accAdd","savings.accounts",()=>({name:"",type:"Easy access",balance:"",rate:"",expiry:"",after:"",monthly:"",em:""}));
 add("txAdd","isa.tx",()=>({date:todayStr,ticker:"",name:"",sleeve:"Core",units:"",price:"",fees:"0"}));add("penAdd","pensions.items",()=>({name:"",value:"",monthly:"",asOf:todayStr}));
 add("othAdd","pensions.other",()=>({name:"",value:""}));$("nhsAdd").onclick=()=>{const pl=S.pensions[nhsWho].plan;const last=pl.at(-1);pl.push({age:last&&last.age!==""?String(num(last.age)+1):"",pay:"",grade:last?last.grade||"":""});save("pensions");renderForms();renderCalc();const ins=$("nhsPlan").querySelectorAll("input");ins[ins.length-3]?.focus()};
 $("planOpen").onclick=()=>$("planDlg").showModal();$("planDone").onclick=()=>$("planDlg").close();
@@ -575,10 +603,10 @@ function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,nu
  const nextRev=S.isa.reviews.filter(r=>!r.done&&r.d).sort((a,b)=>a.d<b.d?-1:1)[0];if(nextRev)F.push(["w",`Next: ${nextRev.t} (${dLabel(nextRev.d)})`]);
  for(const a of S.savings.accounts)if(a.expiry){const d=mIdx(a.expiry)-NOW;if(d>=0&&d<=3)F.push(["w",`${a.name||"A savings account"}'s rate expires ${dLabel(a.expiry)}: look for a better home`])}
  if(fixE&&fixE-NOW<=6&&fixE>=NOW)F.push(["w","The mortgage deal ends within 6 months: time to look at remortgaging"]);
- const em=num(S.savings.emergency),et=num(S.savings.emergencyTarget);if(et)F.push(em>=et?["g",`Emergency fund at target (${gbp(em)})`]:["w",`Emergency fund ${gbp(em)} of ${gbp(et)} target`]);
+ const em=emTotal(),et=num(S.savings.emergencyTarget);if(et)F.push(em>=et?["g",`Emergency fund at target (${gbp(em)})`]:["w",`Emergency fund ${gbp(em)} of ${gbp(et)} target`]);
  $("flags").innerHTML=F.map(f=>`<div class="flag ${f[0]}"><i>${f[0]==="g"?"✓":"!"}</i><span>${esc(f[1])}</span></div>`).join("")||'<p class="note">Nothing needs attention.</p>';
  $("snapTable").innerHTML=snaps.length?`<thead><tr><th>Date</th><th class="n">Net worth</th><th></th></tr></thead><tbody>${snaps.map((s,i)=>`<tr><td>${esc(dLabel(s.date))}</td><td class="n">${esc(gbp(s.net))}</td><td><button class="x" data-del="snapshots.list|${i}">Remove</button></td></tr>`).join("")}</tbody>`:"";
- renderMortgage(T,marks);renderProperty(T,xs,mtgB);renderSavings(xs,savP,savT,T);renderIsa(T,xs);renderCompare(T,xs,savP);renderPensions(T)}
+ renderMortgage(T,marks);renderProperty(T,xs,mtgB);renderSavings(xs,savP,savT,T);renderIsa(T,xs);renderCompare(T,xs,savP);renderPensions(T);renderRates();renderSP()}
 
 function afterFig(act){const m=S.mortgage,fixE=mIdx(m.fixEnd);if(!fixE||!act.rows.some(r=>r.idx>=fixE))return"";
  const svr=sched(opLogFn(true),m.effect,"svr");const a=act.rows.find(r=>r.idx>=fixE),b=svr.rows.find(r=>r.idx>=fixE);
@@ -595,7 +623,7 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  const s0=Math.min(base.start,NOW),e0=base.end,xs=[];for(let i=s0;i<=e0;i++)xs.push(i/12);
  const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
  $("mtgFigs").dataset.band=fixE?`Mortgage · fixed at ${m.rate}% until ${mLabel(fixE)}`:"Mortgage";
- $("mtgAfterNote").textContent=fixE?`After the fixed deal ends (${mLabel(fixE)}) the lines turn dashed. From there they assume you remortgage at ${afterRate()}% for the rest of the term. Nobody knows what rates will be in ${Math.floor(fixE/12)}, and in practice you'd fix again every 2–5 years. The suggested ${afterRate()}% is the average 5-year fixed rate in December 2026 (Moneyfacts figure as reported by brokers' sites, not checked with Moneyfacts directly). The lender's SVR is used only for the "if left on the SVR" payment figure.`:"";
+ $("mtgAfterNote").textContent=fixE?`After the fixed deal ends (${mLabel(fixE)}) the lines turn dashed. From there they assume you remortgage at ${afterRate()}% for the rest of the term. Nobody knows what rates will be in ${Math.floor(fixE/12)}, and in practice you'd fix again every 2–5 years. The chart further down shows how that compares with real mortgage rates since 2007. The lender's SVR is used only for the "if left on the SVR" payment figure.`:"";
  legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed remortgage rate)",col:"--s1",dash:1}]);
  chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash}],marks});
  yearTable("mtgTable",xs,[{name:"With overpayments",vals:xs.map((_,i)=>v(act,s0+i))},{name:"Without",vals:xs.map((_,i)=>v(base,s0+i))}],s0-NOW);
@@ -614,6 +642,31 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}],marks:fixE?[{x:fixE/12,label:`Deal ends: overpaying then earns your assumed ${afterRate()}% rate`}]:[]});
  $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like). After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}% now, then the ${afterRate()}% you assume you'll remortgage at) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
 
+function rateTable(id,start,cols){const n=cols[0].vals.length;let h=`<table><thead><tr><th>November</th>${cols.map(c=>`<th class="n">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
+ for(let i=n-1;i>=0;i-=12)h+=`<tr><td>${Math.floor((start+i)/12)}</td>${cols.map(c=>{const v=c.vals[i-(n-c.vals.length)];return `<td class="n">${v==null?"–":v.toFixed(2)+"%"}</td>`}).join("")}</tr>`;$(id).innerHTML=h+"</tbody></table>"}
+function renderRates(){const pf=v=>v.toFixed(2)+"%",yf=v=>(Math.round(v*10)/10)+"%";const L=BOE.f5.length-1;
+ const m=S.mortgage,mine=num(m.rate),remo=num(m.remo),fixE=mIdx(m.fixEnd);
+ const xs=BOE.f5.map((_,i)=>(BOE.start+i)/12),off=BOE.start-NOW,flat=v=>xs.map(()=>v);
+ const ser=[{name:"5-year fixed (average quoted)",col:"--s1",vals:BOE.f5},{name:"2-year fixed (average quoted)",col:"--s3",vals:BOE.f2},{name:"Bank Rate",col:"--s5",vals:BOE.br,step:1}];
+ if(remo)ser.push({name:`Your remortgage assumption, ${remo}%`,col:"--s2",vals:flat(remo),dashFrom:0});
+ legend("mrLegend",ser.map(x=>({name:x.name,col:x.col,dash:x.dashFrom===0?1:0})));
+ chart("mrFig",{xs,offset:off,label:"UK mortgage rates and Bank Rate since 2007",yfmt:yf,tfmt:pf,series:ser,marks:m.fixStart||m.firstPay?[{x:(mIdx(m.firstPay)||NOW)/12,label:"Your deal started"}]:[]});
+ const avg=(a,y)=>{const s=a.slice(-y*12);return s.reduce((p,c)=>p+c,0)/s.length};const mn=Math.min(...BOE.f5),mx=Math.max(...BOE.f5);
+ const at=(a,i)=>pf(a[i]);
+ $("mrStats").innerHTML=`<thead><tr><th>5-year fixed, average quoted</th><th class="n">Rate</th></tr></thead><tbody>`+[["Now ("+BOE.last+")",at(BOE.f5,L)],["A year ago",at(BOE.f5,L-12)],["Average, last 5 years",pf(avg(BOE.f5,5))],["Average, last 10 years",pf(avg(BOE.f5,10))],["Lowest since 2007",pf(mn)],["Highest since 2007",pf(mx)]].concat(mine?[["Your current fixed rate",pf(mine)]]:[]).concat(remo?[["Your remortgage assumption",pf(remo)]]:[]).map(([l,v])=>`<tr><td>${l}</td><td class="n">${v}</td></tr>`).join("")+"</tbody>";
+ const below=BOE.f5.filter(v=>v<=remo).length/BOE.f5.length*100;
+ $("mrNote").textContent=remo?`Your ${remo}% assumption for ${fixE?mLabel(fixE):"after the deal"} is ${remo<BOE.f5[L]?`${(BOE.f5[L]-remo).toFixed(2)} points below`:`${(remo-BOE.f5[L]).toFixed(2)} points above`} today's average quoted 5-year fix (${pf(BOE.f5[L])}). Since 2007 the average 5-year fix has been at or below ${remo}% in ${Math.round(below)}% of months [my calculation]. Best-buy deals usually sit below these averages, and a lower loan to value than 75% gets a better rate, so a rate under the average is realistic for you [inference]. Nobody can tell you what rates will be in ${fixE?Math.floor(fixE/12):"a few years"}.`:"Enter an assumed remortgage rate in Mortgage details to compare it with history.";
+ rateTable("mrTable",BOE.start,[{name:"5-year fixed",vals:BOE.f5},{name:"2-year fixed",vals:BOE.f2},{name:"Bank Rate",vals:BOE.br}]);
+ // savings
+ const off2=BOE.iaStart-BOE.start,xs2=xs.slice(off2),brS=BOE.br.slice(off2),ia=BOE.ia,L2=ia.length-1;
+ const A=S.savings.accounts.filter(a=>a.rate!=="");const cols=["--s2","--s4","--s1"];
+ const s2=[{name:"Average instant-access rate",col:"--s3",vals:ia},{name:"Bank Rate",col:"--s5",vals:brS,step:1}].concat(A.slice(0,3).map((a,i)=>({name:`${(a.name||"Your account").trim()}, ${num(a.rate)}%`,col:cols[i],vals:xs2.map(()=>num(a.rate)),dashFrom:0})));
+ legend("srLegend",s2.map(x=>({name:x.name,col:x.col,dash:x.dashFrom===0?1:0})));
+ chart("srFig",{xs:xs2,offset:BOE.iaStart-NOW,label:"UK instant-access savings rates and Bank Rate since 2011",yfmt:yf,tfmt:pf,series:s2});
+ $("srStats").innerHTML=`<thead><tr><th>Instant-access savings</th><th class="n">Rate</th></tr></thead><tbody>`+[["Average quoted now ("+BOE.last+")",pf(ia[L2])],["Bank Rate now",pf(BOE.br[L])],["Average, last 5 years",pf(avg(ia,5))],["Average, last 10 years",pf(avg(ia,10))],["Highest since 2011",pf(Math.max(...ia))]].concat(A.flatMap(a=>[[`${esc((a.name||"Your account").trim())}: now`,pf(num(a.rate))]].concat(a.after!==""&&a.after!=null?[[`${esc((a.name||"Your account").trim())}: assumed after ${a.expiry?dLabel(a.expiry):"expiry"}`,pf(num(a.after))]]:[]))).map(([l,v])=>`<tr><td>${l}</td><td class="n">${v}</td></tr>`).join("")+"</tbody>";
+ const lowA=A.filter(a=>num(a.rate)<ia[L2]);
+ $("srNote").textContent=A.length?`${lowA.length?`⚠ ${lowA.map(a=>a.name.trim()).join(", ")} ${lowA.length>1?"pay":"pays"} less than the average instant-access rate: worth moving. `:`Your account${A.length>1?"s pay":" pays"} more than the average instant-access rate (${pf(ia[L2])}). `}Instant-access rates follow Bank Rate down faster than up, and since 2011 the average has never been more than about ${pf(Math.max(...ia.map((v,i)=>v-brS[i])))} above Bank Rate; it was below Bank Rate in ${Math.round(ia.filter((v,i)=>v<brS[i]).length/ia.length*100)}% of months, including every month since ${(()=>{let k=ia.length-1;while(k>0&&ia[k-1]<brS[k-1])k--;return mLabel(BOE.iaStart+k)})()} [my calculation]. Introductory bonus rates usually drop when they expire, so check what each account pays afterwards and put it in "Rate after".`:"Add your accounts above to compare them with the market.";
+ rateTable("srTable",BOE.iaStart,[{name:"Average instant access",vals:ia},{name:"Bank Rate",vals:brS}])}
 function renderHpi(){const xs=HPI.vals.map((_,i)=>(HPI.start+i)/12),off=HPI.start-NOW,p=S.property,pm=mIdx(p.purchaseDate);
  legend("hpiLegend",[{name:"Average price, Barnet flats and maisonettes",col:"--s1"}]);
  chart("hpiFig",{xs,offset:off,label:"Barnet flats and maisonettes average price, 1995 to 2026",series:[{name:"Average price",col:"--s1",vals:HPI.vals}],marks:pm&&hpiAt(pm)?[{x:pm/12,label:"You bought"}]:[]});
@@ -634,6 +687,7 @@ function renderProperty(T,xs,mtgB){const p=S.property,st=S.settings;if(!num(p.pr
  renderHpi();
  $("propNote").textContent="The gap between the blue line and the orange line is your equity. Estate agents' valuations and actual sale prices can differ a lot from an index; a recent valuation makes this more accurate. Lease figure: the 80-year point is general knowledge, not checked."}
 
+function emTotal(){return S.savings.accounts.reduce((a,x)=>a+Math.min(num(x.em),Math.max(0,num(x.balance))),0)}
 function renderSavings(xs,savP,savT,T){const A=S.savings.accounts,st=S.settings;const cols=["--s1","--s2","--s3","--s4","--s5"];
  const nonIsa=A.filter(a=>a.type!=="Cash ISA"&&a.type!=="Premium Bonds").reduce((s,a)=>s+num(a.balance)*num(a.rate)/100,0),all=A.reduce((s,a)=>s+num(a.balance)*num(a.rate)/100,0);
  const avg=T.sav?all/T.sav*100:0;
@@ -643,7 +697,8 @@ function renderSavings(xs,savP,savT,T){const A=S.savings.accounts,st=S.settings;
   chart("savFig",{xs,label:"Savings projection",series:show.map((a,i)=>({name:a.name||"Account "+(i+1),col:cols[i],vals:savP[i],dashFrom:a.expiry?mIdx(a.expiry)-NOW:null})),
    marks:A.filter(a=>a.expiry).map(a=>({x:mIdx(a.expiry)/12,label:(a.name||"Account")+" rate expires"}))});
   yearTable("savTable",xs,[...show.map((a,i)=>({name:a.name||"Account "+(i+1),vals:savP[i]})),{name:"Total",vals:savT}])}
- const em=num(S.savings.emergency),et=num(S.savings.emergencyTarget)||1;
+ const em=emTotal(),et=num(S.savings.emergencyTarget)||1;const emA=A.filter(a=>num(a.em)>0),emOver=A.filter(a=>num(a.em)>num(a.balance));
+ $("emWhere").textContent=emA.length?`${gbp(em)} held in: ${emA.map(a=>`${a.name||"an account"} (${gbp(Math.min(num(a.em),num(a.balance)))})`).join(", ")}.${emOver.length?` ⚠ ${emOver.map(a=>a.name||"An account").join(", ")}: the emergency amount is more than the balance, so only the balance is counted.`:""}`:"No savings marked as emergency fund yet.";
  $("emBar").innerHTML=`<div class="row"><span>Emergency fund</span><div class="track"><div class="bar" style="width:${Math.min(100,em/et*100)}%;background:var(--s2)"></div><div class="tgt" style="left:100%"></div></div><span class="n">${esc(pct(em/et*100))}</span></div>`;
  const psa=num(st.psa),over=Math.max(0,nonIsa-psa);
  $("taxNote").textContent=`Interest outside ISAs this year: about ${gbp(nonIsa)}. As higher-rate taxpayers you each get £500 tax-free (£1,000 together) [general knowledge, not checked for 2026/27]. ${over>0?`About ${gbp(over)} would be taxable, roughly ${gbp(over*num(st.taxRate)/100)} in tax. Moving savings into a cash ISA would shelter it.`:"You're within the allowance, so no tax is due on it."} Note: the allowance is per person, so this simple total assumes interest is split evenly between you.`}
@@ -706,7 +761,7 @@ function renderLookback(){const L=LOOKBACK,cut=lbYears===5?0:L.s.Cash.length-14,
  $("lbTable").innerHTML=`<thead><tr><th>£100 in</th><th class="n">Now</th><th class="n">Lowest point</th></tr></thead><tbody>${ser.map((q,i)=>`<tr><td>${esc(q.name)}</td><td class="n">£${q.vals.at(-1).toFixed(2)}</td><td class="n">£${lows[i].toFixed(2)}</td></tr>`).join("")}</tbody>`;
  $("lb1").setAttribute("aria-pressed",lbYears===1);$("lb5").setAttribute("aria-pressed",lbYears===5)}
 $("lb1").onclick=()=>{lbYears=1;renderLookback()};$("lb5").onclick=()=>{lbYears=5;renderLookback()};
-function renderCompare(T,xs,savP){renderLookback();const hs=T.hs,st=S.settings;const acc=S.savings.accounts;const em=num(S.savings.emergency);
+function renderCompare(T,xs,savP){renderLookback();const hs=T.hs,st=S.settings;const acc=S.savings.accounts;const em=emTotal();
  const bal=acc.reduce((s,a)=>s+num(a.balance),0);const avg=bal?acc.reduce((s,a)=>s+num(a.balance)*num(a.rate),0)/bal:0;
  $("backRows").innerHTML=hs.length?hs.map(h=>{const y=Math.max(0,yrs(h.first));const sv=100*Math.pow(1+avg/100,y),iv=h.value/h.cost*100,mx=Math.max(sv,iv,120);
   return `<div class="note" style="margin-top:8px">${esc(h.name)} · since ${esc(dLabel(h.first))}${h.priced?"":" (no price yet)"}</div>
@@ -723,6 +778,10 @@ function renderCompare(T,xs,savP){renderLookback();const hs=T.hs,st=S.settings;c
 function nhsFig(t){const on=["nhs","nhsL"].map(k=>S.pensions[k]).filter(n=>n&&nhsOn(n));if(!on.length)return"";
  const v=on.map(n=>{const R=num(n.retire)||68;return{n,R,pen:nhsCalc(R,n).pen}});const tot=v.reduce((a,x)=>a+x.pen,0);
  return v.length===1?fig(`${t}: ${v[0].n.person} from ${v[0].R}`,gbp(tot)+" a year","projected, in today's money; an income, not counted in net worth"):fig(`${t}s, a year`,gbp(tot),v.map(x=>`${x.n.person} ${gbp(x.pen)} from ${x.R}`).join(" · ")+"; today's money, not counted in net worth")}
+function spCalc(k){const st=(S.pensions.state||{})[k]||{},n=S.pensions[k==="J"?"nhs":"nhsL"]||{},age=num(n.age),spa=num(st.spa)||68;
+ const yrs=st.ni===""||st.ni==null?SP.full:Math.min(SP.full,num(st.ni)+Math.max(0,spa-age));const amt=yrs<SP.min?0:SP.week*52*yrs/SP.full;return{amt,spa,yrs,est:st.ni===""||st.ni==null,age}}
+function renderSP(){const rows=[["J","Jamie"],["L","Leila"]].map(([k,nm])=>{const c=spCalc(k);return `<div class="row"><span>${nm} from ${c.spa}, a year</span><div class="track"><div class="bar" style="width:${c.amt/(SP.week*52)*100}%;background:var(--s4)"></div></div><span class="n">${esc(gbp(c.amt))}</span></div><p class="note" style="margin:0 0 6px">${c.est?"assumes a full 35-year record":`${c.yrs} qualifying years by ${c.spa}${c.age?"":" (enter "+nm+"'s age on the NHS card to count future years)"}`}</p>`});
+ $("spRows").innerHTML=rows.join("")}
 function renderPensions(T){const st=S.settings;const P=S.pensions.items;const H=num(st.horizon)*12;
  const mid=P.reduce((s,p)=>s+fv(num(p.value),num(p.monthly),num(st.mid),H).at(-1),0);
  $("penFigs").innerHTML=nhsFig("NHS pension")+fig("Pension pots today",gbp(T.pen))+fig(`Pots in ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
