@@ -77,6 +77,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
 button:hover{background:var(--panel)}button:disabled{opacity:.5;cursor:default}
 button.pri{background:var(--ink);color:var(--bg)}button.pri:hover{background:var(--onm);background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
 button:not(.pri):not(.x){background:var(--bg)}
+button[aria-pressed=true]:not(.pri):not(.x){background:var(--b-oth);color:var(--on)}
 button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:var(--rule);padding:6px 6px 6px 0}
@@ -278,6 +279,15 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <div class="legend"><span><span class="key box" style="background:var(--s2)"></span>Savings at your average rate</span><span><span class="key box" style="background:var(--s3)"></span>The holding</span></div>
     <div class="rows" id="backRows" style="margin-top:8px"></div>
     <p class="note">Short periods tell you very little: shares can be down after a few months and still be the better choice over five years. Fees are included in the cost.</p>
+  </div>
+  <div class="card">
+    <h2>Looking back: £100 in savings or in a fund</h2>
+    <div class="toggle" role="group" aria-label="Period" style="gap:6px;margin:0 0 8px"><button id="lb1" aria-pressed="false">Past year</button><button id="lb5" aria-pressed="true">Past 5 years</button></div>
+    <div class="legend" id="lbLegend"></div>
+    <div class="fig" id="lbFig"></div>
+    <div class="scroll"><table id="lbTable"></table></div>
+    <p class="note">What £100 actually became, with income reinvested and each fund's own charges taken off, but before platform fees. Savings use the average easy-access rate each month (Moneyfacts), not the best buy. Fund prices are month-end closes from EODHD, from the end of November 2021 (5 years) or November 2025 (past year) to 10 Dec 2026. Funds: Vanguard LifeStrategy 60% Equity (your VLS60), Vanguard FTSE All-World (VWRP, global shares), Vanguard S&amp;P 500 (VUAG, US shares) and iShares Core FTSE 100 (CUKX, UK shares), all accumulation versions in pounds.</p>
+    <p class="src">Sources: price history via EODHD (end-of-day data) · <a href="https://www.moneyfactsgroup.co.uk/media-centre/group/savers-enjoy-stronger-returns-as-rates-rise-during-2026">Moneyfacts average savings rates</a> (Dec 2021 0.20%, Dec 2022 1.43%, Dec 2023 3.18%, Jul 2024 3.11%, Jul 2025 2.67%, Jan 2026 2.50%, Dec 2026 2.68%; months in between estimated by straight lines)</p>
   </div>
   <div class="card">
     <h2>£100 from today: savings against investing</h2>
@@ -658,7 +668,19 @@ document.addEventListener("change",e=>{const k=e.target.dataset.price;if(k==null
 $("priceBtn").onclick=async()=>{$("priceHelp").style.display="block";const t=$("priceReq");t.style.display="block";
  try{await navigator.clipboard.writeText(t.value);$("priceStatus").textContent="Request copied: paste it into a chat with Claude."}catch(e){t.focus();t.select();$("priceStatus").textContent="Select the text below and copy it."}};
 
-function renderCompare(T,xs,savP){const hs=T.hs,st=S.settings;const acc=S.savings.accounts;const em=num(S.savings.emergency);
+const LOOKBACK={start:"2021-11",asof:"10 Dec 2026",s:{"Cash":[100.0,100.02,100.04,100.08,100.12,100.17,100.23,100.3,100.37,100.46,100.55,100.66,100.77,100.89,101.02,101.16,101.32,101.5,101.68,101.88,102.1,102.33,102.57,102.83,103.1,103.38,103.65,103.92,104.19,104.47,104.74,105.01,105.28,105.55,105.82,106.08,106.35,106.6,106.86,107.12,107.37,107.62,107.86,108.1,108.35,108.58,108.82,109.05,109.28,109.51,109.74,109.97,110.2,110.43,110.66,110.89,111.12,111.35,111.59,111.82,112.06,112.14],"VLS60":[100.0,100.65,97.66,95.92,97.05,94.08,93.5,89.64,94.14,92.5,87.3,88.92,92.51,89.36,92.89,91.64,92.61,92.68,91.74,93.09,94.53,93.46,92.73,90.91,94.55,98.42,98.16,100.12,102.69,100.83,102.62,104.14,105.43,105.9,106.15,106.14,109.48,107.92,111.08,110.71,106.78,106.26,108.99,110.88,113.98,114.44,117.03,120.86,120.48,120.47,121.82,125.73,119.89,124.42,128.87,129.53,128.39,129.96,129.13,128.44,128.37,127.43],"VWRP":[100.0,102.03,96.99,95.25,99.87,96.87,95.18,90.62,96.12,97.6,93.45,94.58,96.13,93.45,97.57,96.93,97.34,97.23,97.52,100.8,103.24,102.2,101.87,98.79,103.4,108.07,109.27,113.6,117.53,115.34,116.42,121.44,121.07,120.41,121.07,123.81,129.97,129.26,135.07,130.29,122.58,119.59,125.79,129.36,136.6,136.42,141.47,148.51,147.37,147.28,148.07,153.02,143.79,154.63,164.37,165.47,161.81,166.17,168.91,163.58,162.81,160.3],"VUAG":[100.0,102.32,96.27,94.66,101.22,97.55,95.06,90.56,97.99,99.7,96.07,98.62,96.98,93.23,96.32,96.56,97.03,97.13,99.15,103.16,105.28,105.61,104.67,101.85,106.66,111.57,114.21,119.67,123.82,120.96,122.21,130.09,128.7,127.57,128.24,133.45,142.52,142.06,147.65,140.37,129.42,124.51,131.9,136.31,145.88,144.52,149.72,157.74,156.57,155.35,153.46,155.23,148.23,160.55,171.48,171.92,168.45,174.76,177.57,173.37,172.27,168.67],"CUKX":[100.0,104.82,106.17,106.65,108.36,109.1,110.24,104.1,107.63,106.34,100.98,103.94,111.43,110.03,114.48,116.52,114.09,117.83,112.14,113.21,116.23,113.49,116.08,111.66,114.26,118.52,117.08,117.19,122.88,126.44,129.13,127.78,130.88,131.91,129.86,127.79,131.16,129.54,137.75,140.24,137.52,136.45,141.56,141.53,147.7,149.41,152.11,158.57,159.06,162.93,168.27,179.95,168.76,172.48,173.78,175.58,181.7,182.23,178.31,180.76,180.89,184.03]}};
+let lbYears=5;
+function renderLookback(){const L=LOOKBACK,cut=lbYears===5?0:L.s.Cash.length-14,i0=mIdx(L.start+"-01")+cut;
+ const S5=[["Cash","Average easy-access savings","--s2"],["VLS60","LifeStrategy 60 (your fund)","--s3"],["VWRP","Global shares (FTSE All-World)","--s1"],["VUAG","US shares (S&P 500)","--s4"],["CUKX","UK shares (FTSE 100)","--s5"]];
+ const ser=S5.map(([k,n,c])=>{const v=L.s[k].slice(cut),b=v[0];return{name:n,col:c,vals:v.map(x=>x/b*100)}});
+ const xs=ser[0].vals.map((_,i)=>(i0+i)/12);
+ legend("lbLegend",ser.map(q=>({name:q.name,col:q.col})));
+ chart("lbFig",{xs,offset:i0-NOW,label:"£100 over the past "+(lbYears===5?"5 years":"year"),zero:false,yfmt:v=>"£"+Math.round(v),tfmt:v=>"£"+v.toFixed(2),series:ser});
+ const lows=ser.map(q=>Math.min(...q.vals));
+ $("lbTable").innerHTML=`<thead><tr><th>£100 in</th><th class="n">Now</th><th class="n">Lowest point</th></tr></thead><tbody>${ser.map((q,i)=>`<tr><td>${esc(q.name)}</td><td class="n">£${q.vals.at(-1).toFixed(2)}</td><td class="n">£${lows[i].toFixed(2)}</td></tr>`).join("")}</tbody>`;
+ $("lb1").setAttribute("aria-pressed",lbYears===1);$("lb5").setAttribute("aria-pressed",lbYears===5)}
+$("lb1").onclick=()=>{lbYears=1;renderLookback()};$("lb5").onclick=()=>{lbYears=5;renderLookback()};
+function renderCompare(T,xs,savP){renderLookback();const hs=T.hs,st=S.settings;const acc=S.savings.accounts;const em=num(S.savings.emergency);
  const bal=acc.reduce((s,a)=>s+num(a.balance),0);const avg=bal?acc.reduce((s,a)=>s+num(a.balance)*num(a.rate),0)/bal:0;
  $("backRows").innerHTML=hs.length?hs.map(h=>{const y=Math.max(0,yrs(h.first));const sv=100*Math.pow(1+avg/100,y),iv=h.value/h.cost*100,mx=Math.max(sv,iv,120);
   return `<div class="note" style="margin-top:8px">${esc(h.name)} · since ${esc(dLabel(h.first))}${h.priced?"":" (no price yet)"}</div>
