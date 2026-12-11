@@ -352,7 +352,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 <section class="tab" id="t-assumptions">
   <p class="lede">Every projection uses these. They're my starting guesses, not forecasts: change them to suit you.</p>
   <div class="card"><h2>Growth rates (a year, before inflation)</h2><div class="form" id="asForm"></div>
-  <p class="note">Investment defaults (2%, 5%, 8%) are my rough range for a global share fund over 5–10 years after fees [inferred, not sourced]. Car depreciation defaults to 15% a year [general knowledge for a car this age; lower mileage helps].</p></div>
+  <p class="note">Investment rates (3%, 6.5%, 9% a year, set 11 Dec 2026) are my judgement for a global share fund over 10+ years after fees, not a forecast [inferred]. They sit above cash because long-run studies find shares beat cash in most 10-year periods: Barclays Equity Gilt Study via OpenLearn, 91% of 10-year periods since 1899 (snippet only); Fidelity, 23 Nov 2026, shares beat inflation in 96% of 10-year periods against 55% for cash. Over 5 years shares have lost money often enough that the cautious line is no floor: see the look-back on Savings vs investing. Car depreciation defaults to 15% a year [general knowledge for a car this age; lower mileage helps].</p></div>
 </section>
 
 </main>
@@ -367,7 +367,7 @@ const DEF={
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
  isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[]},
  pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
- settings:{lo:2,mid:5,hi:8,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
+ settings:{lo:3,mid:6.5,hi:9,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
  snapshots:{list:[]}
 };
 let S=JSON.parse(JSON.stringify(DEF));
