@@ -57,7 +57,9 @@ section.tab{display:none}section.tab.on{display:block}
 .card>h2:first-child{margin:-16px -18px 14px;padding:8px 18px;background:var(--band);color:var(--on);border-bottom:var(--rule)}
 .card .figs{margin-bottom:16px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 18px}
-.fig{position:relative;height:340px;margin:8px 0}
+.fig{position:relative;height:340px;margin:8px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.fig .hit{outline:none;cursor:crosshair}.fig svg{outline:none;touch-action:pan-y}
+.fig:has(.hit:focus-visible){outline:2.5px solid var(--ink);outline-offset:2px}
 .fig[hidden]{display:none}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:var(--rule);border-radius:0;padding:8px 10px;font-size:13px;box-shadow:0 6px 16px -6px rgba(0,0,0,.25);display:none;z-index:3;min-width:150px}
@@ -512,7 +514,7 @@ function chart(id,cfg){const host=$(id);host.innerHTML='<svg role="img"></svg><d
    if(cut>1)g+=`<path d="${seg(0,cut)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
    if(cut<q.vals.length)g+=`<path d="${seg(Math.max(0,cut-1),q.vals.length)}" fill="none" stroke="${css(q.col)}" stroke-width="2" stroke-dasharray="5 4"/>`}
   for(const d of c.dots||[])g+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="5" fill="${css("--ink")}" stroke="${css("--bg")}" stroke-width="2"/>`;
-  g+=`<line id="${id}-ch" y1="${P.t}" y2="${H-P.b}" stroke="${css("--mut")}" visibility="hidden"/><rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent" id="${id}-hit" tabindex="0"/>`;
+  g+=`<line id="${id}-ch" y1="${P.t}" y2="${H-P.b}" stroke="${css("--mut")}" visibility="hidden"/><rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent" id="${id}-hit" class="hit" tabindex="0"/>`;
   s.innerHTML=g;s.setAttribute("aria-label",c.label||"Chart");
   const hit=s.querySelector(`#${id}-hit`),ch=s.querySelector(`#${id}-ch`);
   const show=i=>{i=Math.max(0,Math.min(xs.length-1,i));const x=X(xs[i]);ch.setAttribute("x1",x);ch.setAttribute("x2",x);ch.setAttribute("visibility","visible");
@@ -520,8 +522,11 @@ function chart(id,cfg){const host=$(id);host.innerHTML='<svg role="img"></svg><d
    tip.innerHTML=`<div class="note">${esc(mLabel(NOW+i+(c.offset||0)))}</div>`+c.series.map(q=>`<div class="r"><span><span class="key${q.dashFrom!=null&&i>q.dashFrom?" dash":""}" style="border-color:${css(q.col)}"></span>${esc(q.name)}</span><b>${esc((c.tfmt||gbp)(q.vals[i]))}</b></div>`).join("")+(c.bands||[]).map(b=>`<div class="r"><span><span class="key box" style="background:${css(b.col)}"></span>${esc(b.name)}</span><span>${esc((c.tfmt||gbp)(b.lo[i]))}–${esc((c.tfmt||gbp)(b.hi[i]))}</span></div>`).join("")+mk;
    tip.style.display="block";const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw,Math.max(0,x+(x>W/2?-tw-12:12)))+"px";tip.style.top="8px"};
   const idxAt=ev=>{const r=s.getBoundingClientRect();const xx=x0+(ev.clientX-r.left-P.l)/(W-P.l-P.r)*(x1-x0);let b=0;for(let i=0;i<xs.length;i++)if(Math.abs(xs[i]-xx)<Math.abs(xs[b]-xx))b=i;return b};
-  let cur=0;hit.onpointermove=ev=>{cur=idxAt(ev);show(cur)};hit.onpointerleave=()=>{tip.style.display="none";ch.setAttribute("visibility","hidden")};
-  hit.onfocus=()=>show(cur);hit.onblur=hit.onpointerleave;hit.onkeydown=ev=>{if(ev.key==="ArrowRight"){cur=Math.min(xs.length-1,cur+12);show(cur)}if(ev.key==="ArrowLeft"){cur=Math.max(0,cur-12);show(cur)}}};
+  const hide=()=>{tip.style.display="none";ch.setAttribute("visibility","hidden")};host._hide=hide;
+  let cur=0;hit.onpointerdown=ev=>{if(ev.pointerType!=="mouse"){cur=idxAt(ev);show(cur)}};
+  hit.onpointermove=ev=>{cur=idxAt(ev);show(cur)};
+  hit.onpointerleave=ev=>{if(ev.pointerType==="mouse")hide()};hit.onpointercancel=hide;
+  hit.onfocus=()=>show(cur);hit.onblur=hide;hit.onkeydown=ev=>{if(ev.key==="ArrowRight"){cur=Math.min(xs.length-1,cur+12);show(cur)}if(ev.key==="ArrowLeft"){cur=Math.max(0,cur-12);show(cur)}}};
  if(!host._ro){host._ro=new ResizeObserver(()=>host._draw());host._ro.observe(host)}host._draw=draw;draw()}
 function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r||1)));const n=r/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
 function legend(id,items){$(id).innerHTML=items.map(it=>`<span><span class="key${it.dash?" dash":""}${it.box?" box":""}" style="${it.box?"background":"border-color"}:var(${it.col})"></span>${esc(it.name)}</span>`).join("")}
@@ -837,6 +842,7 @@ function route(){const h=location.hash.slice(1)==="isa"?"shares":location.hash.s
  document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  for(const id in charts){const h=$(id);if(h&&h._draw)requestAnimationFrame(h._draw)}}
 addEventListener("hashchange",route);
+document.addEventListener("pointerdown",e=>{for(const id in charts){const h=$(id);if(h&&!h.contains(e.target))h._hide?.()}});
 const mq=matchMedia("(prefers-color-scheme: dark)");mq.addEventListener?.("change",()=>{for(const id in charts)$(id)._draw?.()});
 new MutationObserver(()=>{for(const id in charts)$(id)._draw?.()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 
