@@ -202,7 +202,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
   <div class="card">
     <h2 id="ovTitle">Overpay the mortgage or invest the same money?</h2>
     <div class="form" style="max-width:520px"><label class="f">Monthly amount to compare (£)<input type="number" id="ovAmt" min="0" step="10"></label></div>
-    <div class="legend" id="ovLegend"></div>
+    <div class="legend" id="ovLegend" style="margin-top:12px"></div>
     <div class="fig" id="ovFig"></div>
     <p class="note" id="ovNote"></p>
   </div>
@@ -640,12 +640,15 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  $("allowNote").textContent=`Your lender allows ${pctA}% of the balance a year without an early repayment charge. This assumes the allowance year starts at your first payment; check your offer, as some lenders use the calendar year or the balance on a set date.`;
  // overpay vs invest
  const X=num(m.compare??(num(m.planned)||200)),st=S.settings;const Y=num(st.horizon)*12;const only=sched(idx=>idx>=NOW?X:0,"term");
- const xs2=Array.from({length:Y+1},(_,i)=>(NOW+i)/12);const gain=xs2.map((_,i)=>balAt(base,NOW+i)-balAt(only,NOW+i));
+ const xs2=Array.from({length:Y+1},(_,i)=>(NOW+i)/12);
+ const paid=only&&only.end<NOW+Y?only.end:null,payAt=idx=>{const r=base&&base.rows[idx-base.start];return r&&balAt(base,idx-1)>0?r.pay:0};
+ const ovK=k=>{const r=num(st[k])/1200;let pot=0;return xs2.map((_,i)=>{const idx=NOW+i,v=balAt(base,idx)-balAt(only,idx)+pot;if(paid!=null&&idx>=paid)pot=pot*(1+r)+X+payAt(idx+1);return v})};
+ const gain=ovK("mid"),gLo=ovK("lo"),gHi=ovK("hi"),freed=paid!=null?payAt(paid+1):0;
  const inv=k=>fv(0,X,num(st[k]),Y);const lo=inv("lo"),mid=inv("mid"),hi=inv("hi");
  $("ovTitle").textContent=`Overpay ${gbp(X)} a month, or invest it?`;
- legend("ovLegend",[{name:"Mortgage balance cut by overpaying",col:"--s1"},{name:"Invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
- chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}],marks:fixE?[{x:fixE/12,label:`Deal ends: overpaying then earns your assumed ${afterRate()}% rate`}]:[]});
- $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like). After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}% now, then the ${afterRate()}% you assume you'll remortgage at) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
+ legend("ovLegend",[{name:paid!=null?"Overpaying: mortgage cut, then invested once it's paid off":"Mortgage balance cut by overpaying",col:"--s1"},...(paid!=null?[{name:"Overpaying after payoff: cautious to optimistic",col:"--s1",box:1}]:[]),{name:"Invested: middle",col:"--s3"},{name:"Invested: cautious to optimistic",col:"--s3",box:1}]);
+ chart("ovFig",{xs:xs2,label:"Overpay or invest",series:[{name:"Overpaying",col:"--s1",vals:gain},{name:"Investing (middle)",col:"--s3",vals:mid}],bands:[{name:"Investing range",col:"--s3",lo,hi}].concat(paid!=null?[{name:"Overpaying range",col:"--s1",lo:gLo,hi:gHi}]:[]),marks:(fixE&&fixE<NOW+Y?[{x:fixE/12,label:`Deal ends: overpaying then earns your assumed ${afterRate()}% rate`}]:[]).concat(paid!=null?[{x:paid/12,label:`Mortgage paid off: from here ${gbp(X)} plus the ${gbp(freed)} regular payment go into investments`}]:[])});
+ $("ovNote").textContent=`Both sides use the same ${gbp(X)} a month (overpayments here shorten the term, to compare like with like).${paid!=null?` Overpaying clears the mortgage in ${mLabel(paid)}. From then you'd have no mortgage payment, so the chart assumes you invest the ${gbp(X)} plus the ${gbp(freed)} you'd otherwise still be paying the lender, at the same growth rates as the investing line. That's why its line keeps rising instead of stopping.`:""} After ${num(st.horizon)} years overpaying is worth ${gbp(gain.at(-1))}${paid!=null?` (${gbp(gLo.at(-1))} to ${gbp(gHi.at(-1))})`:""}; investing in your ISA ${gbp(lo.at(-1))} to ${gbp(hi.at(-1))}. Overpaying "earns" your mortgage rate (${m.rate}% now, then the ${afterRate()}% you assume you'll remortgage at) with no risk; investing could earn more or less. Inside an ISA there's no tax on gains [general knowledge]. Not financial advice.`}
 
 function rateTable(id,start,cols){const n=cols[0].vals.length;let h=`<table><thead><tr><th>November</th>${cols.map(c=>`<th class="n">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
  for(let i=n-1;i>=0;i-=12)h+=`<tr><td>${Math.floor((start+i)/12)}</td>${cols.map(c=>{const v=c.vals[i-(n-c.vals.length)];return `<td class="n">${v==null?"–":v.toFixed(2)+"%"}</td>`}).join("")}</tr>`;$(id).innerHTML=h+"</tbody></table>"}
