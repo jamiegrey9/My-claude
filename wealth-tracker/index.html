@@ -81,6 +81,7 @@ button[aria-pressed=true]:not(.pri):not(.x){background:var(--b-oth);color:var(--
 button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
 .who button[aria-pressed=true]:not(.pri){background:var(--band)}
 .plansum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.split{margin:12px 0 14px;padding:10px 12px;border-left:6px solid var(--b-pen);background:var(--panel);font-size:.92rem;line-height:1.45}
 .plansum h3{margin:0 0 2px}.plansum .note{margin:0}.plansum button{flex:none}
 #planDlg{border:var(--rule);border-radius:0;padding:0 18px 16px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);background:var(--bg);color:var(--ink)}
 #planDlg::backdrop{background:rgb(0 0 0/.45)}
@@ -334,6 +335,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <div class="toggle who" role="group" aria-label="Whose pension" style="gap:6px;margin:0 0 10px"><button id="whoJ" aria-pressed="true">Jamie</button><button id="whoL" aria-pressed="false">Leila</button></div>
     <p class="note">A defined-benefit pension: you build up a yearly income, not a pot, so it isn't counted in net worth. Each year adds 1/54 of that year's pensionable pay, which grows by CPI + 1.5% a year while you're working in the scheme. All figures are in today's money.</p>
     <div class="figs" id="nhsFigs"></div>
+    <div id="nhsSplit"></div>
     <div class="form" id="nhsForm"></div>
     <h3 style="margin-top:18px">Pension if you retire at each age</h3>
     <p class="note">Yearly pension in today's money, after the early-retirement reduction. The black tick marks your chosen age.</p>
@@ -733,16 +735,17 @@ const nhsOn=n=>num(n.age)&&nhsPay(num(n.age),n);
 function nhsPay(a,n=S.pensions[nhsWho]){const pl=(n.plan||[]).filter(r=>r.age!==""&&r.pay!=="").map(r=>[num(r.age),num(r.pay)]).sort((x,y)=>x[0]-y[0]);let v=0;for(const [g,p] of pl)if(g<=a)v=p;return v}
 function nhsCalc(R,n=S.pensions[nhsWho]){const a0=num(n.age),npa=num(n.npa)||68;const ac=n.accrued!==""&&n.accrued!=null;
  let start=ac?num(n.accrued):0,first=a0;if(!ac){const pl=(n.plan||[]).map(r=>num(r.age)).filter(x=>x>0);first=pl.length?Math.min(...pl):a0}
- let pen=ac?start*Math.pow(1.015,Math.max(0,R-a0)):0,cost=0,gross=0;
- for(let a=(ac?a0:first);a<R;a++){const p=nhsPay(a,n);pen+=p/54*Math.pow(1.015,R-a);if(a>=a0){const c=p*nhsRate(p)/100;gross+=c;cost+=c*(p>50270?0.6:0.8)}}
- const f=(R>=npa?100:(NHS_ERF[R+(68-npa)]??NHS_ERF[R]??100))/100;return{full:pen,pen:pen*f,f,gross,cost}}
+ let pen=ac?start*Math.pow(1.015,Math.max(0,R-a0)):0,cost=0,gross=0,past=pen,now=ac?start:0;
+ for(let a=(ac?a0:first);a<R;a++){const p=nhsPay(a,n),add=p/54*Math.pow(1.015,R-a);pen+=add;if(a<a0){past+=add;now+=p/54*Math.pow(1.015,a0-a)}if(a>=a0){const c=p*nhsRate(p)/100;gross+=c;cost+=c*(p>50270?0.6:0.8)}}
+ const f=(R>=npa?100:(NHS_ERF[R+(68-npa)]??NHS_ERF[R]??100))/100;return{full:pen,pen:pen*f,f,gross,cost,past:past*f,now,future:(pen-past)*f,ac}}
 function renderNhs(){const n=S.pensions[nhsWho];const a0=num(n.age),R=num(n.retire)||68;const p=nhsPay(a0,n);
  const pl=(n.plan||[]).filter(r=>r.age!==""&&r.pay!=="").sort((x,y)=>num(x.age)-num(y.age));
  $("planSum").textContent=pl.length?`${pl.length} pay step${pl.length>1?"s":""}: ${gbp(num(pl[0].pay))} from ${pl[0].age}${pl.length>1?` up to ${gbp(num(pl.at(-1).pay))} from ${pl.at(-1).age}`:""}`:"No pay steps yet";
- if(!a0||!p){$("nhsFigs").innerHTML=`<p class="note">Enter ${n.person}'s age, then add a pay plan with Edit pay plan.</p>`;$("nhsRows").innerHTML="";return}
+ if(!a0||!p){$("nhsSplit").innerHTML="";$("nhsFigs").innerHTML=`<p class="note">Enter ${n.person}'s age, then add a pay plan with Edit pay plan.</p>`;$("nhsRows").innerHTML="";return}
  const r=nhsRate(p),c=nhsCalc(R),relief=p>50270?0.4:0.2;
  $("nhsFigs").innerHTML=fig(`${n.person}'s contribution rate`,r+"%",`on ${gbp(p)} pensionable pay`)+fig("Cost a month",gbp(p*r/100/12),`about ${gbp(p*r/100/12*(1-relief))} after ${relief*100}% tax relief`)+
   fig(`Pension at ${R}`,gbp(c.pen)+" a year",c.f<1?`after a ${Math.round((1-c.f)*100)}% early-retirement cut`:"no reduction")+fig(`${n.person} pays in until ${R}`,gbp(c.cost),`after tax relief (${gbp(c.gross)} before)`);
+ $("nhsSplit").innerHTML=`<p class="split"><b>Of the ${esc(gbp(c.pen))} at ${R}:</b> ${esc(gbp(c.past))} comes from pension already built up (${esc(gbp(c.now))} a year today${c.ac?", from the Total Reward Statement":", estimated from the pay plan"}; it keeps growing 1.5% a year above inflation while ${esc(n.person)} stays in the scheme). The other <b>${esc(gbp(c.future))}</b> depends on future years: working to ${R} on the pay plan.${c.f<1?" Both parts include the early-retirement cut.":""}</p>`;
  const ages=[];for(let x=57;x<=Math.max(68,num(n.npa)||68);x++)ages.push(x);const res=ages.map(x=>[x,nhsCalc(x).pen]);const mx=Math.max(...res.map(z=>z[1]))||1;
  $("nhsRows").innerHTML=res.map(([x,v])=>`<div class="row"><span>Retire at ${x}</span><div class="track"><div class="bar" style="width:${v/mx*100}%;background:var(--s4)"></div>${x===R?'<div class="tgt" style="left:'+(v/mx*100)+'%"></div>':""}</div><span class="n">${esc(gbpK(v))}</span></div>`).join("")}
 
