@@ -564,8 +564,11 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
  if(!base){$("mtgFigs").innerHTML='<p class="note">Enter the price, deposit, rate, term and first payment date below to see your schedule.</p>';$("mtgFig").innerHTML="";$("ovFig").innerHTML="";return}
  const cur=act.rows.find(r=>r.idx>=NOW)||act.rows.at(-1);const saved=base.tot-act.tot;
  const sofar=base.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0)-(past?past.rows.filter(r=>r.idx<NOW).reduce((a,r)=>a+r.int,0):0);
+ const nx=i=>{const r1=base.rows.find(r=>r.idx===i),r2=past&&past.rows.find(r=>r.idx===i);return r1&&r2?r1.int-r2.int:0};
+ const logged=m.overpays.filter(o=>o.date&&num(o.amount)>0).sort((x,y)=>x.date<y.date?-1:1);
+ const sofarText=()=>!logged.length?"No overpayments logged yet":sofar>=1?`${gbp(sofar)} saved so far from the ${gbp(logged.reduce((a,o)=>a+num(o.amount),0))} you've overpaid`:`Nothing saved yet: interest is charged a month at a time, so your first overpayment (${dLabel(logged[0].date)}) starts cutting it from your next payment, by about ${gbp(nx(NOW+1))} a month`;
  $("mtgFigs").innerHTML=fig("Balance now",gbp(T.mtg),`borrowed ${gbp(base.L)}`)+fig("Monthly payment now",gbp(cur.pay),m.effect==="payment"?"recalculated after overpayments":"fixed; overpayments shorten the term")+
-  fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage, ${gbp(Math.max(0,sofar))} so far`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+afterFig(act)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
+  fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage${num(m.planned)?`, if you keep overpaying ${gbp(num(m.planned))} a month`:""}. ${sofarText()}`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+afterFig(act)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
  const s0=Math.min(base.start,NOW),e0=base.end,xs=[];for(let i=s0;i<=e0;i++)xs.push(i/12);
  const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
  $("mtgFigs").dataset.band=fixE?`Mortgage · fixed at ${m.rate}% until ${mLabel(fixE)}`:"Mortgage";
