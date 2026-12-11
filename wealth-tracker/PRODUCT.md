@@ -26,4 +26,4 @@ One shared place for the household's whole balance sheet: mortgage (with overpay
 
 ## Open decisions
 
-- Visual world: being trialled (December 2026). See redesign-trials.html.
+- Visual world: "Paperback bands" chosen 11 Dec 2026 (see redesign-trials.html). Applied to index.html.

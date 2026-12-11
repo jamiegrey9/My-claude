@@ -6,55 +6,61 @@
 <title>Household wealth tracker</title>
 <meta name="claude:search" content="A household wealth tracker with tabs for a dashboard, mortgage, property, savings accounts, a stocks and shares ISA, savings versus investing, pensions and assumptions. People type in balances, rates and share purchases; charts project net worth with cautious to optimistic ranges and show mortgage overpayment savings. Like a personal finance dashboard or net worth tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE  calm, exact, a household ledger; soft pastel colour per part of your wealth
-   IDEA   a Swiss railway timetable: hard left edge, big hanging figures, thick top rules
-   PICTURE the net-worth projection band, large, in the first screen
-   COLOUR white, black, signal red for the active tab only; charts use the validated palette
-   TYPE   Archivo wide 800 for figures and titles, Archivo for text
-   LAYOUT tabs in one scrolling row; each tab: figures row, main chart, then inputs */
+/* Paperback bands: each part of the money owns a colour band, covers are outlined in ink, one family (Cabin) throughout. */
 :root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0e0e0e);--panel:light-dark(#f4f4f4,#181818);--ink:light-dark(#111111,#efefef);
- --mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e2e2e2,#2e2e2e);--axis:light-dark(#c2c2c2,#474747);
- --red:light-dark(#e4002b,#ff4d61);--ok:light-dark(#006c10,#53c556);--warn:#fbb315;--crit:#dc3c3d;
+ --bg:light-dark(#ffffff,#12151c);--panel:light-dark(#f1f3f7,#1c2029);--ink:light-dark(#1b2232,#e9edf4);
+ --mut:light-dark(#4d576b,#a9b2c2);--line:light-dark(#e1e5ec,#2b313d);--axis:light-dark(#b7bfcc,#4a5262);
+ --on:#1b2232;--onm:#3b4558;
+ --red:light-dark(#c8203b,#ff6b80);--ok:light-dark(#006c10,#53c556);--warn:#fbb315;--crit:#dc3c3d;
  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
  --s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);
- --p-home:light-dark(#dbeafe,#1b2b40);--p-mtg:light-dark(#fde2e8,#3b1f28);--p-sav:light-dark(#ffe6d2,#3b2a1b);--p-shr:light-dark(#d4f2e5,#16332a);
- --p-cmp:light-dark(#ebe4fb,#2a2440);--p-pen:light-dark(#fff0bf,#363015);--p-oth:light-dark(#fbe1f0,#3a1e31);--p-asm:light-dark(#e4edf2,#1f272c);--p-hdr:light-dark(#f1ecfc,#1d1a29);
- --tint:var(--p-cmp)}
-#t-dashboard{--tint:var(--p-cmp)}#t-mortgage{--tint:var(--p-mtg)}#t-property{--tint:var(--p-home)}#t-savings{--tint:var(--p-sav)}#t-shares{--tint:var(--p-shr)}#t-compare{--tint:var(--p-cmp)}#t-pensions{--tint:var(--p-pen)}#t-assumptions{--tint:var(--p-asm)}
+ --b-home:#8DB8E8;--b-mtg:#F3A0B8;--b-sav:#F6B27C;--b-shr:#86D3AC;--b-pen:#F3D266;--b-oth:#C9BCEB;--b-asm:#B9C9D4;
+ --band:var(--b-oth);--rw:1.5px;--rule:var(--rw) solid var(--ink)}
+#t-mortgage{--band:var(--b-mtg)}#t-property{--band:var(--b-home)}#t-savings{--band:var(--b-sav)}#t-shares{--band:var(--b-shr)}#t-pensions{--band:var(--b-pen)}#t-assumptions{--band:var(--b-asm)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0}
-h2{font-size:22px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
-h3{font-size:17px;margin:0 0 6px}
-.top{background:var(--p-hdr);padding:22px max(4vw,16px) 6px}
-.top p{color:var(--mut);margin:4px 0 0;font-size:14px}
-nav{display:flex;gap:4px;overflow-x:auto;padding:12px max(4vw,16px) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--p-hdr);z-index:9}
-nav a{flex:none;padding:10px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
-nav a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
-nav a::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0;background:var(--c,#b39cf0)}
-nav a[href="#mortgage"]{--c:#f48fb1}nav a[href="#property"]{--c:#7fb3f5}nav a[href="#savings"]{--c:#ffaf73}nav a[href="#shares"]{--c:#5fd3a4}nav a[href="#pensions"]{--c:#f0c94a}nav a[href="#assumptions"]{--c:#9fb6c4}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cabin,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+::selection{background:var(--b-oth);color:var(--on)}
+h1,h2,h3,.fig-n{font-family:Cabin,system-ui,sans-serif;font-weight:700;letter-spacing:-.005em}
+h1{font-size:clamp(22px,3.2vw,30px);line-height:1.1;margin:0}
+h2{font-size:18px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h3{font-size:16px;margin:0 0 6px}
+.top{padding:16px max(4vw,16px) 2px}
+.top p{color:var(--mut);margin:2px 0 0;font-size:13.5px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);border-bottom:var(--rule);position:sticky;top:0;background:var(--bg);z-index:9;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;display:inline-flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;border-radius:999px;border:var(--rw) solid transparent;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+nav a::before{content:"";width:10px;height:10px;background:var(--c);border:var(--rule)}
+nav a:hover{border-color:var(--axis)}
+nav a[aria-current=page]{background:var(--c);color:var(--on);border-color:var(--ink);font-weight:700}
+nav a[aria-current=page]::before{display:none}
+nav a{--c:var(--b-oth)}nav a[href="#mortgage"]{--c:var(--b-mtg)}nav a[href="#property"]{--c:var(--b-home)}nav a[href="#savings"]{--c:var(--b-sav)}nav a[href="#shares"]{--c:var(--b-shr)}nav a[href="#pensions"]{--c:var(--b-pen)}nav a[href="#assumptions"]{--c:var(--b-asm)}
 main{padding:20px max(4vw,16px) 80px;max-width:1240px}
 section.tab{display:none}section.tab.on{display:block}
 .lede{color:var(--mut);max-width:70ch;margin:0 0 16px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:0 0 20px}
-.fg{padding:12px 16px;background:var(--tint);border-radius:14px}
-.fg.c-home{background:var(--p-home)}.fg.c-sav{background:var(--p-sav)}.fg.c-shr{background:var(--p-shr)}.fg.c-pen{background:var(--p-pen)}.fg.c-mtg{background:var(--p-mtg)}.fg.c-oth{background:var(--p-oth)}
+/* the cover: a colour band, a title panel, then facts or proportional bands, all ruled in ink */
+.figs{display:flex;flex-wrap:wrap;gap:var(--rw);background:var(--ink);border:var(--rule);margin:0 0 22px}
+.figs[data-band]::before{content:attr(data-band);flex:1 1 100%;background:var(--band);color:var(--on);padding:7px 14px;font-weight:600;font-size:13.5px;letter-spacing:.015em}
+.fg{flex:1 1 clamp(140px,28vw,200px);background:var(--bg);padding:12px 14px;display:flex;flex-direction:column}
 .fg .l{font-size:13px;color:var(--mut)}
-.fg .fig-n{font-size:clamp(22px,3vw,30px);line-height:1.1;white-space:nowrap}
+.fg .fig-n{font-size:clamp(21px,3vw,27px);line-height:1.15;font-variant-numeric:tabular-nums}
 .fg .d{font-size:13px;color:var(--mut)}
-.hero{grid-column:1/-1}.hero .fig-n{font-size:clamp(44px,7vw,64px)}
-.card{background:color-mix(in srgb,var(--tint) 40%,var(--bg));border-radius:16px;padding:18px 20px;margin:0 0 16px}
-.card .figs .fg{background:var(--bg)}
-.grid2{gap:0 16px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px}
+.figs[data-band]>.fg:first-of-type{flex-basis:100%;text-align:center;padding:20px 14px 18px}
+.figs[data-band]>.fg:first-of-type .fig-n{order:-1;font-size:clamp(40px,8vw,58px);line-height:1}
+.figs[data-band]>.fg:first-of-type .l{font-size:15.5px;color:var(--ink);margin-top:6px}
+.figs[data-band]>.fg:first-of-type .d{margin-top:6px}
+.bandrow{flex:1 1 100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:6px 14px;min-height:34px;color:var(--on);font-weight:600;font-size:15px}
+.bandrow span:last-child{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--bg);border:var(--rule);padding:16px 18px;margin:0 0 18px}
+.card>h2:first-child{margin:-16px -18px 14px;padding:8px 18px;background:var(--band);color:var(--on);border-bottom:var(--rule)}
+.card .figs{margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 18px}
 .fig{position:relative;height:340px;margin:8px 0}
+.fig[hidden]{display:none}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:3;min-width:150px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:var(--rule);border-radius:0;padding:8px 10px;font-size:13px;box-shadow:0 6px 16px -6px rgba(0,0,0,.25);display:none;z-index:3;min-width:150px}
 .tip b{font-size:15px}.tip .r{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .key{display:inline-block;width:14px;height:0;border-top:2px solid;margin-right:6px;vertical-align:middle}
 .key.dash{border-top-style:dashed}.key.box{height:10px;border:0;border-radius:2px;opacity:.6}
@@ -63,15 +69,17 @@ section.tab{display:none}section.tab.on{display:block}
 .src{font-size:12px;color:var(--mut)}
 label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px 16px}
-input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--axis);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--axis);border-radius:4px;background:var(--bg);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
+input:hover,select:hover{border-color:var(--mut)}
 textarea{min-height:88px}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
-button.pri{background:var(--ink);color:var(--bg)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:4px;border:var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--ink);color:var(--bg)}button.pri:hover{background:var(--onm);background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
 button:not(.pri):not(.x){background:var(--bg)}
 button.x{border-color:var(--line);color:var(--mut);padding:6px 10px}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--ink);padding:6px 6px 6px 0}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:var(--rule);padding:6px 6px 6px 0}
 td{border-bottom:1px solid var(--line);padding:6px 6px 6px 0;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td input,td select{min-height:40px;padding:6px 8px}
@@ -79,22 +87,20 @@ td input,td select{min-height:40px;padding:6px 8px}
 .flag{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .flag i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none;color:#0b0b0b}
 .flag.w i{background:var(--warn)}.flag.c i{background:var(--crit);color:#fff}.flag.g i{background:#0aac23;color:#fff}
-.seg{display:flex;gap:2px;height:28px;margin:8px 0}
-.seg div{border-radius:4px;color:#fff;font-size:12px;font-weight:700;padding:5px 6px;white-space:nowrap;overflow:visible}
 .rows .row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em;gap:8px;align-items:center;padding:4px 0;font-size:14px}
 .rows .track{position:relative;height:16px}
-.rows .bar{position:absolute;left:0;top:2px;height:12px;border-radius:0 4px 4px 0}
+.rows .bar{position:absolute;left:0;top:2px;height:12px;border-radius:0}
 .rows .rng{position:absolute;top:0;height:16px;border:1px dashed var(--mut);border-radius:3px}
 .rows .tgt{position:absolute;top:-3px;height:22px;border-left:2px solid var(--ink)}
 .status{font-size:13px;color:var(--mut)}
 .ask{display:grid;gap:8px}
-.ans{white-space:pre-wrap;font-size:15px;background:var(--panel);border-radius:8px;padding:12px;display:none}
+.ans{white-space:pre-wrap;font-size:15px;background:var(--panel);border:var(--rule);padding:12px;display:none}
 details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 .toggle{display:inline-flex;gap:8px;align-items:center;font-size:14px}
 .toggle input{width:20px;min-height:20px}
 @media(max-width:600px){.fig{height:280px}table{font-size:13px}
  .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){.bar,.seg div{transition:width .3s}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:width .25s cubic-bezier(.2,.8,.2,1)}nav a,button,input,select{transition:background-color .15s,border-color .15s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -111,7 +117,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 <main>
 
 <section class="tab" id="t-dashboard">
-  <div class="figs" id="dashFigs"></div>
+  <div class="figs" id="dashFigs" data-band="Household wealth"></div>
   <div class="card">
     <h2 id="projTitle">Net worth projection</h2>
     <div style="display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center">
@@ -125,16 +131,11 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
   </div>
   <div class="grid2">
     <div class="card">
-      <h2>Where the wealth sits today</h2>
-      <p class="note">Property counts as equity (value minus mortgage).</p>
-      <div class="seg" id="distSeg"></div>
-      <div class="legend" id="distLegend"></div>
-      <div class="scroll" style="margin-top:10px"><table id="distTable"></table></div>
-    </div>
-    <div class="card">
       <h2>Checks and dates</h2>
       <div id="flags"></div>
-      <h3 style="margin-top:16px">Snapshots</h3>
+    </div>
+    <div class="card">
+      <h2>Snapshots</h2>
       <p class="note">Save one each quarter to see how real life compares with the projection.</p>
       <button id="snapBtn">Save today's snapshot</button>
       <div class="scroll"><table id="snapTable"></table></div>
@@ -150,7 +151,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 </section>
 
 <section class="tab" id="t-mortgage">
-  <div class="figs" id="mtgFigs"></div>
+  <div class="figs" id="mtgFigs" data-band="Mortgage"></div>
   <div class="card">
     <h2>Mortgage balance, with and without your overpayments</h2>
     <div class="legend" id="mtgLegend"></div>
@@ -185,7 +186,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 </section>
 
 <section class="tab" id="t-property">
-  <div class="figs" id="propFigs"></div>
+  <div class="figs" id="propFigs" data-band="Property"></div>
   <div class="card">
     <h2>Maisonette value and equity, projected</h2>
     <div class="legend" id="propLegend"></div>
@@ -211,7 +212,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 </section>
 
 <section class="tab" id="t-savings">
-  <div class="figs" id="savFigs"></div>
+  <div class="figs" id="savFigs" data-band="Savings"></div>
   <div class="card">
     <h2>Savings projected, account by account</h2>
     <div class="legend" id="savLegend"></div>
@@ -231,7 +232,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 </section>
 
 <section class="tab" id="t-shares">
-  <div class="figs" id="isaFigs"></div>
+  <div class="figs" id="isaFigs" data-band="Stocks &amp; shares"></div>
   <div class="card">
     <h2>Add your shares and funds</h2>
     <p class="note"><b>Already own some?</b> The quickest way: in the Freetrade app, open each holding and add one row here with its ticker, the number of shares or units you own, and your average price paid. <b>Want more detail?</b> Add one row per purchase from Freetrade's activity history instead. For a sale, enter the units as a negative number. Fees include Freetrade's 0.99% FX fee on USD or EUR trades.</p>
@@ -247,17 +248,11 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
     <p class="note" id="priceHelp" style="display:none">This page can't reach price services itself, and Claude inside the page has no internet access, so it would guess prices. Instead, copy this request and paste it into a chat with Claude, which looks up each price, writes it into this tracker with its source and date, and tells you what it found:</p>
     <textarea id="priceReq" readonly style="display:none"></textarea>
   </div>
-  <div class="grid2">
-    <div class="card">
+  <div class="card">
       <h2>Sleeves against your policy targets</h2>
       <p class="note">Bar = actual share of your stocks and shares. Dashed box = allowed range. Black tick = target.</p>
       <div class="rows" id="sleeveRows"></div>
       <div id="isaFlags" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2>Review dates</h2>
-      <div class="scroll"><table id="revTable"></table></div>
-    </div>
   </div>
   <div class="card">
     <h2>Paid in and what it's worth</h2>
@@ -306,7 +301,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
 </section>
 
 <section class="tab" id="t-pensions">
-  <div class="figs" id="penFigs"></div>
+  <div class="figs" id="penFigs" data-band="Pensions &amp; other"></div>
   <div class="card">
     <h2>Pensions</h2>
     <p class="note">Monthly contribution = yours plus your employer's. Pensions can't usually be taken before age 57 from 2028 [general knowledge, not checked], so they aren't counted toward the house move.</p>
@@ -359,10 +354,7 @@ const DEF={
  mortgage:{price:"",deposit:"",rate:"",fixEnd:"",follow:"",remo:"",termYears:30,firstPay:"",planned:0,effect:"payment",allowPct:20,overpays:[]},
  property:{price:"",purchaseDate:"",valuation:"",valuationDate:"",tenure:"Leasehold",leaseYears:"",leaseAsOf:"",groundRent:"",insurance:"",area:"Barnet"},
  savings:{accounts:[],emergency:"",emergencyTarget:5000,emergencyWhere:""},
- isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[
-  {d:"2026-12-31",t:"Buy VWRP £1,400",done:false},{d:"2027-01-04",t:"Buy Smart Grid ETF (FGRD) £300",done:false},
-  {d:"2027-02-01",t:"Buy cyber ETF £150 + RELX or Experian £150",done:false},{d:"2027-12-04",t:"Annual review: ranges, triggers, policy",done:false},
-  {d:"2029-12-01",t:"Start moving the house deposit to cash or gilts",done:false}]},
+ isa:{tx:[],prices:{},monthly:0,hist:[],goal:{name:"House deposit",amount:"",date:""},reviews:[]},
  pensions:{items:[],nhs:{person:"Jamie",age:30,accrued:"",npa:68,retire:68,plan:[]},car:{name:"Vauxhall Corsa (2022)",bought:"",price:"",estimate:"",estimateDate:"",dep:15},other:[]},
  settings:{lo:2,mid:5,hi:8,pLo:0,pMid:2.5,pHi:4,infl:2.5,horizon:10,move:"2031-12-01",psa:1000,taxRate:40},
  snapshots:{list:[]}
@@ -498,7 +490,6 @@ function renderForms(){
  $("emForm").innerHTML=[field("savings.emergency","Held as emergency fund (£)"),field("savings.emergencyTarget","Target (£)"),field("savings.emergencyWhere","Held in","text")].join("");
  listTable("txTable","isa.tx",[{h:"Date bought",f:"date",type:"date"},{h:"Ticker",f:"ticker",type:"text",ph:"VWRP"},{h:"Name",f:"name",type:"text",ph:"Vanguard FTSE All-World"},
   {h:"Sleeve",f:"sleeve",type:"select",opts:["Core","Themes","Single stocks"]},{h:"Shares or units",f:"units"},{h:"Price paid each (£)",f:"price"},{h:"Fees (£)",f:"fees"}],"Nothing added yet. Press Add a holding or purchase.");
- listTable("revTable","isa.reviews",[{h:"Done",f:"done",type:"check"},{h:"Date",f:"d",type:"date"},{h:"What",f:"t",type:"text"}],"No dates.");
  $("ovAmt").value=S.mortgage.compare??(num(S.mortgage.planned)||200);
  listTable("penTable","pensions.items",[{h:"Pension",f:"name",type:"text",ph:"Jamie – workplace"},{h:"Value (£)",f:"value"},{h:"Monthly in (£)",f:"monthly"},{h:"Value as of",f:"asOf",type:"date"}],"No pensions yet.");
  $("nhsForm").innerHTML=[field("pensions.nhs.person","Whose pension","text"),field("pensions.nhs.age","Current age"),field("pensions.nhs.accrued","Pension built up so far (£ a year, optional)","number",'placeholder="from your Total Reward Statement"'),
@@ -532,18 +523,19 @@ function renderCalc(){const st=S.settings,T=totals(),H=Math.max(1,Math.min(40,nu
  const nLo=net("lo"),nMid=net("mid"),nHi=net("hi");
  // dashboard
  const snaps=S.snapshots.list;const last=snaps.at(-1);
- $("dashFigs").innerHTML=fig("Net worth today",gbp(T.net),last?`${T.net-last.net>=0?"+":""}${gbp(T.net-last.net)} since ${dLabel(last.date)}`:"Save a snapshot to track change","hero")+
-  fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`,"c-home")+fig("Savings",gbp(T.sav),"","c-sav")+fig("Stocks & shares",gbp(T.isa),"","c-shr")+fig("Pensions",gbp(T.pen),"","c-pen")+
-  fig(`In ${H} years (middle)`,gbp(nMid.at(-1)),`range ${gbpK(nLo.at(-1))} to ${gbpK(nHi.at(-1))}${real?" in today's money":""}`);
+ const parts=[["Home equity",Math.max(0,T.equity),"--b-home"],["Savings",T.sav,"--b-sav"],["Stocks & shares",T.isa,"--b-shr"],["Pensions",T.pen,"--b-pen"],["Car and other",T.car+T.oth,"--b-oth"]].filter(p=>p[1]>0);const ptot=parts.reduce((a,p)=>a+p[1],0)||1;
+ $("dashFigs").dataset.band="Household wealth · "+new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+ const nhsOn=num(S.pensions.nhs.age)&&nhsPay(num(S.pensions.nhs.age));const nhsR=num(S.pensions.nhs.retire)||68;
+ $("dashFigs").innerHTML=fig("our net worth today",gbp(T.net),last?`${T.net-last.net>=0?"up":"down"} ${gbp(Math.abs(T.net-last.net))} since ${dLabel(last.date)}`:"Save a snapshot below to see how it moves next time")+
+  parts.map(p=>{const w=p[1]/ptot*100;return `<div class="bandrow" style="background:var(${p[2]});min-height:${Math.max(34,Math.round(w*1.9))}px"><span>${esc(p[0])}</span><span>${esc(gbp(p[1]))} · ${esc(pct(w))}</span></div>`}).join("")+
+  fig(`In ${H} years (middle)`,gbp(nMid.at(-1)),`range ${gbpK(nLo.at(-1))} to ${gbpK(nHi.at(-1))}${real?" in today's money":""}`)+
+  (nhsOn?fig(`NHS pension at ${nhsR}`,gbp(nhsCalc(nhsR).pen)+" a year","projected; a yearly income, so not counted above"):"")+
+  fig("Home equity",gbp(T.equity),`${gbp(T.prop)} value − ${gbp(T.mtg)} mortgage`);
  $("projTitle").textContent=`Net worth over the next ${H} years`;
  legend("projLegend",[{name:"Middle estimate",col:"--s1"},{name:"Cautious to optimistic",col:"--s1",box:1}]);
  chart("projFig",{xs,label:"Net worth projection",series:[{name:"Middle",col:"--s1",vals:nMid}],bands:[{name:"Range",col:"--s1",lo:nLo,hi:nHi}],marks,dots:snaps.map(s=>({x:mIdx(s.date)/12,y:s.net}))});
  $("projMarks").textContent="Key dates: "+marks.slice().sort((a,b)=>a.x-b.x).map(k=>mLabel(Math.round(k.x*12))+" "+k.label.charAt(0).toLowerCase()+k.label.slice(1)).join(" · ");
  yearTable("projTable",xs,[{name:"Cautious",vals:nLo},{name:"Middle",vals:nMid},{name:"Optimistic",vals:nHi}]);
- const parts=[["Home equity",Math.max(0,T.equity),"--s1"],["Savings",T.sav,"--s2"],["Stocks & shares",T.isa,"--s3"],["Pensions",T.pen,"--s4"],["Car and other",T.car+T.oth,"--s5"]];const ptot=parts.reduce((a,p)=>a+p[1],0)||1;
- $("distSeg").innerHTML=parts.filter(p=>p[1]>0).map(p=>{const w=p[1]/ptot*100;return `<div style="width:${w}%;background:var(${p[2]});color:${p[2]==="--s4"?"#0b0b0b":"#fff"}" title="${esc(p[0])}: ${esc(gbp(p[1]))} (${esc(pct(w))})" tabindex="0">${w>=9?Math.round(w)+"%":""}</div>`}).join("");
- legend("distLegend",parts.filter(p=>p[1]>0).map(p=>({name:p[0],col:p[2],box:1})));
- $("distTable").innerHTML=`<thead><tr><th>Part</th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody>${parts.map(p=>`<tr><td>${esc(p[0])}</td><td class="n">${esc(gbp(p[1]))}</td><td class="n">${esc(pct(p[1]/ptot*100))}</td></tr>`).join("")}</tbody>`;
  // flags
  const F=[];const isaF=isaFlags(T);F.push(...isaF);
  const nextRev=S.isa.reviews.filter(r=>!r.done&&r.d).sort((a,b)=>a.d<b.d?-1:1)[0];if(nextRev)F.push(["w",`Next: ${nextRev.t} (${dLabel(nextRev.d)})`]);
@@ -565,6 +557,7 @@ function renderMortgage(T,marks){const m=S.mortgage;const base=sched(null),act=T
   fig("Interest saved by overpaying",gbp(saved),`over the whole mortgage, ${gbp(Math.max(0,sofar))} so far`)+fig("Mortgage-free",mLabel(act.end),`without overpayments ${mLabel(base.end)}`)+afterFig(act)+fig("Total interest",gbp(act.tot),`without overpayments ${gbp(base.tot)}`);
  const s0=Math.min(base.start,NOW),e0=base.end,xs=[];for(let i=s0;i<=e0;i++)xs.push(i/12);
  const v=(s,i)=>balAt(s,i);const fixE=mIdx(m.fixEnd);const dash=fixE?fixE-s0:null;
+ $("mtgFigs").dataset.band=fixE?`Mortgage · fixed at ${m.rate}% until ${mLabel(fixE)}`:"Mortgage";
  $("mtgAfterNote").textContent=fixE?`After the fixed deal ends (${mLabel(fixE)}) the lines turn dashed. From there they assume you remortgage at ${afterRate()}% for the rest of the term. Nobody knows what rates will be in ${Math.floor(fixE/12)}, and in practice you'd fix again every 2–5 years. The suggested ${afterRate()}% is the average 5-year fixed rate in December 2026 (Moneyfacts figure as reported by brokers' sites, not checked with Moneyfacts directly). The lender's SVR is used only for the "if left on the SVR" payment figure.`:"";
  legend("mtgLegend",[{name:"With your overpayments",col:"--s1"},{name:"Without overpayments",col:"--s2"},{name:"After the deal ends (assumed remortgage rate)",col:"--s1",dash:1}]);
  chart("mtgFig",{xs,offset:s0-NOW,label:"Mortgage balance",series:[{name:"With overpayments",col:"--s1",vals:xs.map((_,i)=>v(act,s0+i)),dashFrom:dash},{name:"Without",col:"--s2",vals:xs.map((_,i)=>v(base,s0+i)),dashFrom:dash}],marks});
@@ -652,8 +645,8 @@ function renderTrack(hs,tot){const I=S.isa;I.hist=I.hist||[];const allPriced=hs.
  $("trackTable").innerHTML=`<table><thead><tr><th>Date</th><th>Recorded from</th><th class="n">Value</th></tr></thead><tbody>${pts.sort((a,b)=>a.d<b.d?-1:1).map(x=>`<tr><td>${esc(dLabel(x.d))}</td><td>${esc(x.src)}</td><td class="n">${esc(gbp(x.v))}</td></tr>`).join("")||'<tr><td colspan="3" class="note">Nothing recorded yet.</td></tr>'}</tbody></table>`}
 function renderGoal(tot){const G=S.isa.goal||{},st=S.settings,amt=num(G.amount),end=mIdx(G.date||st.move),c=num(S.isa.monthly);
  $("goalTitle").textContent=`Saving towards: ${G.name||"a goal"}`;
- if(!amt||end==null||end<=NOW){$("goalTable").innerHTML="";$("goalFig").innerHTML="";$("goalLegend").innerHTML="";$("goalNote").textContent="Enter an amount and a date in the future to see what you'd need to add each month.";return}
- const n=end-NOW,need=g=>{const r=g/1200,f=r?Math.pow(1+r,n):1;const x=r?(amt-tot*f)*r/(f-1):(amt-tot)/n;return Math.max(0,x)},reach=g=>fv(tot,c,g,n).at(-1);
+ if(!amt||end==null||end<=NOW){$("goalTable").innerHTML="";$("goalFig").innerHTML="";$("goalFig").hidden=true;$("goalLegend").innerHTML="";$("goalNote").textContent="Enter an amount and a date in the future to see what you'd need to add each month.";return}
+ $("goalFig").hidden=false;const n=end-NOW,need=g=>{const r=g/1200,f=r?Math.pow(1+r,n):1;const x=r?(amt-tot*f)*r/(f-1):(amt-tot)/n;return Math.max(0,x)},reach=g=>fv(tot,c,g,n).at(-1);
  const rows=[["No growth (0%)",0],[`Cautious (${st.lo}%)`,num(st.lo)],[`Middle (${st.mid}%)`,num(st.mid)],[`Optimistic (${st.hi}%)`,num(st.hi)]];
  $("goalTable").innerHTML=`<thead><tr><th>Growth</th><th class="n">Needed a month</th><th class="n">${esc(gbp(c))} a month reaches</th></tr></thead><tbody>${rows.map(([l,g])=>{const r=reach(g);return `<tr><td>${esc(l)}</td><td class="n">${esc(gbp(need(g)))}</td><td class="n">${esc(gbp(r))}<div class="note">${r>=amt?"✓ goal met":`short by ${esc(gbp(amt-r))}`}</div></td></tr>`}).join("")}</tbody>`;
  const xs=Array.from({length:n+1},(_,i)=>(NOW+i)/12),lo=fv(tot,c,num(st.lo),n),mid=fv(tot,c,num(st.mid),n),hi=fv(tot,c,num(st.hi),n);
@@ -678,7 +671,8 @@ function renderCompare(T,xs,savP){const hs=T.hs,st=S.settings;const acc=S.saving
 
 function renderPensions(T){const st=S.settings;const P=S.pensions.items;const H=num(st.horizon)*12;
  const mid=P.reduce((s,p)=>s+fv(num(p.value),num(p.monthly),num(st.mid),H).at(-1),0);
- $("penFigs").innerHTML=fig("Pensions today",gbp(T.pen))+fig(`In ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
+ const nR=num(S.pensions.nhs.retire)||68,nOn=num(S.pensions.nhs.age)&&nhsPay(num(S.pensions.nhs.age));
+ $("penFigs").innerHTML=(nOn?fig(`NHS pension from ${nR}, a year`,gbp(nhsCalc(nR).pen),"projected, in today's money; an income, not a pot"):"")+fig("Pension pots today",gbp(T.pen))+fig(`Pots in ${num(st.horizon)} years (middle)`,gbp(mid))+fig("Car, estimated now",gbp(T.car))+fig("Other assets",gbp(T.oth));
  const c=S.pensions.car;$("carNote").textContent=`Estimated at ${gbp(T.car)} today, losing ${num(c.dep)}% a year${num(c.estimate)?" from your estimate":" from the price paid"}. A valuation site quote is more accurate than this rule of thumb.`
  renderNhs()}
 const NHS_TIERS=[[13259,5.2],[28854,6.5],[35155,8.3],[52778,9.8],[67668,10.7],[Infinity,12.5]];
